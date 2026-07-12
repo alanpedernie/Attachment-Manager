@@ -34,10 +34,18 @@ export default function Register() {
     setIsSubmitting(true);
     try {
       await register(email, password);
-      setRegistered(true);
-      setTimeout(() => setLocation("/login"), 4000);
+      // register() auto signs-in — go straight to orders
+      setLocation("/orders");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Diiwaan-galinta waxay ku guul-darraysan tahay. Isku day mar kale.");
+      const raw = err instanceof Error ? err.message : "";
+      // Map known Supabase / server error strings to bilingual messages
+      if (/rate.limit|too many/i.test(raw)) {
+        setError("Xaddiga emailka waa la gaartay. Fadlan isku day daqiiqado yar kadib. (Email rate limit reached — please try again in a few minutes.)");
+      } else if (/already exists|already registered/i.test(raw)) {
+        setError("Email-kan horey ayaa koonto loogu furay. Fadlan gal. (An account with this email already exists — please sign in.)");
+      } else {
+        setError(raw || "Diiwaan-galinta waxay ku guul-darraysan tahay. Isku day mar kale. (Registration failed — please try again.)");
+      }
     } finally {
       setIsSubmitting(false);
     }

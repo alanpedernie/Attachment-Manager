@@ -5,6 +5,67 @@ import { GetCurrentAuthUserResponse } from '@workspace/api-zod';
 
 const router: IRouter = Router();
 
+// ---------------------------------------------------------------------------
+// POST /auth/register — server-side user creation via Supabase Admin API.
+//
+// Why here instead of the client calling supabase.auth.signUp() directly?
+// Supabase's built-in email provider hard-limits to 4 confirmation emails/hour.
+// By creating the user server-side with `email_confirm: true` we skip that
+// email entirely — no rate limit, no SMTP dependency, immediate login.
+// ---------------------------------------------------------------------------
+const SUPABASE_PROJECT_REF = 'ejmjrlmgbjbtcgsmdywp';
+const SUPABASE_ADMIN_URL = `https://${SUPABASE_PROJECT_REF}.supabase.co/auth/v1/admin/users`;
+
+router.post('/auth/register', async (req: Request, res: Response): Promise<void> => {
+  const { email, password } = req.body as { email?: string; password?: string };
+
+  if (!email || typeof email !== 'string' || !email.includes('@')) {
+    res.status(400).json({ error: 'Valid email is required.' });
+    return;
+  }
+  if (!password || typeof password !== 'string' || password.length < 8) {
+    res.status(400).json({ error: 'Password must be at least 8 characters.' });
+    return;
+  }
+
+  const serviceRoleKey = process.env['SUPABASE_SERVICE_ROLE_KEY'];
+  if (!serviceRoleKey) {
+    res.status(500).json({ error: 'Server misconfiguration: missing service role key.' });
+    return;
+  }
+
+  const adminRes = await fetch(SUPABASE_ADMIN_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${serviceRoleKey}`,
+      'apikey': serviceRoleKey,
+    },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,
+      email_confirm: true,   // skip confirmation email — user can log in immediately
+    }),
+  });
+
+  const body = await adminRes.json() as Record<string, unknown>;
+
+  if (!adminRes.ok) {
+    // Surface a clean error without leaking internal details
+    const msg = typeof body['msg'] === 'string' ? body['msg']
+              : typeof body['message'] === 'string' ? body['message']
+              : typeof body['error_description'] === 'string' ? body['error_description']
+              : 'Registration failed.';
+
+    // Supabase returns 422 when the email is already registered
+    const status = adminRes.status === 422 ? 409 : adminRes.status;
+    res.status(status).json({ error: msg });
+    return;
+  }
+
+  res.status(201).json({ success: true });
+});
+
 // GET /auth/user — return current user (with role) from our DB
 router.get('/auth/user', (req: Request, res: Response) => {
   res.json(

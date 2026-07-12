@@ -119,14 +119,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const register = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({
+    // Create the user server-side (Admin API, email pre-confirmed, no rate limit).
+    const res = await fetch('/api/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({})) as { error?: string };
+      const msg = body.error ?? 'Registration failed. Please try again.';
+      // Make duplicate-email errors obvious
+      if (res.status === 409) {
+        throw new Error('An account with this email already exists. Please sign in instead.');
+      }
+      throw new Error(msg);
+    }
+
+    // User is confirmed — sign in immediately so the caller can redirect.
+    const { data, error: signInError } = await supabase.auth.signInWithPassword({
       email,
       password,
-      options: {
-        emailRedirectTo: window.location.origin,
-      },
     });
-    if (error) throw new Error(error.message);
+    if (signInError) throw new Error(signInError.message);
+    if (!data.session) throw new Error('Account created but sign-in failed. Please log in manually.');
+
+    const profile = await fetchProfile(data.session.access_token);
+    if (profile) setUser(profile);
   }, []);
 
   const logout = useCallback(async () => {
