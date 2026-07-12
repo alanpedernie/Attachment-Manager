@@ -33,14 +33,15 @@ export async function authMiddleware(
   }
 
   try {
-    const payload = verifySupabaseToken(token);
+    const payload = await verifySupabaseToken(token);
     if (!payload.sub) {
       next();
       return;
     }
     req.user = await getOrCreateUser(payload.sub, payload.email);
-  } catch {
-    // Invalid token — treat as unauthenticated
+  } catch (err) {
+    // Invalid or expired token — treat as unauthenticated
+    console.error('[auth] JWT verification failed:', (err as Error).message);
   }
 
   next();

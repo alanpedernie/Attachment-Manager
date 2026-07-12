@@ -1,8 +1,51 @@
 import jwt from 'jsonwebtoken';
+import { createPublicKey, type KeyObject } from 'crypto';
 import type { AuthUser } from '@workspace/api-zod';
 import { db, usersTable } from '@workspace/db';
 import { eq } from 'drizzle-orm';
 
+// ---------------------------------------------------------------------------
+// Supabase JWKS — EC public key for ES256 JWT verification
+// ---------------------------------------------------------------------------
+// Supabase now signs JWTs with ES256 (ECDSA/P-256), not HS256. We fetch the
+// public key from the project's JWKS endpoint and cache it for the process
+// lifetime. The key is public and rotates extremely rarely; if it ever does,
+// a server restart will pick up the new key.
+
+const SUPABASE_PROJECT_REF = 'ejmjrlmgbjbtcgsmdywp';
+const JWKS_URL = `https://${SUPABASE_PROJECT_REF}.supabase.co/auth/v1/.well-known/jwks.json`;
+
+let _publicKeyPromise: Promise<KeyObject> | null = null;
+
+function getPublicKey(): Promise<KeyObject> {
+  if (!_publicKeyPromise) {
+    _publicKeyPromise = (async () => {
+      const res = await fetch(JWKS_URL);
+      if (!res.ok) throw new Error(`Failed to fetch JWKS (${res.status})`);
+      const { keys } = (await res.json()) as {
+        keys: Array<Record<string, unknown>>;
+      };
+      const ecKey = keys.find((k) => k['alg'] === 'ES256' || k['kty'] === 'EC');
+      if (!ecKey) throw new Error('No ES256/EC key found in Supabase JWKS');
+      return createPublicKey({ key: ecKey, format: 'jwk' });
+    })().catch((err) => {
+      // Reset so the next request retries the fetch
+      _publicKeyPromise = null;
+      throw err;
+    });
+  }
+  return _publicKeyPromise;
+}
+
+// Warm the cache immediately when this module loads so the first request
+// doesn't block on a network round-trip.
+getPublicKey().catch(() => {
+  /* logged in verifySupabaseToken — ignore here */
+});
+
+// ---------------------------------------------------------------------------
+// JWT verification
+// ---------------------------------------------------------------------------
 export interface SupabaseJwtPayload {
   sub: string;
   email?: string;
@@ -12,12 +55,18 @@ export interface SupabaseJwtPayload {
   exp?: number;
 }
 
-export function verifySupabaseToken(token: string): SupabaseJwtPayload {
-  const secret = process.env.SUPABASE_JWT_SECRET;
-  if (!secret) throw new Error('SUPABASE_JWT_SECRET is not configured');
-  return jwt.verify(token, secret) as SupabaseJwtPayload;
+export async function verifySupabaseToken(
+  token: string,
+): Promise<SupabaseJwtPayload> {
+  const publicKey = await getPublicKey();
+  return jwt.verify(token, publicKey, {
+    algorithms: ['ES256'],
+  }) as SupabaseJwtPayload;
 }
 
+// ---------------------------------------------------------------------------
+// User upsert
+// ---------------------------------------------------------------------------
 export async function getOrCreateUser(
   sub: string,
   email?: string,

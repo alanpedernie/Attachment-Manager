@@ -17,6 +17,8 @@ interface RequireAuthProps {
 export function RequireAuth({ children, admin = false }: RequireAuthProps) {
   const { user, isLoading } = useAuth();
 
+  // Never redirect while the initial session check is still in flight —
+  // doing so would send a freshly-refreshed user back to /login.
   if (isLoading) {
     return (
       <div className="flex h-[50vh] items-center justify-center">

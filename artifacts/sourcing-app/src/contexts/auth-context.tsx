@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (!cancelled) setUser(null);
       }
       // Ensure isLoading is cleared even if onAuthStateChange fires before
-      // the getSession() promise above resolves (can happen in some browsers).
+      // the getSession() promise above resolves.
       if (!cancelled) setIsLoading(false);
     });
 
@@ -109,6 +109,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Populate the context before returning so RequireAuth sees a valid user
     // the moment the login page calls setLocation('/orders').
     const profile = await fetchProfile(data.session.access_token);
+    if (!profile) {
+      throw new Error(
+        'Signed in but could not load your profile. Please try again.',
+      );
+    }
     setUser(profile);
     setIsLoading(false);
   }, []);
