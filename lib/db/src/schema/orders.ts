@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, timestamp, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, timestamp, numeric, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -86,9 +86,24 @@ export type Quotation = typeof quotationsTable.$inferSelect;
 export const paymentsTable = pgTable("payments", {
   id: serial("id").primaryKey(),
   orderId: integer("order_id").notNull().references(() => ordersTable.id, { onDelete: "cascade" }),
+  // Payment method selection
+  currency: text("currency").notNull().default("USD"),           // "USD" | "SLS"
+  paymentMethod: text("payment_method").notNull().default("private_zaad"), // "private_zaad" | "business_zaad"
+  // Transaction details (submitted by customer)
   transactionId: text("transaction_id").notNull(),
   screenshotPath: text("screenshot_path").notNull(),
-  status: text("status").notNull().default("pending"), // pending | verified | rejected
+  amountSent: numeric("amount_sent", { precision: 15, scale: 2 }), // what customer says they sent
+  senderPhone: text("sender_phone"),
+  senderName: text("sender_name"),
+  paymentDate: timestamp("payment_date", { withTimezone: true }),
+  recipientConfirmed: boolean("recipient_confirmed").notNull().default(false),
+  // Status — pending | under_review | confirmed | rejected | partial
+  status: text("status").notNull().default("pending"),
+  // Partial payment tracking (set by admin)
+  remainingBalance: numeric("remaining_balance", { precision: 10, scale: 2 }),
+  // Audit
+  verifiedBy: text("verified_by"),   // admin user ID who verified/rejected
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -98,3 +113,33 @@ export const insertPaymentSchema = createInsertSchema(paymentsTable).omit({
 });
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type Payment = typeof paymentsTable.$inferSelect;
+
+// Payment settings — single-row configuration table (id=1 always)
+export const paymentSettingsTable = pgTable("payment_settings", {
+  id: serial("id").primaryKey(),
+  // Private ZAAD
+  privateZaadEnabled: boolean("private_zaad_enabled").notNull().default(true),
+  privateZaadName: text("private_zaad_name").default("Cabdirisaaq Maxamed Caadur"),
+  privateZaadNumber: text("private_zaad_number").default("3842995"),
+  privateZaadUsdCode: text("private_zaad_usd_code").default("*880*3842995#"),
+  privateZaadSlsCode: text("private_zaad_sls_code"), // USSD code for SLS — configured by admin
+  // Business ZAAD
+  businessZaadEnabled: boolean("business_zaad_enabled").notNull().default(false),
+  businessZaadName: text("business_zaad_name"),
+  businessZaadNumber: text("business_zaad_number"),
+  businessZaadUsdCode: text("business_zaad_usd_code"),
+  businessZaadSlsCode: text("business_zaad_sls_code"),
+  // Exchange rate
+  usdToSlsRate: numeric("usd_to_sls_rate", { precision: 15, scale: 2 }),
+  exchangeFee: numeric("exchange_fee", { precision: 10, scale: 2 }).default("0"),
+  roundingRule: text("rounding_rule").default("none"), // "none" | "up_100" | "up_1000" | "nearest_100" | "nearest_1000"
+  rateUpdatedAt: timestamp("rate_updated_at", { withTimezone: true }),
+  // Instructions
+  instructionsEn: text("instructions_en"),
+  instructionsSo: text("instructions_so"),
+  // Audit
+  updatedBy: text("updated_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export type PaymentSettings = typeof paymentSettingsTable.$inferSelect;

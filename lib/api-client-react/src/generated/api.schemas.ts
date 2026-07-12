@@ -68,7 +68,6 @@ export interface Order {
 
 export type OrderInputPlatform = typeof OrderInputPlatform[keyof typeof OrderInputPlatform];
 
-
 export const OrderInputPlatform = {
   Alibaba: 'Alibaba',
   AliExpress: 'AliExpress',
@@ -129,16 +128,48 @@ export interface Quotation {
   /** @nullable */
   notes?: string | null;
   status: string;
+  /** @nullable */
+  acceptedAt?: string | null;
   createdAt: string;
 }
 
 export interface Payment {
   id: number;
   orderId: number;
+  currency: string;           // "USD" | "SLS"
+  paymentMethod: string;      // "private_zaad" | "business_zaad"
   transactionId: string;
   screenshotPath: string;
-  status: string;
+  /** @nullable */
+  amountSent?: number | null;
+  /** @nullable */
+  senderPhone?: string | null;
+  /** @nullable */
+  senderName?: string | null;
+  /** @nullable */
+  paymentDate?: string | null;
+  recipientConfirmed: boolean;
+  status: string;             // "pending" | "under_review" | "confirmed" | "rejected" | "partial"
+  /** @nullable */
+  remainingBalance?: number | null;
   createdAt: string;
+}
+
+export interface PaymentInput {
+  currency: 'USD' | 'SLS';
+  paymentMethod: 'private_zaad' | 'business_zaad';
+  /** @minLength 1 */
+  transactionId: string;
+  /** @minLength 1 */
+  screenshotPath: string;
+  amountSent: number;
+  /** @minLength 1 */
+  senderPhone: string;
+  /** @minLength 1 */
+  senderName: string;
+  /** ISO datetime string */
+  paymentDate: string;
+  recipientConfirmed: true;
 }
 
 export interface OrderDetail {
@@ -282,13 +313,6 @@ export interface OrderMessageInput {
   content: string;
 }
 
-export interface PaymentInput {
-  /** @minLength 1 */
-  transactionId: string;
-  /** @minLength 1 */
-  screenshotPath: string;
-}
-
 export interface PlatformCount {
   platform: string;
   count: number;
@@ -306,6 +330,70 @@ export interface DashboardSummary {
   recentOrders?: AdminOrder[];
 }
 
+export interface MarkPartialPaymentBody {
+  remainingBalance: number;
+}
+
+// Payment settings (admin full view)
+export interface PaymentSettings {
+  id: number;
+  privateZaadEnabled: boolean;
+  privateZaadName?: string | null;
+  privateZaadNumber?: string | null;
+  privateZaadUsdCode?: string | null;
+  privateZaadSlsCode?: string | null;
+  businessZaadEnabled: boolean;
+  businessZaadName?: string | null;
+  businessZaadNumber?: string | null;
+  businessZaadUsdCode?: string | null;
+  businessZaadSlsCode?: string | null;
+  usdToSlsRate?: number | null;
+  exchangeFee?: number | null;
+  roundingRule?: string | null;
+  rateUpdatedAt?: string | null;
+  instructionsEn?: string | null;
+  instructionsSo?: string | null;
+  updatedBy?: string | null;
+  updatedAt: string;
+}
+
+export interface UpdatePaymentSettingsBody {
+  privateZaadEnabled?: boolean;
+  privateZaadName?: string | null;
+  privateZaadNumber?: string | null;
+  privateZaadUsdCode?: string | null;
+  privateZaadSlsCode?: string | null;
+  businessZaadEnabled?: boolean;
+  businessZaadName?: string | null;
+  businessZaadNumber?: string | null;
+  businessZaadUsdCode?: string | null;
+  businessZaadSlsCode?: string | null;
+  usdToSlsRate?: number | null;
+  exchangeFee?: number | null;
+  roundingRule?: 'none' | 'up_100' | 'up_1000' | 'nearest_100' | 'nearest_1000';
+  instructionsEn?: string | null;
+  instructionsSo?: string | null;
+}
+
+// Public payment settings (customer-facing, no sensitive admin data)
+export interface PublicZaadMethod {
+  enabled: boolean;
+  name?: string | null;
+  number?: string | null;
+  usdCode?: string | null;
+  slsCode?: string | null;
+}
+
+export interface PublicPaymentSettings {
+  privateZaad: PublicZaadMethod;
+  businessZaad: PublicZaadMethod;
+  usdToSlsRate?: number | null;
+  exchangeFee?: number | null;
+  roundingRule?: string | null;
+  instructionsEn?: string | null;
+  instructionsSo?: string | null;
+}
+
 /**
  * Supabase JWT — Bearer <access_token>.
  */
@@ -315,4 +403,3 @@ export type ListAllOrdersParams = {
 status?: string;
 platform?: string;
 };
-

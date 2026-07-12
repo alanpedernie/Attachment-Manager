@@ -9,15 +9,20 @@ import {
   useSubmitPayment,
   useRequestUploadUrl,
   useListOrderMessages,
+  useGetPublicPaymentSettings,
   getListOrderMessagesQueryKey,
   type OrderMessage,
 } from "@workspace/api-client-react";
+import type { PublicPaymentSettings } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { StatusBadge, PlatformBadge, formatMoney } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -37,21 +42,27 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import {
-  Loader2,
-  Send,
-  CheckCircle2,
-  XCircle,
-  DollarSign,
-  UploadCloud,
-  Image as ImageIcon,
-  Lock,
-  ZoomIn,
-  ArrowLeft,
-  Clock,
+  Loader2, Send, CheckCircle2, XCircle, DollarSign,
+  UploadCloud, Image as ImageIcon, Lock, ZoomIn,
+  ArrowLeft, Clock, AlertTriangle, Smartphone, BadgeDollarSign,
 } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { toast } from "sonner";
+
+// ─── Rounding helper ──────────────────────────────────────────────────────────
+
+function applyRounding(value: number, rule?: string | null): number {
+  switch (rule) {
+    case "nearest_100": return Math.round(value / 100) * 100;
+    case "nearest_1000": return Math.round(value / 1000) * 1000;
+    case "up_100": return Math.ceil(value / 100) * 100;
+    case "up_1000": return Math.ceil(value / 1000) * 1000;
+    default: return value;
+  }
+}
+
+// ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function OrderDetail() {
   const { id } = useParams();
@@ -66,19 +77,26 @@ export default function OrderDetail() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const paymentSectionRef = useRef<HTMLDivElement>(null);
 
-  // Confirmation dialogs
+  // Quotation confirmation dialogs
   const [showAcceptDialog, setShowAcceptDialog] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
 
   // Payment form state
+  const [currency, setCurrency] = useState<"USD" | "SLS">("USD");
+  const [paymentMethod, setPaymentMethod] = useState<"private_zaad" | "business_zaad">("private_zaad");
   const [paymentTx, setPaymentTx] = useState("");
+  const [amountSent, setAmountSent] = useState("");
+  const [senderPhone, setSenderPhone] = useState("");
+  const [senderName, setSenderName] = useState("");
+  const [paymentDateStr, setPaymentDateStr] = useState("");
   const [paymentFile, setPaymentFile] = useState<File | null>(null);
+  const [recipientConfirmed, setRecipientConfirmed] = useState(false);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const paymentFileRef = useRef<HTMLInputElement>(null);
 
-  // ─── Queries ──────────────────────────────────────────────────────────────
+  // ─── Queries ────────────────────────────────────────────────────────────────
 
   const { data: order, isLoading: isOrderLoading } = useGetOrder(orderId, {
     query: { enabled: !!orderId, queryKey: getGetOrderQueryKey(orderId) },
@@ -87,6 +105,8 @@ export default function OrderDetail() {
   const { data: messages = [] } = useListOrderMessages(orderId, {
     query: { enabled: !!orderId, queryKey: getListOrderMessagesQueryKey(orderId) },
   });
+
+  const { data: paymentSettings } = useGetPublicPaymentSettings();
 
   const sendMsgMutation = useSendOrderMessage();
   const acceptQuotation = useAcceptQuotation();
@@ -99,7 +119,7 @@ export default function OrderDetail() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // ─── Loading / not found ──────────────────────────────────────────────────
+  // ─── Loading / not found ───────────────────────────────────────────────────
 
   if (isOrderLoading) {
     return (
@@ -113,25 +133,40 @@ export default function OrderDetail() {
     return <div className="text-center py-12 text-muted-foreground">Order not found.</div>;
   }
 
-  // ─── Derived state ────────────────────────────────────────────────────────
+  // ─── Derived state ─────────────────────────────────────────────────────────
 
   const quotationAccepted =
     order.status === "accepted" ||
     order.status === "payment_submitted" ||
+    order.status === "partial_payment" ||
     order.status === "payment_verified" ||
     order.status === "ordered" ||
     order.status === "shipped" ||
     order.status === "delivered";
 
   const quotationRejected = order.status === "rejected";
-  const awaitingQuote = !order.quotation;
-  const showQuotationCard =
-    order.quotation != null ||
-    order.status === "quoted" ||
-    quotationAccepted ||
-    quotationRejected;
+  const showQuotationCard = order.quotation != null;
+  const showPaymentSection = quotationAccepted;
+  const canSubmitPayment = order.status === "accepted" || order.status === "partial_payment";
 
-  // ─── Handlers ─────────────────────────────────────────────────────────────
+  // Payment settings helpers
+  const s = paymentSettings as PublicPaymentSettings | undefined;
+  const privateMethod = s?.privateZaad;
+  const businessMethod = s?.businessZaad;
+  const showBusiness = businessMethod?.enabled ?? false;
+
+  // SLS conversion
+  const quotationTotal = order.quotation ? Number(order.quotation.totalPrice) : 0;
+  const slsExact = s?.usdToSlsRate
+    ? quotationTotal * s.usdToSlsRate + (s.exchangeFee ?? 0)
+    : null;
+  const slsRounded = slsExact != null ? applyRounding(slsExact, s?.roundingRule) : null;
+
+  // Which ZAAD method object to show
+  const activeMethod = paymentMethod === "business_zaad" ? businessMethod : privateMethod;
+  const activeUssdCode = currency === "SLS" ? activeMethod?.slsCode : activeMethod?.usdCode;
+
+  // ─── Handlers ──────────────────────────────────────────────────────────────
 
   const invalidateOrder = () =>
     queryClient.invalidateQueries({ queryKey: getGetOrderQueryKey(orderId) });
@@ -140,17 +175,14 @@ export default function OrderDetail() {
     setIsAccepting(true);
     setShowAcceptDialog(false);
     try {
-      // ✅ FIX: pass orderId (the order's ID), not quotation's DB id
       await acceptQuotation.mutateAsync({ id: orderId });
       toast.success("Quotation accepted successfully.");
       invalidateOrder();
-      // Scroll to payment section after a short delay for the UI to update
       setTimeout(() => {
         paymentSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 300);
     } catch (err: any) {
-      const msg = err?.response?.data?.error || err?.message || "Failed to accept quotation";
-      toast.error(msg);
+      toast.error(err?.response?.data?.error || err?.message || "Failed to accept quotation");
     } finally {
       setIsAccepting(false);
     }
@@ -160,13 +192,11 @@ export default function OrderDetail() {
     setIsRejecting(true);
     setShowRejectDialog(false);
     try {
-      // ✅ FIX: pass orderId (the order's ID), not quotation's DB id
       await rejectQuotation.mutateAsync({ id: orderId });
       toast.success("Quotation rejected. The admin has been notified.");
       invalidateOrder();
     } catch (err: any) {
-      const msg = err?.response?.data?.error || err?.message || "Failed to reject quotation";
-      toast.error(msg);
+      toast.error(err?.response?.data?.error || err?.message || "Failed to reject quotation");
     } finally {
       setIsRejecting(false);
     }
@@ -189,16 +219,20 @@ export default function OrderDetail() {
 
   const handleSubmitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!paymentTx.trim() || !paymentFile) {
-      toast.error("Transaction ID and screenshot are required");
+    if (!paymentTx.trim() || !paymentFile || !amountSent || !senderPhone.trim() || !senderName.trim() || !paymentDateStr) {
+      toast.error("Please fill in all payment fields");
       return;
     }
+    if (!recipientConfirmed) {
+      toast.error("Please confirm the recipient name before submitting");
+      return;
+    }
+
     setIsSubmittingPayment(true);
     try {
       const { uploadURL, objectPath } = await requestUploadUrl.mutateAsync({
         data: { name: paymentFile.name, size: paymentFile.size, contentType: paymentFile.type },
       });
-
       const uploadRes = await fetch(uploadURL, {
         method: "PUT",
         headers: { "Content-Type": paymentFile.type },
@@ -208,19 +242,29 @@ export default function OrderDetail() {
 
       await submitPayment.mutateAsync({
         id: orderId,
-        data: { transactionId: paymentTx, screenshotPath: objectPath },
+        data: {
+          currency,
+          paymentMethod,
+          transactionId: paymentTx,
+          screenshotPath: objectPath,
+          amountSent: Number(amountSent),
+          senderPhone,
+          senderName,
+          paymentDate: new Date(paymentDateStr).toISOString(),
+          recipientConfirmed: true,
+        },
       });
 
       toast.success("Payment submitted. The admin will verify it shortly.");
       invalidateOrder();
     } catch (err: any) {
-      toast.error(err?.message || "Failed to submit payment");
+      toast.error(err?.response?.data?.error || err?.message || "Failed to submit payment");
     } finally {
       setIsSubmittingPayment(false);
     }
   };
 
-  // ─── Render ───────────────────────────────────────────────────────────────
+  // ─── Render ────────────────────────────────────────────────────────────────
 
   return (
     <div className="max-w-6xl mx-auto pb-16">
@@ -246,7 +290,7 @@ export default function OrderDetail() {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">
-        {/* ── Left/Centre column ── */}
+        {/* ── Main column ── */}
         <div className="lg:col-span-2 space-y-6">
 
           {/* Product details */}
@@ -256,19 +300,11 @@ export default function OrderDetail() {
             </CardHeader>
             <CardContent className="pt-5">
               <div className="grid sm:grid-cols-2 gap-y-4 gap-x-8 text-sm">
-                <Row label="Platform">
-                  <PlatformBadge platform={order.platform} />
-                </Row>
-                <Row label="Quantity">
-                  <span className="font-semibold">{order.quantity}</span>
-                </Row>
-                {order.productName && (
-                  <Row label="Product">{order.productName}</Row>
-                )}
+                <Row label="Platform"><PlatformBadge platform={order.platform} /></Row>
+                <Row label="Quantity"><span className="font-semibold">{order.quantity}</span></Row>
+                {order.productName && <Row label="Product">{order.productName}</Row>}
                 {(order.color || order.size) && (
-                  <Row label="Variant">
-                    {[order.color, order.size].filter(Boolean).join(" / ")}
-                  </Row>
+                  <Row label="Variant">{[order.color, order.size].filter(Boolean).join(" / ")}</Row>
                 )}
                 {order.model && <Row label="Model">{order.model}</Row>}
                 {order.customerNotes && (
@@ -300,10 +336,8 @@ export default function OrderDetail() {
                     <button
                       key={img.id}
                       type="button"
-                      className="relative aspect-square rounded-lg overflow-hidden border group cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-primary"
-                      onClick={() =>
-                        setSelectedImage(`/api/storage/objects${img.objectPath}`)
-                      }
+                      className="relative aspect-square rounded-lg overflow-hidden border group cursor-zoom-in"
+                      onClick={() => setSelectedImage(`/api/storage/objects${img.objectPath}`)}
                     >
                       <img
                         src={`/api/storage/objects${img.objectPath}`}
@@ -320,8 +354,8 @@ export default function OrderDetail() {
             </Card>
           )}
 
-          {/* ── Status callout when waiting for a quote ── */}
-          {awaitingQuote && (
+          {/* Status callout — waiting for quote */}
+          {!order.quotation && (
             <div className="flex items-start gap-3 bg-muted/50 border rounded-xl p-5">
               <Clock className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
               <div>
@@ -333,7 +367,7 @@ export default function OrderDetail() {
             </div>
           )}
 
-          {/* ── Quotation card ── */}
+          {/* Quotation card */}
           {showQuotationCard && order.quotation && (
             <Card
               className={
@@ -356,33 +390,21 @@ export default function OrderDetail() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <CardTitle className="flex items-center gap-2">
-                      {quotationAccepted && (
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                      )}
-                      {quotationRejected && (
-                        <XCircle className="h-5 w-5 text-destructive" />
-                      )}
+                      {quotationAccepted && <CheckCircle2 className="h-5 w-5 text-emerald-600" />}
+                      {quotationRejected && <XCircle className="h-5 w-5 text-destructive" />}
                       Quotation
                     </CardTitle>
                     <CardDescription className="mt-0.5">
-                      {order.status === "quoted" &&
-                        "Review the pricing below and accept or reject."}
+                      {order.status === "quoted" && "Review the pricing below and accept or reject."}
                       {quotationAccepted &&
                         `Accepted${
-                          (order.quotation as any).acceptedAt
-                            ? " on " +
-                              format(
-                                new Date((order.quotation as any).acceptedAt),
-                                "MMMM d, yyyy 'at' HH:mm"
-                              )
+                          order.quotation.acceptedAt
+                            ? " on " + format(new Date(order.quotation.acceptedAt), "MMMM d, yyyy 'at' HH:mm")
                             : ""
                         }`}
-                      {quotationRejected &&
-                        "You rejected this quotation. Contact us if you'd like to reconsider."}
+                      {quotationRejected && "You rejected this quotation."}
                     </CardDescription>
                   </div>
-
-                  {/* Lock badge — shown when accepted */}
                   {quotationAccepted && (
                     <div className="flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-100 dark:bg-emerald-900/40 border border-emerald-300 dark:border-emerald-700 rounded-full px-2.5 py-1 shrink-0">
                       <Lock className="h-3 w-3" /> Locked
@@ -392,23 +414,17 @@ export default function OrderDetail() {
               </CardHeader>
 
               <CardContent className="pt-5">
-                {/* Price breakdown */}
                 <div className="space-y-3 max-w-sm">
                   <PriceRow label="Product Cost" value={Number(order.quotation.productPrice)} />
                   <PriceRow label="Int'l Shipping" value={Number(order.quotation.shippingEstimate)} />
                   <PriceRow label="Service Fee" value={Number(order.quotation.serviceFee)} />
                   <PriceRow label="Local Delivery" value={Number(order.quotation.localDelivery)} />
                   {Number(order.quotation.otherCharges ?? 0) > 0 && (
-                    <PriceRow
-                      label="Other Charges"
-                      value={Number(order.quotation.otherCharges!)}
-                    />
+                    <PriceRow label="Other Charges" value={Number(order.quotation.otherCharges!)} />
                   )}
                   <div className="border-t pt-3 flex justify-between font-bold text-lg">
                     <span>Total</span>
-                    <span className="text-primary">
-                      {formatMoney(Number(order.quotation.totalPrice))}
-                    </span>
+                    <span className="text-primary">{formatMoney(Number(order.quotation.totalPrice))}</span>
                   </div>
                   {order.quotation.notes && (
                     <p className="text-xs text-muted-foreground bg-muted/50 rounded p-2 border mt-2">
@@ -417,7 +433,7 @@ export default function OrderDetail() {
                   )}
                 </div>
 
-                {/* ── Action buttons — only when status is "quoted" ── */}
+                {/* Action buttons — only when status is "quoted" */}
                 {order.status === "quoted" && (
                   <div className="flex gap-3 mt-6 pt-4 border-t">
                     <Button
@@ -425,11 +441,7 @@ export default function OrderDetail() {
                       disabled={isAccepting || isRejecting}
                       onClick={() => setShowAcceptDialog(true)}
                     >
-                      {isAccepting ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <CheckCircle2 className="mr-2 h-4 w-4" />
-                      )}
+                      {isAccepting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
                       {isAccepting ? "Accepting…" : "Accept Quote"}
                     </Button>
                     <Button
@@ -438,17 +450,12 @@ export default function OrderDetail() {
                       disabled={isAccepting || isRejecting}
                       onClick={() => setShowRejectDialog(true)}
                     >
-                      {isRejecting ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <XCircle className="mr-2 h-4 w-4" />
-                      )}
+                      {isRejecting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <XCircle className="mr-2 h-4 w-4" />}
                       {isRejecting ? "Rejecting…" : "Reject"}
                     </Button>
                   </div>
                 )}
 
-                {/* ── Accepted badge ── */}
                 {quotationAccepted && (
                   <div className="mt-6 pt-4 border-t">
                     <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
@@ -465,21 +472,25 @@ export default function OrderDetail() {
           )}
 
           {/* ── Payment section ── */}
-          {quotationAccepted && (
+          {showPaymentSection && (
             <div ref={paymentSectionRef}>
               <Card
                 className={
-                  order.payment?.status === "verified"
+                  order.payment?.status === "confirmed"
                     ? "border-emerald-500/40"
                     : order.payment?.status === "rejected"
                     ? "border-destructive/40"
+                    : order.payment?.status === "partial"
+                    ? "border-amber-500/40"
                     : "border-primary/30 shadow-md"
                 }
               >
                 <CardHeader
                   className={`border-b ${
-                    order.payment?.status === "verified"
+                    order.payment?.status === "confirmed"
                       ? "bg-emerald-50/50 dark:bg-emerald-950/10"
+                      : order.payment?.status === "partial"
+                      ? "bg-amber-50/50 dark:bg-amber-950/10"
                       : order.payment?.status === "rejected"
                       ? "bg-red-50/50 dark:bg-red-950/10"
                       : "bg-muted/30"
@@ -490,97 +501,56 @@ export default function OrderDetail() {
                     Payment
                   </CardTitle>
                   <CardDescription>
-                    {!order.payment &&
-                      `Send ${formatMoney(Number(order.quotation!.totalPrice))} via ZAAD to merchant number *880*123456#`}
-                    {order.payment?.status === "pending" &&
-                      "Your payment is being reviewed by our team."}
-                    {order.payment?.status === "verified" &&
-                      "Payment verified — your order is being processed."}
-                    {order.payment?.status === "rejected" &&
-                      "Your payment was rejected. Please resubmit with the correct transaction details."}
+                    {canSubmitPayment && !order.payment &&
+                      "Choose how you'd like to pay and submit your proof of payment."}
+                    {order.payment?.status === "pending" && "Your payment is being reviewed."}
+                    {order.payment?.status === "under_review" && "Your payment is under review by our team."}
+                    {order.payment?.status === "confirmed" && "Payment confirmed — your order is being processed."}
+                    {order.payment?.status === "partial" && `Partial payment received. Remaining balance: ${formatMoney(Number(order.payment.remainingBalance ?? 0))}`}
+                    {order.payment?.status === "rejected" && "Your payment was rejected. Please resubmit with correct details."}
                   </CardDescription>
                 </CardHeader>
 
                 <CardContent className="pt-6">
-                  {/* No payment yet — show submission form */}
-                  {!order.payment && (
-                    <form onSubmit={handleSubmitPayment} className="space-y-5">
-                      <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-700 rounded-lg p-4">
-                        <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
-                          ZAAD Payment Instructions
+                  {/* Existing payment result states */}
+                  {order.payment?.status === "confirmed" && (
+                    <div className="flex items-start gap-3">
+                      <div className="h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-emerald-700 dark:text-emerald-400">Payment Confirmed</p>
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          {order.payment.currency} · TX: <span className="font-mono">{order.payment.transactionId}</span>
                         </p>
-                        <ol className="text-sm text-amber-700 dark:text-amber-400 mt-2 space-y-1 list-decimal list-inside">
-                          <li>
-                            Send{" "}
-                            <strong>
-                              {formatMoney(Number(order.quotation!.totalPrice))}
-                            </strong>{" "}
-                            to merchant <strong>*880*123456#</strong>
-                          </li>
-                          <li>Screenshot your transaction confirmation</li>
-                          <li>Enter the transaction ID and upload the screenshot below</li>
-                        </ol>
+                        <p className="text-xs text-muted-foreground mt-1">Your order is now being processed.</p>
                       </div>
-
-                      <div>
-                        <label className="text-sm font-medium block mb-1.5">
-                          ZAAD Transaction ID
-                        </label>
-                        <Input
-                          placeholder="e.g. 123456789"
-                          value={paymentTx}
-                          onChange={(e) => setPaymentTx(e.target.value)}
-                          required
-                          className="font-mono"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="text-sm font-medium block mb-1.5">
-                          Payment Screenshot
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => paymentFileRef.current?.click()}
-                          className="w-full border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center gap-2 hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
-                        >
-                          <UploadCloud className="h-7 w-7 text-muted-foreground" />
-                          <span className="text-sm text-muted-foreground">
-                            {paymentFile ? (
-                              <span className="text-foreground font-medium">
-                                {paymentFile.name}
-                              </span>
-                            ) : (
-                              "Click to select screenshot"
-                            )}
-                          </span>
-                        </button>
-                        <input
-                          type="file"
-                          ref={paymentFileRef}
-                          className="hidden"
-                          accept="image/*"
-                          onChange={(e) => setPaymentFile(e.target.files?.[0] || null)}
-                        />
-                      </div>
-
-                      <Button
-                        type="submit"
-                        className="w-full h-11"
-                        disabled={isSubmittingPayment || !paymentTx.trim() || !paymentFile}
-                      >
-                        {isSubmittingPayment ? (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                          <DollarSign className="mr-2 h-4 w-4" />
-                        )}
-                        {isSubmittingPayment ? "Submitting…" : "Submit Payment"}
-                      </Button>
-                    </form>
+                    </div>
                   )}
 
-                  {/* Payment submitted — pending review */}
-                  {order.payment?.status === "pending" && (
+                  {order.payment?.status === "partial" && (
+                    <div className="space-y-4">
+                      <div className="flex items-start gap-3">
+                        <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
+                          <AlertTriangle className="h-5 w-5 text-amber-600" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-amber-700 dark:text-amber-400">Partial Payment Received</p>
+                          <p className="text-sm text-muted-foreground mt-0.5">
+                            Amount received: {order.payment.currency} {Number(order.payment.amountSent ?? 0).toLocaleString()}
+                          </p>
+                          <p className="text-sm font-medium mt-1">
+                            Remaining balance: {formatMoney(Number(order.payment.remainingBalance ?? 0))}
+                          </p>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Please contact us via the message thread to arrange the remaining payment.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {(order.payment?.status === "pending" || order.payment?.status === "under_review") && (
                     <div className="flex items-start gap-3">
                       <div className="h-10 w-10 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center shrink-0">
                         <Clock className="h-5 w-5 text-amber-600" />
@@ -588,10 +558,8 @@ export default function OrderDetail() {
                       <div>
                         <p className="font-medium">Payment under review</p>
                         <p className="text-sm text-muted-foreground mt-0.5">
-                          Transaction ID:{" "}
-                          <span className="font-mono font-medium">
-                            {order.payment.transactionId}
-                          </span>
+                          {order.payment.currency} payment · TX:{" "}
+                          <span className="font-mono font-medium">{order.payment.transactionId}</span>
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
                           Submitted {format(new Date(order.payment.createdAt), "MMM d 'at' HH:mm")}
@@ -600,44 +568,328 @@ export default function OrderDetail() {
                     </div>
                   )}
 
-                  {/* Payment verified */}
-                  {order.payment?.status === "verified" && (
-                    <div className="flex items-start gap-3">
-                      <div className="h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
-                        <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-emerald-700 dark:text-emerald-400">
-                          Payment Verified
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-0.5">
-                          Transaction ID:{" "}
-                          <span className="font-mono font-medium">
-                            {order.payment.transactionId}
+                  {/* Show payment form when no payment yet, or when last was rejected */}
+                  {canSubmitPayment && (!order.payment || order.payment.status === "rejected") && (
+                    <form onSubmit={handleSubmitPayment} className="space-y-6">
+                      {order.payment?.status === "rejected" && (
+                        <div className="flex items-start gap-3 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg p-4">
+                          <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                          <div>
+                            <p className="font-medium text-sm text-destructive">Previous payment rejected</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              Please resubmit with the correct transaction details.
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* ── Step 1: Currency choice ── */}
+                      <div className="space-y-3">
+                        <p className="font-semibold text-sm">
+                          Dooro lacagta aad ku bixinayso
+                          <span className="ml-2 font-normal text-muted-foreground">
+                            (Choose how you want to pay)
                           </span>
                         </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Your order is now being processed.
-                        </p>
+                        <RadioGroup
+                          value={currency}
+                          onValueChange={(v) => setCurrency(v as "USD" | "SLS")}
+                          className="grid grid-cols-2 gap-3"
+                        >
+                          <label
+                            htmlFor="curr-usd"
+                            className={`flex items-center gap-3 border rounded-lg p-3 cursor-pointer transition-colors ${
+                              currency === "USD"
+                                ? "border-primary bg-primary/5"
+                                : "hover:bg-muted/50"
+                            }`}
+                          >
+                            <RadioGroupItem value="USD" id="curr-usd" />
+                            <div>
+                              <p className="font-medium text-sm">Ku bixi Dollar</p>
+                              <p className="text-xs text-muted-foreground">Pay in USD</p>
+                            </div>
+                          </label>
+                          <label
+                            htmlFor="curr-sls"
+                            className={`flex items-center gap-3 border rounded-lg p-3 cursor-pointer transition-colors ${
+                              currency === "SLS"
+                                ? "border-primary bg-primary/5"
+                                : "hover:bg-muted/50"
+                            }`}
+                          >
+                            <RadioGroupItem value="SLS" id="curr-sls" />
+                            <div>
+                              <p className="font-medium text-sm">Ku bixi SLS</p>
+                              <p className="text-xs text-muted-foreground">Pay in Somaliland Shilling</p>
+                            </div>
+                          </label>
+                        </RadioGroup>
                       </div>
-                    </div>
-                  )}
 
-                  {/* Payment rejected */}
-                  {order.payment?.status === "rejected" && (
-                    <div className="space-y-4">
-                      <div className="flex items-start gap-3">
-                        <div className="h-10 w-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center shrink-0">
-                          <XCircle className="h-5 w-5 text-destructive" />
+                      {/* ── Step 2: Method (if business enabled) ── */}
+                      {showBusiness && (
+                        <div className="space-y-3">
+                          <p className="font-semibold text-sm">Payment Account</p>
+                          <RadioGroup
+                            value={paymentMethod}
+                            onValueChange={(v) => setPaymentMethod(v as "private_zaad" | "business_zaad")}
+                            className="grid grid-cols-2 gap-3"
+                          >
+                            <label
+                              htmlFor="method-private"
+                              className={`flex items-center gap-3 border rounded-lg p-3 cursor-pointer transition-colors ${
+                                paymentMethod === "private_zaad"
+                                  ? "border-primary bg-primary/5"
+                                  : "hover:bg-muted/50"
+                              }`}
+                            >
+                              <RadioGroupItem value="private_zaad" id="method-private" />
+                              <div className="flex items-center gap-2">
+                                <Smartphone className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-sm font-medium">Private ZAAD</span>
+                              </div>
+                            </label>
+                            <label
+                              htmlFor="method-business"
+                              className={`flex items-center gap-3 border rounded-lg p-3 cursor-pointer transition-colors ${
+                                paymentMethod === "business_zaad"
+                                  ? "border-primary bg-primary/5"
+                                  : "hover:bg-muted/50"
+                              }`}
+                            >
+                              <RadioGroupItem value="business_zaad" id="method-business" />
+                              <div className="flex items-center gap-2">
+                                <BadgeDollarSign className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-sm font-medium">Business ZAAD</span>
+                              </div>
+                            </label>
+                          </RadioGroup>
                         </div>
-                        <div>
-                          <p className="font-semibold text-destructive">Payment Rejected</p>
-                          <p className="text-sm text-muted-foreground mt-0.5">
-                            The submitted payment could not be verified. Please contact us or resubmit.
+                      )}
+
+                      {/* ── Instructions & amount box ── */}
+                      <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-700 rounded-lg p-4 space-y-3">
+                        <div className="flex items-center gap-2">
+                          <DollarSign className="h-4 w-4 text-amber-700 dark:text-amber-400 shrink-0" />
+                          <p className="font-semibold text-sm text-amber-800 dark:text-amber-300">
+                            Payment Instructions
                           </p>
                         </div>
+
+                        <div className="text-sm space-y-1.5">
+                          {activeMethod?.name && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Recipient</span>
+                              <span className="font-semibold">{activeMethod.name}</span>
+                            </div>
+                          )}
+                          {activeMethod?.number && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">ZAAD Number</span>
+                              <span className="font-mono font-semibold">{activeMethod.number}</span>
+                            </div>
+                          )}
+                          {activeUssdCode && (
+                            <div className="flex justify-between">
+                              <span className="text-muted-foreground">Dial</span>
+                              <span className="font-mono font-bold text-amber-800 dark:text-amber-300">
+                                {activeUssdCode}
+                              </span>
+                            </div>
+                          )}
+                          {!activeUssdCode && currency === "SLS" && (
+                            <p className="text-xs text-amber-700 dark:text-amber-400 italic">
+                              SLS USSD code not yet configured. Contact us for the dial code.
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Amount to pay */}
+                        <div className="border-t border-amber-200 dark:border-amber-700 pt-3">
+                          {currency === "USD" ? (
+                            <div className="flex justify-between items-center">
+                              <span className="text-sm text-muted-foreground">Amount to send</span>
+                              <span className="text-xl font-bold text-amber-800 dark:text-amber-200">
+                                {formatMoney(quotationTotal)}
+                              </span>
+                            </div>
+                          ) : slsRounded != null ? (
+                            <div className="space-y-1">
+                              <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">
+                                  {formatMoney(quotationTotal)} × {(s?.usdToSlsRate ?? 0).toLocaleString()} SLS/USD
+                                  {(s?.exchangeFee ?? 0) > 0 && ` + ${s?.exchangeFee?.toLocaleString()} SLS`}
+                                </span>
+                                <span className="font-mono">{slsExact?.toLocaleString()} SLS</span>
+                              </div>
+                              {slsRounded !== slsExact && (
+                                <div className="flex justify-between items-center">
+                                  <span className="text-xs text-muted-foreground">Payable (rounded)</span>
+                                  <span className="text-xl font-bold text-amber-800 dark:text-amber-200">
+                                    {slsRounded.toLocaleString()} SLS
+                                  </span>
+                                </div>
+                              )}
+                              {slsRounded === slsExact && (
+                                <div className="flex justify-between items-center">
+                                  <span className="text-xs text-muted-foreground">Amount to send</span>
+                                  <span className="text-xl font-bold text-amber-800 dark:text-amber-200">
+                                    {slsRounded.toLocaleString()} SLS
+                                  </span>
+                                </div>
+                              )}
+                              <p className="text-xs text-amber-700 dark:text-amber-400 italic mt-1">
+                                Exchange rates may change. Pay only the exact amount shown in the app.
+                              </p>
+                            </div>
+                          ) : (
+                            <p className="text-xs text-amber-700 dark:text-amber-400 italic">
+                              Exchange rate not set. Contact us for the SLS amount.
+                            </p>
+                          )}
+                        </div>
+
+                        {s?.instructionsEn && (
+                          <p className="text-xs text-muted-foreground border-t border-amber-200 dark:border-amber-700 pt-2 mt-2">
+                            {s.instructionsEn}
+                          </p>
+                        )}
+                        {s?.instructionsSo && (
+                          <p className="text-xs text-muted-foreground">
+                            {s.instructionsSo}
+                          </p>
+                        )}
                       </div>
-                    </div>
+
+                      {/* ── Payment proof fields ── */}
+                      <div className="space-y-4">
+                        <p className="font-semibold text-sm border-b pb-2">Payment Proof</p>
+
+                        <div className="grid sm:grid-cols-2 gap-4">
+                          <div className="space-y-1.5">
+                            <Label>ZAAD Transaction ID <span className="text-destructive">*</span></Label>
+                            <Input
+                              placeholder="e.g. 123456789"
+                              value={paymentTx}
+                              onChange={(e) => setPaymentTx(e.target.value)}
+                              required
+                              className="font-mono"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>
+                              Amount Sent ({currency}){" "}
+                              <span className="text-destructive">*</span>
+                            </Label>
+                            <Input
+                              type="number"
+                              step="any"
+                              min="0"
+                              placeholder={currency === "USD" ? "e.g. 32.50" : "e.g. 341250"}
+                              value={amountSent}
+                              onChange={(e) => setAmountSent(e.target.value)}
+                              required
+                              className="font-mono"
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Your Name <span className="text-destructive">*</span></Label>
+                            <Input
+                              placeholder="Name on your ZAAD account"
+                              value={senderName}
+                              onChange={(e) => setSenderName(e.target.value)}
+                              required
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label>Your ZAAD Phone Number <span className="text-destructive">*</span></Label>
+                            <Input
+                              placeholder="e.g. 63XXXXXXX"
+                              value={senderPhone}
+                              onChange={(e) => setSenderPhone(e.target.value)}
+                              required
+                              className="font-mono"
+                            />
+                          </div>
+                          <div className="space-y-1.5 sm:col-span-2">
+                            <Label>Date & Time of Payment <span className="text-destructive">*</span></Label>
+                            <Input
+                              type="datetime-local"
+                              value={paymentDateStr}
+                              onChange={(e) => setPaymentDateStr(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        {/* Screenshot upload */}
+                        <div className="space-y-1.5">
+                          <Label>Payment Screenshot <span className="text-destructive">*</span></Label>
+                          <button
+                            type="button"
+                            onClick={() => paymentFileRef.current?.click()}
+                            className="w-full border-2 border-dashed border-border rounded-lg p-6 flex flex-col items-center gap-2 hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+                          >
+                            <UploadCloud className="h-7 w-7 text-muted-foreground" />
+                            <span className="text-sm text-muted-foreground">
+                              {paymentFile ? (
+                                <span className="text-foreground font-medium">{paymentFile.name}</span>
+                              ) : (
+                                "Click to select screenshot"
+                              )}
+                            </span>
+                          </button>
+                          <input
+                            type="file"
+                            ref={paymentFileRef}
+                            className="hidden"
+                            accept="image/*"
+                            onChange={(e) => setPaymentFile(e.target.files?.[0] || null)}
+                          />
+                        </div>
+
+                        {/* Recipient confirmation */}
+                        <div className={`flex items-start gap-3 rounded-lg border p-4 ${
+                          recipientConfirmed
+                            ? "bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-700"
+                            : "bg-muted/30"
+                        }`}>
+                          <Checkbox
+                            id="confirm-recipient"
+                            checked={recipientConfirmed}
+                            onCheckedChange={(v) => setRecipientConfirmed(!!v)}
+                            className="mt-0.5"
+                          />
+                          <label htmlFor="confirm-recipient" className="text-sm cursor-pointer leading-relaxed">
+                            I have checked that the recipient name is{" "}
+                            <strong>{activeMethod?.name || "Cabdirisaaq Maxamed Caadur"}</strong>.
+                          </label>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        className="w-full h-11"
+                        disabled={
+                          isSubmittingPayment ||
+                          !paymentTx.trim() ||
+                          !paymentFile ||
+                          !amountSent ||
+                          !senderPhone.trim() ||
+                          !senderName.trim() ||
+                          !paymentDateStr ||
+                          !recipientConfirmed
+                        }
+                      >
+                        {isSubmittingPayment ? (
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        ) : (
+                          <DollarSign className="mr-2 h-4 w-4" />
+                        )}
+                        {isSubmittingPayment ? "Submitting…" : "Submit Payment Proof"}
+                      </Button>
+                    </form>
                   )}
                 </CardContent>
               </Card>
@@ -668,10 +920,7 @@ export default function OrderDetail() {
                 const isMe = msg.senderId === user?.id;
                 const isAdmin = msg.senderRole === "admin";
                 return (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
-                  >
+                  <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
                     <p className="text-[10px] text-muted-foreground mb-1 px-1">
                       {isAdmin ? "Sourcing Pro Staff" : "You"} ·{" "}
                       {format(new Date(msg.createdAt), "MMM d, HH:mm")}
@@ -705,16 +954,8 @@ export default function OrderDetail() {
                     }
                   }}
                 />
-                <Button
-                  type="submit"
-                  size="icon"
-                  disabled={isSending || !message.trim()}
-                >
-                  {isSending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
+                <Button type="submit" size="icon" disabled={isSending || !message.trim()}>
+                  {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 </Button>
               </form>
             </div>
@@ -753,25 +994,20 @@ export default function OrderDetail() {
                     </div>
                     <div className="border-t pt-2 flex justify-between font-bold">
                       <span>Total</span>
-                      <span className="text-emerald-600">
-                        {formatMoney(Number(order.quotation.totalPrice))}
-                      </span>
+                      <span className="text-emerald-600">{formatMoney(Number(order.quotation.totalPrice))}</span>
                     </div>
                   </div>
                 )}
                 <p className="text-sm">
-                  After accepting, you'll be asked to submit your ZAAD payment.
-                  <strong> Prices will be locked.</strong>
+                  After accepting, you'll be asked to submit your ZAAD payment.{" "}
+                  <strong>Prices will be locked.</strong>
                 </p>
               </div>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-emerald-600 hover:bg-emerald-700"
-              onClick={handleAcceptConfirm}
-            >
+            <AlertDialogAction className="bg-emerald-600 hover:bg-emerald-700" onClick={handleAcceptConfirm}>
               Yes, Accept Quotation
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -787,16 +1023,12 @@ export default function OrderDetail() {
               Reject this quotation?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This will notify the admin that you've rejected the quote. They may
-              reach out to discuss a revised offer.
+              This will notify the admin that you've rejected the quote. They may reach out to discuss a revised offer.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90"
-              onClick={handleRejectConfirm}
-            >
+            <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleRejectConfirm}>
               Yes, Reject
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -807,11 +1039,7 @@ export default function OrderDetail() {
       <Dialog open={!!selectedImage} onOpenChange={(open) => !open && setSelectedImage(null)}>
         <DialogContent className="max-w-4xl bg-black/95 border-none shadow-none p-2">
           {selectedImage && (
-            <img
-              src={selectedImage}
-              alt="Full screenshot"
-              className="w-full max-h-[88vh] object-contain rounded"
-            />
+            <img src={selectedImage} alt="Full screenshot" className="w-full max-h-[88vh] object-contain rounded" />
           )}
         </DialogContent>
       </Dialog>

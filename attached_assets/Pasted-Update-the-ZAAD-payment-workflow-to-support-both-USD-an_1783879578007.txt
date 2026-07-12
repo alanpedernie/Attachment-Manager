@@ -1,0 +1,172 @@
+Update the ZAAD payment workflow to support both USD and Somaliland Shilling payments.
+
+CURRENT PAYMENT ACCOUNT
+
+Recipient name:
+Cabdirisaaq Maxamed Caadur
+
+Private ZAAD number:
+3842995
+
+USD payment code:
+*880*3842995#
+
+PAYMENT OPTIONS
+
+After the customer accepts a quotation, show two payment options:
+
+1. Pay in USD
+2. Pay in Somaliland Shilling
+
+USD PAYMENT
+
+Display:
+
+Recipient:
+Cabdirisaaq Maxamed Caadur
+
+ZAAD number:
+3842995
+
+Dial:
+*880*3842995#
+
+Amount due:
+The exact accepted quotation total in USD.
+
+SOMALILAND SHILLING PAYMENT
+
+Some customers cannot always send small USD payments and may need to exchange and pay in Somaliland Shilling.
+
+Support:
+
+- Private ZAAD Somaliland Shilling payment method using code 220
+- Business ZAAD Somaliland Shilling payment method using code 223
+
+Do not hardcode the full USSD code until it is configured by the admin.
+
+Create editable fields under:
+
+Admin > Business Settings > Payment Methods
+
+Fields:
+
+- Private ZAAD recipient name
+- Private ZAAD number
+- Private ZAAD USD USSD code
+- Private ZAAD Somaliland Shilling USSD code
+- Business ZAAD recipient name
+- Business ZAAD number
+- Business ZAAD USD USSD code
+- Business ZAAD Somaliland Shilling USSD code
+- Enable or disable each payment method
+- Current USD to Somaliland Shilling exchange rate
+- Exchange rate last updated date and time
+- Optional exchange fee or rounding adjustment
+- Payment instructions in Somali and English
+
+CURRENCY CONVERSION
+
+When the customer chooses Somaliland Shilling:
+
+- Calculate the amount using the exchange rate configured by the admin.
+- Show the calculation clearly.
+
+Example:
+
+Quotation total:
+$32.50
+
+Exchange rate:
+1 USD = [admin-configured rate] Somaliland Shillings
+
+Amount to pay:
+[calculated amount] Somaliland Shillings
+
+Show:
+
+“Exchange rates may change. Pay only the exact amount shown in the app.”
+
+The exchange rate must never be permanently hardcoded.
+
+Allow the admin to update the rate at any time without changing the code.
+
+ROUNDING
+
+Add a configurable rounding rule because Somaliland Shilling payments may need to be rounded.
+
+Show both:
+
+- Exact calculated amount
+- Final payable rounded amount
+
+PAYMENT PROOF
+
+For both USD and Somaliland Shilling payments, require:
+
+- Payment currency: USD or Somaliland Shilling
+- Amount sent
+- ZAAD transaction ID
+- Sender’s ZAAD phone number
+- Sender’s name
+- Payment screenshot
+- Payment date and time
+
+The customer must confirm:
+
+“I have checked that the recipient name is Cabdirisaaq Maxamed Caadur.”
+
+ADMIN VERIFICATION
+
+Do not automatically mark the order as paid.
+
+Payment status flow:
+
+- Awaiting Payment
+- Payment Submitted
+- Payment Under Review
+- Payment Confirmed
+- Payment Rejected
+
+The admin must manually verify:
+
+- recipient
+- currency
+- amount
+- transaction ID
+- screenshot
+
+If the paid amount is too low, allow the admin to mark it as:
+
+“Partial Payment”
+
+and display the remaining balance.
+
+SECURITY
+
+- Never trust the amount entered only by the customer.
+- Compare it with the accepted quotation and selected currency.
+- Keep payment details editable only by admins.
+- Log every change to payment details and exchange rates.
+- Do not expose private backend credentials.
+- Keep the existing admin email login unchanged.
+
+UI TEXT
+
+Payment choice heading:
+
+“Choose how you want to pay”
+
+Options:
+
+“Pay in USD”
+“Pay in Somaliland Shilling”
+
+Somali:
+
+“Dooro lacagta aad ku bixinayso”
+
+“Ku bixi Dollar”
+“Ku bixi Somaliland Shilling”
+
+Before changing the working payment flow, create a checkpoint and preserve all existing quotations, orders, messages, and payment records.

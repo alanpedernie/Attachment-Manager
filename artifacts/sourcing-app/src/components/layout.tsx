@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { 
   PackageSearch, LayoutDashboard, ListOrdered, 
-  LogOut, Menu, User, Ship, ChevronDown, Users
+  LogOut, Menu, User, Ship, ChevronDown, Users, Settings
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { 
@@ -35,6 +35,7 @@ export function Layout({ children }: LayoutProps) {
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { label: "All Orders", href: "/admin/orders", icon: PackageSearch },
     { label: "Users", href: "/admin/users", icon: Users },
+    { label: "Settings", href: "/admin/settings/payment", icon: Settings },
   ];
 
   const navItems = isAdmin ? adminNav : customerNav;

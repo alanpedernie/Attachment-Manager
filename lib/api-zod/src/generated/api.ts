@@ -39,21 +39,11 @@ export const GetCurrentAuthUserResponse = zod.object({
 /**
  * @summary Request a presigned URL for file upload
  */
-
-
-
-
-
 export const RequestUploadUrlBody = zod.object({
   "name": zod.string().min(1),
   "size": zod.number().min(1),
   "contentType": zod.string().min(1)
 })
-
-
-
-
-
 
 export const RequestUploadUrlResponse = zod.object({
   "uploadURL": zod.string(),
@@ -110,9 +100,6 @@ export const ListMyOrdersResponse = zod.array(ListMyOrdersResponseItem)
 /**
  * @summary Create a new product order with screenshots
  */
-
-
-
 export const CreateOrderBody = zod.object({
   "platform": zod.enum(['Alibaba', 'AliExpress', 'SHEIN', 'Amazon', 'Other']),
   "productName": zod.string().nullish(),
@@ -145,6 +132,23 @@ export const CreateOrderResponse = zod.object({
  */
 export const GetOrderParams = zod.object({
   "id": zod.coerce.number()
+})
+
+const PaymentSchema = zod.object({
+  "id": zod.number(),
+  "orderId": zod.number(),
+  "currency": zod.string(),
+  "paymentMethod": zod.string(),
+  "transactionId": zod.string(),
+  "screenshotPath": zod.string(),
+  "amountSent": zod.number().nullish(),
+  "senderPhone": zod.string().nullish(),
+  "senderName": zod.string().nullish(),
+  "paymentDate": zod.coerce.date().nullish(),
+  "recipientConfirmed": zod.boolean(),
+  "status": zod.string(),
+  "remainingBalance": zod.number().nullish(),
+  "createdAt": zod.coerce.date()
 })
 
 export const GetOrderResponse = zod.object({
@@ -186,16 +190,10 @@ export const GetOrderResponse = zod.object({
   "totalPrice": zod.number(),
   "notes": zod.string().nullish(),
   "status": zod.string(),
+  "acceptedAt": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
 }),zod.null()]).optional(),
-  "payment": zod.union([zod.object({
-  "id": zod.number(),
-  "orderId": zod.number(),
-  "transactionId": zod.string(),
-  "screenshotPath": zod.string(),
-  "status": zod.string(),
-  "createdAt": zod.coerce.date()
-}),zod.null()]).optional()
+  "payment": zod.union([PaymentSchema, zod.null()]).optional()
 })
 
 
@@ -205,9 +203,6 @@ export const GetOrderResponse = zod.object({
 export const AddOrderImageParams = zod.object({
   "id": zod.coerce.number()
 })
-
-
-
 
 export const AddOrderImageBody = zod.object({
   "objectPath": zod.string().min(1)
@@ -250,6 +245,7 @@ export const AcceptQuotationResponse = zod.object({
   "totalPrice": zod.number(),
   "notes": zod.string().nullish(),
   "status": zod.string(),
+  "acceptedAt": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
 })
 
@@ -302,9 +298,6 @@ export const SendOrderMessageParams = zod.object({
   "id": zod.coerce.number()
 })
 
-
-
-
 export const SendOrderMessageBody = zod.object({
   "content": zod.string().min(1)
 })
@@ -327,23 +320,19 @@ export const SubmitPaymentParams = zod.object({
   "id": zod.coerce.number()
 })
 
-
-
-
-
 export const SubmitPaymentBody = zod.object({
+  "currency": zod.enum(["USD", "SLS"]),
+  "paymentMethod": zod.enum(["private_zaad", "business_zaad"]),
   "transactionId": zod.string().min(1),
-  "screenshotPath": zod.string().min(1)
+  "screenshotPath": zod.string().min(1),
+  "amountSent": zod.number().positive(),
+  "senderPhone": zod.string().min(1),
+  "senderName": zod.string().min(1),
+  "paymentDate": zod.string().min(1), // ISO datetime string
+  "recipientConfirmed": zod.boolean().refine(v => v === true, { message: "You must confirm the recipient name" }),
 })
 
-export const SubmitPaymentResponse = zod.object({
-  "id": zod.number(),
-  "orderId": zod.number(),
-  "transactionId": zod.string(),
-  "screenshotPath": zod.string(),
-  "status": zod.string(),
-  "createdAt": zod.coerce.date()
-})
+export const SubmitPaymentResponse = PaymentSchema
 
 
 /**
@@ -428,16 +417,10 @@ export const AdminGetOrderResponse = zod.object({
   "totalPrice": zod.number(),
   "notes": zod.string().nullish(),
   "status": zod.string(),
+  "acceptedAt": zod.coerce.date().nullish(),
   "createdAt": zod.coerce.date()
 }),zod.null()]).optional(),
-  "payment": zod.union([zod.object({
-  "id": zod.number(),
-  "orderId": zod.number(),
-  "transactionId": zod.string(),
-  "screenshotPath": zod.string(),
-  "status": zod.string(),
-  "createdAt": zod.coerce.date()
-}),zod.null()]).optional()
+  "payment": zod.union([PaymentSchema, zod.null()]).optional()
 })
 
 
@@ -485,18 +468,11 @@ export const CreateQuotationParams = zod.object({
 })
 
 export const createQuotationBodyProductPriceMin = 0;
-
 export const createQuotationBodyLocalDeliveryMin = 0;
-
 export const createQuotationBodyShippingEstimateMin = 0;
-
 export const createQuotationBodyServiceFeeMin = 0;
-
 export const createQuotationBodyOtherChargesMin = 0;
-
 export const createQuotationBodyTotalPriceMin = 0;
-
-
 
 export const CreateQuotationBody = zod.object({
   "productPrice": zod.number().min(createQuotationBodyProductPriceMin),
@@ -524,20 +500,27 @@ export const CreateQuotationResponse = zod.object({
 
 
 /**
- * @summary Admin — mark payment as verified
+ * @summary Admin — mark payment as confirmed (fully verified)
  */
 export const VerifyPaymentParams = zod.object({
   "id": zod.coerce.number()
 })
 
-export const VerifyPaymentResponse = zod.object({
-  "id": zod.number(),
-  "orderId": zod.number(),
-  "transactionId": zod.string(),
-  "screenshotPath": zod.string(),
-  "status": zod.string(),
-  "createdAt": zod.coerce.date()
+export const VerifyPaymentResponse = PaymentSchema
+
+
+/**
+ * @summary Admin — mark payment as partial (paid less than total)
+ */
+export const MarkPartialPaymentParams = zod.object({
+  "id": zod.coerce.number()
 })
+
+export const MarkPartialPaymentBody = zod.object({
+  "remainingBalance": zod.number().positive()
+})
+
+export const MarkPartialPaymentResponse = PaymentSchema
 
 
 /**
@@ -547,14 +530,7 @@ export const RejectPaymentParams = zod.object({
   "id": zod.coerce.number()
 })
 
-export const RejectPaymentResponse = zod.object({
-  "id": zod.number(),
-  "orderId": zod.number(),
-  "transactionId": zod.string(),
-  "screenshotPath": zod.string(),
-  "status": zod.string(),
-  "createdAt": zod.coerce.date()
-})
+export const RejectPaymentResponse = PaymentSchema
 
 
 /**
@@ -623,3 +599,76 @@ export const GetDashboardSummaryResponse = zod.object({
 })
 
 
+/**
+ * @summary Get payment settings (public — customer-facing)
+ */
+export const GetPublicPaymentSettingsResponse = zod.object({
+  "privateZaad": zod.object({
+    "enabled": zod.boolean(),
+    "name": zod.string().nullish(),
+    "number": zod.string().nullish(),
+    "usdCode": zod.string().nullish(),
+    "slsCode": zod.string().nullish(),
+  }),
+  "businessZaad": zod.object({
+    "enabled": zod.boolean(),
+    "name": zod.string().nullish(),
+    "number": zod.string().nullish(),
+    "usdCode": zod.string().nullish(),
+    "slsCode": zod.string().nullish(),
+  }),
+  "usdToSlsRate": zod.number().nullish(),
+  "exchangeFee": zod.number().nullish(),
+  "roundingRule": zod.string().nullish(),
+  "instructionsEn": zod.string().nullish(),
+  "instructionsSo": zod.string().nullish(),
+})
+
+
+/**
+ * @summary Admin — get payment settings
+ */
+export const GetPaymentSettingsResponse = zod.object({
+  "id": zod.number(),
+  "privateZaadEnabled": zod.boolean(),
+  "privateZaadName": zod.string().nullish(),
+  "privateZaadNumber": zod.string().nullish(),
+  "privateZaadUsdCode": zod.string().nullish(),
+  "privateZaadSlsCode": zod.string().nullish(),
+  "businessZaadEnabled": zod.boolean(),
+  "businessZaadName": zod.string().nullish(),
+  "businessZaadNumber": zod.string().nullish(),
+  "businessZaadUsdCode": zod.string().nullish(),
+  "businessZaadSlsCode": zod.string().nullish(),
+  "usdToSlsRate": zod.number().nullish(),
+  "exchangeFee": zod.number().nullish(),
+  "roundingRule": zod.string().nullish(),
+  "rateUpdatedAt": zod.coerce.date().nullish(),
+  "instructionsEn": zod.string().nullish(),
+  "instructionsSo": zod.string().nullish(),
+  "updatedBy": zod.string().nullish(),
+  "updatedAt": zod.coerce.date(),
+})
+
+/**
+ * @summary Admin — update payment settings
+ */
+export const UpdatePaymentSettingsBody = zod.object({
+  "privateZaadEnabled": zod.boolean().optional(),
+  "privateZaadName": zod.string().nullish(),
+  "privateZaadNumber": zod.string().nullish(),
+  "privateZaadUsdCode": zod.string().nullish(),
+  "privateZaadSlsCode": zod.string().nullish(),
+  "businessZaadEnabled": zod.boolean().optional(),
+  "businessZaadName": zod.string().nullish(),
+  "businessZaadNumber": zod.string().nullish(),
+  "businessZaadUsdCode": zod.string().nullish(),
+  "businessZaadSlsCode": zod.string().nullish(),
+  "usdToSlsRate": zod.number().positive().nullish(),
+  "exchangeFee": zod.number().min(0).nullish(),
+  "roundingRule": zod.enum(["none", "up_100", "up_1000", "nearest_100", "nearest_1000"]).optional(),
+  "instructionsEn": zod.string().nullish(),
+  "instructionsSo": zod.string().nullish(),
+})
+
+export const UpdatePaymentSettingsResponse = GetPaymentSettingsResponse

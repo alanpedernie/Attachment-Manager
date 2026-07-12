@@ -485,28 +485,53 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
     return;
   }
 
+  const orderId = params.data.id;
+
   const [order] = await db
     .select()
     .from(ordersTable)
-    .where(and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id)));
+    .where(and(eq(ordersTable.id, orderId), eq(ordersTable.customerId, req.user.id)));
   if (!order) {
     res.status(404).json({ error: "Order not found" });
     return;
   }
 
+  if (order.status !== "accepted" && order.status !== "partial_payment") {
+    res.status(409).json({ error: `Cannot submit payment: order status is "${order.status}"` });
+    return;
+  }
+
+  // Delete any existing rejected payment so the customer can resubmit
+  await db.delete(paymentsTable).where(and(
+    eq(paymentsTable.orderId, orderId),
+    eq(paymentsTable.status, "rejected")
+  ));
+
+  console.log(`[submit-payment] customer=${req.user.id} submitting ${parsed.data.currency} payment for order=${orderId} via ${parsed.data.paymentMethod}`);
+
   const [payment] = await db
     .insert(paymentsTable)
     .values({
-      orderId: params.data.id,
+      orderId,
+      currency: parsed.data.currency,
+      paymentMethod: parsed.data.paymentMethod,
       transactionId: parsed.data.transactionId,
       screenshotPath: parsed.data.screenshotPath,
+      amountSent: String(parsed.data.amountSent),
+      senderPhone: parsed.data.senderPhone,
+      senderName: parsed.data.senderName,
+      paymentDate: new Date(parsed.data.paymentDate),
+      recipientConfirmed: parsed.data.recipientConfirmed,
+      status: "pending",
     })
     .returning();
 
   await db
     .update(ordersTable)
-    .set({ status: "payment_submitted" })
-    .where(eq(ordersTable.id, params.data.id));
+    .set({ status: "payment_submitted", updatedAt: new Date() })
+    .where(eq(ordersTable.id, orderId));
+
+  console.log(`[submit-payment] payment=${payment.id} created for order=${orderId}`);
 
   res.status(201).json(payment);
 });

@@ -19,6 +19,7 @@ import {
   VerifyPaymentParams,
   RejectPaymentParams,
   UpdateUserRoleBody,
+  MarkPartialPaymentBody,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -252,7 +253,7 @@ router.post("/admin/orders/:id/quotation", async (req, res): Promise<void> => {
   res.status(201).json(quotation);
 });
 
-// PATCH /admin/orders/:id/payment/verify
+// PATCH /admin/orders/:id/payment/verify — confirm full payment
 router.patch("/admin/orders/:id/payment/verify", async (req, res): Promise<void> => {
   if (!requireAdmin(req, res)) return;
 
@@ -262,9 +263,10 @@ router.patch("/admin/orders/:id/payment/verify", async (req, res): Promise<void>
     return;
   }
 
+  const now = new Date();
   const [payment] = await db
     .update(paymentsTable)
-    .set({ status: "verified" })
+    .set({ status: "confirmed", verifiedBy: req.user!.id, verifiedAt: now })
     .where(eq(paymentsTable.orderId, params.data.id))
     .returning();
 
@@ -273,9 +275,55 @@ router.patch("/admin/orders/:id/payment/verify", async (req, res): Promise<void>
     return;
   }
 
+  console.log(`[verify-payment] admin=${req.user!.id} confirmed payment=${payment.id} for order=${params.data.id} currency=${payment.currency} amount=${payment.amountSent}`);
+
   await db
     .update(ordersTable)
-    .set({ status: "payment_verified" })
+    .set({ status: "payment_verified", updatedAt: now })
+    .where(eq(ordersTable.id, params.data.id));
+
+  res.json(payment);
+});
+
+// PATCH /admin/orders/:id/payment/partial — mark as partial payment with remaining balance
+router.patch("/admin/orders/:id/payment/partial", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const params = VerifyPaymentParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  // MarkPartialPaymentBody is already imported at the top of the file
+  const body = MarkPartialPaymentBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "remainingBalance must be a positive number" });
+    return;
+  }
+
+  const now = new Date();
+  const [payment] = await db
+    .update(paymentsTable)
+    .set({
+      status: "partial",
+      remainingBalance: String(body.data.remainingBalance),
+      verifiedBy: req.user!.id,
+      verifiedAt: now,
+    })
+    .where(eq(paymentsTable.orderId, params.data.id))
+    .returning();
+
+  if (!payment) {
+    res.status(404).json({ error: "Payment not found" });
+    return;
+  }
+
+  console.log(`[partial-payment] admin=${req.user!.id} marked payment=${payment.id} as partial for order=${params.data.id} remaining=${body.data.remainingBalance}`);
+
+  await db
+    .update(ordersTable)
+    .set({ status: "partial_payment", updatedAt: now })
     .where(eq(ordersTable.id, params.data.id));
 
   res.json(payment);
@@ -291,9 +339,10 @@ router.patch("/admin/orders/:id/payment/reject", async (req, res): Promise<void>
     return;
   }
 
+  const now = new Date();
   const [payment] = await db
     .update(paymentsTable)
-    .set({ status: "rejected" })
+    .set({ status: "rejected", verifiedBy: req.user!.id, verifiedAt: now })
     .where(eq(paymentsTable.orderId, params.data.id))
     .returning();
 
@@ -302,9 +351,12 @@ router.patch("/admin/orders/:id/payment/reject", async (req, res): Promise<void>
     return;
   }
 
+  console.log(`[reject-payment] admin=${req.user!.id} rejected payment=${payment.id} for order=${params.data.id}`);
+
+  // Reset order to "accepted" so the customer can resubmit
   await db
     .update(ordersTable)
-    .set({ status: "accepted" })
+    .set({ status: "accepted", updatedAt: now })
     .where(eq(ordersTable.id, params.data.id));
 
   res.json(payment);
