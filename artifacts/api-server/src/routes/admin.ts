@@ -18,6 +18,7 @@ import {
   CreateQuotationBody,
   VerifyPaymentParams,
   RejectPaymentParams,
+  UpdateUserRoleBody,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -307,6 +308,66 @@ router.patch("/admin/orders/:id/payment/reject", async (req, res): Promise<void>
     .where(eq(ordersTable.id, params.data.id));
 
   res.json(payment);
+});
+
+// GET /admin/users — list all users with order counts
+router.get("/admin/users", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const users = await db
+    .select({
+      id: usersTable.id,
+      email: usersTable.email,
+      firstName: usersTable.firstName,
+      lastName: usersTable.lastName,
+      role: usersTable.role,
+      createdAt: usersTable.createdAt,
+      orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE customer_id = ${usersTable.id})::int`,
+    })
+    .from(usersTable)
+    .orderBy(usersTable.createdAt);
+
+  res.json(users);
+});
+
+// PATCH /admin/users/:id/role — promote or demote a user
+router.patch("/admin/users/:id/role", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const targetId = req.params.id;
+
+  // Prevent self-demotion
+  if (targetId === req.user!.id) {
+    res.status(400).json({ error: "You cannot change your own role." });
+    return;
+  }
+
+  const body = UpdateUserRoleBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: "Invalid role. Must be 'admin' or 'customer'." });
+    return;
+  }
+
+  const [updated] = await db
+    .update(usersTable)
+    .set({ role: body.data.role, updatedAt: new Date() })
+    .where(eq(usersTable.id, targetId))
+    .returning({
+      id: usersTable.id,
+      email: usersTable.email,
+      firstName: usersTable.firstName,
+      lastName: usersTable.lastName,
+      role: usersTable.role,
+      createdAt: usersTable.createdAt,
+      orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE customer_id = ${usersTable.id})::int`,
+    });
+
+  if (!updated) {
+    res.status(404).json({ error: "User not found." });
+    return;
+  }
+
+  res.json(updated);
 });
 
 // GET /admin/dashboard

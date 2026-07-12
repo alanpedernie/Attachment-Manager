@@ -23,6 +23,7 @@ import type {
   AdminOrder,
   AdminOrderDetail,
   AdminOrderUpdate,
+  AdminUser,
   AuthUserEnvelope,
   DashboardSummary,
   ErrorEnvelope,
@@ -39,6 +40,7 @@ import type {
   PaymentInput,
   Quotation,
   QuotationInput,
+  UpdateUserRoleBody,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -1629,6 +1631,85 @@ export const useRejectPayment = <TError = ErrorType<ErrorEnvelope>,
       > => {
       return useMutation(getRejectPaymentMutationOptions(options));
     }
+
+// ─── Admin: User Management ─────────────────────────────────────────────────
+
+export const getListUsersUrl = () => `/api/admin/users`
+
+/**
+ * @summary Admin — list all users with their roles
+ */
+export const listUsers = async (options?: RequestInit): Promise<AdminUser[]> => {
+  return customFetch<AdminUser[]>(getListUsersUrl(), { ...options, method: 'GET' });
+}
+
+export const getListUsersQueryKey = () => [`/api/admin/users`] as const;
+
+export const getListUsersQueryOptions = <TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<ErrorEnvelope>>(
+  options?: { query?: UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch> }
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getListUsersQueryKey();
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listUsers>>> = ({ signal }) => listUsers({ signal, ...requestOptions });
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData> & { queryKey: QueryKey };
+}
+
+export type ListUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listUsers>>>
+export type ListUsersQueryError = ErrorType<ErrorEnvelope>
+
+/**
+ * @summary Admin — list all users with their roles
+ */
+export function useListUsers<TData = Awaited<ReturnType<typeof listUsers>>, TError = ErrorType<ErrorEnvelope>>(
+  options?: { query?: UseQueryOptions<Awaited<ReturnType<typeof listUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch> }
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListUsersQueryOptions(options);
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getUpdateUserRoleUrl = (id: string) => `/api/admin/users/${id}/role`
+
+/**
+ * @summary Admin — change a user's role
+ */
+export const updateUserRole = async (id: string, updateUserRoleBody: UpdateUserRoleBody, options?: RequestInit): Promise<AdminUser> => {
+  return customFetch<AdminUser>(getUpdateUserRoleUrl(id), {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(updateUserRoleBody),
+  });
+}
+
+export const getUpdateUserRoleMutationOptions = <TError = ErrorType<ErrorEnvelope>, TContext = unknown>(
+  options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError, { id: string; data: UpdateUserRoleBody }, TContext>, request?: SecondParameter<typeof customFetch> }
+): UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError, { id: string; data: UpdateUserRoleBody }, TContext> => {
+  const mutationKey = ['updateUserRole'];
+  const { mutation: mutationOptions, request: requestOptions } = options ?
+    options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateUserRole>>, { id: string; data: UpdateUserRoleBody }> = ({ id, data }) => {
+    return updateUserRole(id, data, requestOptions);
+  };
+  return { mutationFn, ...mutationOptions };
+}
+
+export type UpdateUserRoleMutationResult = NonNullable<Awaited<ReturnType<typeof updateUserRole>>>
+export type UpdateUserRoleMutationError = ErrorType<ErrorEnvelope>
+
+/**
+ * @summary Admin — change a user's role
+ */
+export const useUpdateUserRole = <TError = ErrorType<ErrorEnvelope>, TContext = unknown>(
+  options?: { mutation?: UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError, { id: string; data: UpdateUserRoleBody }, TContext>, request?: SecondParameter<typeof customFetch> }
+): UseMutationResult<Awaited<ReturnType<typeof updateUserRole>>, TError, { id: string; data: UpdateUserRoleBody }, TContext> => {
+  return useMutation(getUpdateUserRoleMutationOptions(options));
+}
+
+// ─── Admin: Dashboard ───────────────────────────────────────────────────────
 
 export const getGetDashboardSummaryUrl = () => {
 

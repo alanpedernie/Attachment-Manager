@@ -558,6 +558,34 @@ export const RejectPaymentResponse = zod.object({
 
 
 /**
+ * @summary Admin — list all users with their roles
+ */
+export const ListUsersResponseItem = zod.object({
+  "id": zod.string(),
+  "email": zod.string().nullable(),
+  "firstName": zod.string().nullable(),
+  "lastName": zod.string().nullable(),
+  "role": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "orderCount": zod.number()
+})
+
+export const ListUsersResponse = zod.array(ListUsersResponseItem)
+
+/**
+ * @summary Admin — update user role
+ */
+export const UpdateUserRoleParams = zod.object({
+  "id": zod.string()
+})
+
+export const UpdateUserRoleBody = zod.object({
+  "role": zod.enum(["admin", "customer"])
+})
+
+export const UpdateUserRoleResponse = ListUsersResponseItem
+
+/**
  * @summary Admin — dashboard summary with order counts and stage breakdown
  */
 export const GetDashboardSummaryResponse = zod.object({

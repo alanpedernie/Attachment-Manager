@@ -17,6 +17,7 @@ import OrderDetail from '@/pages/orders/detail';
 import AdminDashboard from '@/pages/admin/dashboard';
 import AdminOrders from '@/pages/admin/orders/index';
 import AdminOrderDetail from '@/pages/admin/orders/detail';
+import AdminUsers from '@/pages/admin/users';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,6 +67,11 @@ function Router() {
       <Route path="/admin/orders/:id">
         <Layout>
           <RequireAuth admin><AdminOrderDetail /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/users">
+        <Layout>
+          <RequireAuth admin><AdminUsers /></RequireAuth>
         </Layout>
       </Route>
 

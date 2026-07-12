@@ -240,6 +240,23 @@ export interface AdminOrderUpdate {
   purchasedProductDetails?: string | null;
 }
 
+export interface AdminUser {
+  id: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  firstName: string | null;
+  /** @nullable */
+  lastName: string | null;
+  role: string;
+  createdAt: string;
+  orderCount: number;
+}
+
+export interface UpdateUserRoleBody {
+  role: 'admin' | 'customer';
+}
+
 export interface QuotationInput {
   /** @minimum 0 */
   productPrice: number;
