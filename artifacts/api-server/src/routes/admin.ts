@@ -20,6 +20,7 @@ import {
   RejectPaymentParams,
   UpdateUserRoleBody,
   MarkPartialPaymentBody,
+  ReopenOrderParams,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -420,6 +421,58 @@ router.patch("/admin/users/:id/role", async (req, res): Promise<void> => {
   }
 
   res.json(updated);
+});
+
+// PATCH /admin/orders/:id/reopen — restore a cancelled/cancellation_requested order
+router.patch("/admin/orders/:id/reopen", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const params = ReopenOrderParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [order] = await db
+    .select()
+    .from(ordersTable)
+    .where(eq(ordersTable.id, params.data.id));
+
+  if (!order) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
+  if (order.status !== "cancelled" && order.status !== "cancellation_requested") {
+    res.status(409).json({ error: `Order is not cancelled (status: "${order.status}")` });
+    return;
+  }
+
+  // Restore to previousStatus, or fall back to "pending_review"
+  const restoredStatus = order.previousStatus || "pending_review";
+  const now = new Date();
+
+  const [updated] = await db
+    .update(ordersTable)
+    .set({
+      status: restoredStatus,
+      cancelledAt: null,
+      cancelledByUserId: null,
+      cancellationReason: null,
+      cancellationNote: null,
+      previousStatus: null,
+      hadPaymentSubmitted: null,
+      updatedAt: now,
+    })
+    .where(eq(ordersTable.id, params.data.id))
+    .returning();
+
+  console.log(
+    `[reopen-order] admin=${req.user!.id} order=${params.data.id} ` +
+    `"${order.status}" → "${restoredStatus}"`
+  );
+
+  res.json({ id: updated.id, status: updated.status, updatedAt: updated.updatedAt });
 });
 
 // GET /admin/dashboard

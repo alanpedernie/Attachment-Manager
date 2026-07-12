@@ -402,5 +402,45 @@ export const useUpdatePaymentSettings = <TError = ErrorType<ErrorEnvelope>, TCon
     ...opts?.mutation,
   });
 
+// ─── Cancel / Reopen ─────────────────────────────────────────────────────────
+
+export interface CancelOrderResult {
+  id: number;
+  status: string;
+  previousStatus: string | null;
+  cancellationReason: string | null;
+  cancelledAt: Date | null;
+  requestOnly: boolean;
+}
+
+export const useCancelOrder = <TError = ErrorType<ErrorEnvelope>, TContext = unknown>(
+  opts?: { mutation?: UseMutationOptions<CancelOrderResult, TError, { id: number; data: BodyType<{ reason: string; note?: string }> }, TContext>; request?: SecondParameter<typeof customFetch> }
+): UseMutationResult<CancelOrderResult, TError, { id: number; data: BodyType<{ reason: string; note?: string }> }, TContext> =>
+  useMutation({
+    mutationFn: ({ id, data }) =>
+      customFetch<CancelOrderResult>(`/api/orders/${id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        ...opts?.request,
+      }),
+    ...opts?.mutation,
+  });
+
+export interface ReopenOrderResult {
+  id: number;
+  status: string;
+  updatedAt: Date;
+}
+
+export const useReopenOrder = <TError = ErrorType<ErrorEnvelope>, TContext = unknown>(
+  opts?: { mutation?: UseMutationOptions<ReopenOrderResult, TError, { id: number }, TContext>; request?: SecondParameter<typeof customFetch> }
+): UseMutationResult<ReopenOrderResult, TError, { id: number }, TContext> =>
+  useMutation({
+    mutationFn: ({ id }) =>
+      customFetch<ReopenOrderResult>(`/api/admin/orders/${id}/reopen`, { method: 'PATCH', ...opts?.request }),
+    ...opts?.mutation,
+  });
+
 // Re-export types consumed by app pages
 export type { OrderMessage, AdminOrderDetail };

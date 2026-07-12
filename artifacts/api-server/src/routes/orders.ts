@@ -21,6 +21,8 @@ import {
   SendOrderMessageParams,
   SubmitPaymentBody,
   SubmitPaymentParams,
+  CancelOrderBody,
+  CancelOrderParams,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -534,6 +536,89 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
   console.log(`[submit-payment] payment=${payment.id} created for order=${orderId}`);
 
   res.status(201).json(payment);
+});
+
+// POST /orders/:id/cancel
+router.post("/orders/:id/cancel", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const params = CancelOrderParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const parsed = CancelOrderBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const orderId = params.data.id;
+
+  // Must own the order
+  const [order] = await db
+    .select()
+    .from(ordersTable)
+    .where(and(eq(ordersTable.id, orderId), eq(ordersTable.customerId, req.user.id)));
+
+  if (!order) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
+  // Already cancelled / requested
+  if (order.status === "cancelled" || order.status === "cancellation_requested") {
+    res.status(409).json({ error: "Order is already cancelled or has a pending cancellation request." });
+    return;
+  }
+
+  // Cannot cancel once payment confirmed or item purchased
+  const locked = ["payment_verified", "ordered", "shipped", "delivered"];
+  if (locked.includes(order.status)) {
+    res.status(409).json({
+      error: "This order can no longer be cancelled automatically. Please contact support.",
+      code: "LOCKED",
+    });
+    return;
+  }
+
+  // If payment has been submitted, create a cancellation request instead of direct cancel
+  const paymentSubmitted = ["payment_submitted", "partial_payment"].includes(order.status);
+  const newStatus = paymentSubmitted ? "cancellation_requested" : "cancelled";
+  const now = new Date();
+
+  const [updated] = await db
+    .update(ordersTable)
+    .set({
+      status: newStatus,
+      cancelledAt: now,
+      cancelledByUserId: req.user.id,
+      cancellationReason: parsed.data.reason,
+      cancellationNote: parsed.data.note ?? null,
+      previousStatus: order.status,
+      hadPaymentSubmitted: paymentSubmitted,
+      updatedAt: now,
+    })
+    .where(eq(ordersTable.id, orderId))
+    .returning();
+
+  console.log(
+    `[cancel-order] customer=${req.user.id} order=${orderId} ` +
+    `${order.status} → ${newStatus} reason="${parsed.data.reason}"`
+  );
+
+  res.json({
+    id: updated.id,
+    status: updated.status,
+    previousStatus: updated.previousStatus,
+    cancellationReason: updated.cancellationReason,
+    cancelledAt: updated.cancelledAt,
+    requestOnly: paymentSubmitted,
+  });
 });
 
 export default router;

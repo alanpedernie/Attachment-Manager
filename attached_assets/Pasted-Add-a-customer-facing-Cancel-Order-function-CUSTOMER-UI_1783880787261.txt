@@ -1,0 +1,112 @@
+Add a customer-facing “Cancel Order” function.
+
+CUSTOMER UI
+
+Add a red-outlined button on the order details page:
+
+“Cancel Order”
+
+Somali:
+“Jooji Dalabka”
+
+Place it somewhere clearly visible, but separate from the payment and quotation buttons so it is not clicked accidentally.
+
+CANCELLATION FLOW
+
+When the customer clicks “Cancel Order”, show a confirmation dialog:
+
+Title:
+“Cancel this order?”
+
+Message:
+“Are you sure you want to cancel this order? This action cannot be undone.”
+
+Somali:
+“Ma hubtaa inaad joojinayso dalabkan?”
+
+Require the customer to select or enter a reason:
+
+- Price is too high
+- I ordered by mistake
+- I no longer need the product
+- Delivery is too slow
+- I want to change the order
+- Other
+
+Buttons:
+
+- “Yes, Cancel Order”
+- “Keep Order”
+
+RULES
+
+1. Customers may cancel directly when the order status is:
+   - Pending Review
+   - Quotation Sent
+   - Quotation Accepted, but no payment has been submitted
+
+2. If payment proof has already been submitted, do not allow immediate cancellation.
+
+Instead show:
+
+“Request Cancellation”
+
+and create a cancellation request for admin review.
+
+3. If payment has been confirmed or the product has been purchased, customers must not be able to cancel automatically.
+
+Show:
+
+“This order can no longer be cancelled automatically. Please contact support.”
+
+4. Never permanently delete the database record.
+
+Update the order status to:
+
+“Cancelled by Customer”
+
+5. Save:
+
+- cancelled_at
+- cancelled_by_user_id
+- cancellation_reason
+- previous_status
+- whether payment had been submitted
+- customer message or comment
+
+6. Lock the order after cancellation:
+
+- No new payment submission
+- No quote acceptance
+- No product edits
+- No new sourcing actions
+
+Messages may remain visible for reference, but optionally disable new messages after cancellation.
+
+7. Immediately notify the admin dashboard that the customer cancelled the order.
+
+8. Show a cancelled badge clearly on both customer and admin views:
+
+“Cancelled”
+
+Somali:
+“Waa la joojiyey”
+
+9. Add an admin option:
+
+“Reopen Order”
+
+Only admins may reopen a cancelled order.
+
+10. Customers must only be able to cancel their own orders.
+
+Use server-side authorization and preserve all screenshots, quotations, messages, payment records, and audit history.
+
+Before implementation, create a checkpoint and do not break the existing quotation and ZAAD payment workflow.
+
+TEST THESE CASES
+
+- Cancel before quotation
+- Cancel after quotation is sent
+- Cancel after quotation acceptance but before payment
+-

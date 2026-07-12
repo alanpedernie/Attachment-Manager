@@ -10,10 +10,20 @@ import {
   useRequestUploadUrl,
   useListOrderMessages,
   useGetPublicPaymentSettings,
+  useCancelOrder,
   getListOrderMessagesQueryKey,
   type OrderMessage,
 } from "@workspace/api-client-react";
 import type { PublicPaymentSettings } from "@workspace/api-client-react";
+
+const CANCELLATION_REASONS = [
+  "Price is too high",
+  "I ordered by mistake",
+  "I no longer need the product",
+  "Delivery is too slow",
+  "I want to change the order",
+  "Other",
+] as const;
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { StatusBadge, PlatformBadge, formatMoney } from "@/components/shared";
@@ -45,6 +55,7 @@ import {
   Loader2, Send, CheckCircle2, XCircle, DollarSign,
   UploadCloud, Image as ImageIcon, Lock, ZoomIn,
   ArrowLeft, Clock, AlertTriangle, Smartphone, BadgeDollarSign,
+  Ban,
 } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
@@ -83,6 +94,12 @@ export default function OrderDetail() {
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
 
+  // Cancellation state
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
+  const [cancelReason, setCancelReason] = useState<string>("");
+  const [cancelNote, setCancelNote] = useState("");
+  const [isCancelling, setIsCancelling] = useState(false);
+
   // Payment form state
   const [currency, setCurrency] = useState<"USD" | "SLS">("USD");
   const [paymentMethod, setPaymentMethod] = useState<"private_zaad" | "business_zaad">("private_zaad");
@@ -113,6 +130,7 @@ export default function OrderDetail() {
   const rejectQuotation = useRejectQuotation();
   const submitPayment = useSubmitPayment();
   const requestUploadUrl = useRequestUploadUrl();
+  const cancelOrder = useCancelOrder();
 
   // Auto-scroll messages
   useEffect(() => {
@@ -134,6 +152,12 @@ export default function OrderDetail() {
   }
 
   // ─── Derived state ─────────────────────────────────────────────────────────
+
+  // Cancellation rules
+  const isCancelled = order?.status === "cancelled" || order?.status === "cancellation_requested";
+  const canCancelDirect = !isCancelled && ["pending_review", "info_requested", "quoted", "accepted"].includes(order?.status ?? "");
+  const canCancelRequest = !isCancelled && ["payment_submitted", "partial_payment"].includes(order?.status ?? "");
+  const cancelLocked = !isCancelled && !canCancelDirect && !canCancelRequest && !["cancelled", "cancellation_requested"].includes(order?.status ?? "");
 
   const quotationAccepted =
     order.status === "accepted" ||
@@ -214,6 +238,24 @@ export default function OrderDetail() {
       toast.error("Failed to send message");
     } finally {
       setIsSending(false);
+    }
+  };
+
+  const handleCancelConfirm = async () => {
+    if (!cancelReason) { toast.error("Please select a reason"); return; }
+    setIsCancelling(true);
+    setShowCancelDialog(false);
+    try {
+      await cancelOrder.mutateAsync({
+        id: orderId,
+        data: { reason: cancelReason as any, note: cancelNote || undefined },
+      });
+      toast.success("Order cancelled successfully.");
+      invalidateOrder();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || err?.message || "Failed to cancel order");
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -895,6 +937,80 @@ export default function OrderDetail() {
               </Card>
             </div>
           )}
+
+          {/* ── Cancellation banner ── */}
+          {isCancelled && (
+            <div className={`rounded-xl border p-5 flex items-start gap-4 ${
+              order.status === "cancellation_requested"
+                ? "bg-rose-50/60 dark:bg-rose-950/20 border-rose-200 dark:border-rose-800"
+                : "bg-red-50/60 dark:bg-red-950/20 border-red-200 dark:border-red-800"
+            }`}>
+              <div className="h-10 w-10 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center shrink-0">
+                <Ban className="h-5 w-5 text-destructive" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-destructive">
+                  {order.status === "cancellation_requested"
+                    ? "Cancellation Requested"
+                    : "Order Cancelled — Waa la joojiyey"}
+                </p>
+                {order.status === "cancellation_requested" && (
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Your cancellation request is under review by our team.
+                  </p>
+                )}
+                {(order as any).cancellationReason && (
+                  <p className="text-sm mt-1">
+                    <span className="text-muted-foreground">Reason: </span>
+                    {(order as any).cancellationReason}
+                  </p>
+                )}
+                {(order as any).cancellationNote && (
+                  <p className="text-sm text-muted-foreground mt-0.5 italic">
+                    "{(order as any).cancellationNote}"
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── Cancel Order button ── */}
+          {(canCancelDirect || canCancelRequest) && (
+            <div className="border-t pt-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    {canCancelRequest
+                      ? "Payment already submitted — this will create a cancellation request for admin review."
+                      : "Changed your mind?"}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  className="border-destructive text-destructive hover:bg-destructive hover:text-destructive-foreground shrink-0"
+                  onClick={() => { setCancelReason(""); setCancelNote(""); setShowCancelDialog(true); }}
+                  disabled={isCancelling}
+                >
+                  {isCancelling ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Ban className="mr-2 h-4 w-4" />
+                  )}
+                  {canCancelRequest ? "Request Cancellation" : "Cancel Order — Jooji Dalabka"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Cannot cancel — locked */}
+          {cancelLocked && (
+            <div className="border-t pt-4">
+              <p className="text-sm text-muted-foreground text-center">
+                This order can no longer be cancelled automatically.{" "}
+                <span className="font-medium">Please contact support.</span>
+              </p>
+            </div>
+          )}
         </div>
 
         {/* ── Right column: message thread ── */}
@@ -1030,6 +1146,78 @@ export default function OrderDetail() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleRejectConfirm}>
               Yes, Reject
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Cancel Order dialog ── */}
+      <AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Ban className="h-5 w-5 text-destructive" />
+              Cancel this order?
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-4 mt-2">
+                <p>
+                  Ma hubtaa inaad joojinayso dalabkan?{" "}
+                  <span className="text-foreground">Are you sure you want to cancel this order? This action cannot be undone.</span>
+                </p>
+                {canCancelRequest && (
+                  <p className="text-sm bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700 rounded-lg p-3 text-amber-800 dark:text-amber-300">
+                    Since you've already submitted a payment, this will create a cancellation <strong>request</strong> for admin review — it won't cancel immediately.
+                  </p>
+                )}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-foreground">Reason <span className="text-destructive">*</span></p>
+                  <div className="space-y-1.5">
+                    {CANCELLATION_REASONS.map((r) => (
+                      <label
+                        key={r}
+                        className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors text-sm ${
+                          cancelReason === r
+                            ? "border-destructive bg-red-50/60 dark:bg-red-950/20"
+                            : "hover:bg-muted/50"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="cancel-reason"
+                          value={r}
+                          checked={cancelReason === r}
+                          onChange={() => setCancelReason(r)}
+                          className="accent-destructive"
+                        />
+                        {r}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-sm font-medium text-foreground">Additional comment (optional)</label>
+                  <Textarea
+                    placeholder="Any other details you'd like to share…"
+                    rows={2}
+                    value={cancelNote}
+                    onChange={(e) => setCancelNote(e.target.value)}
+                    maxLength={500}
+                    className="text-sm resize-none"
+                  />
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Order</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={handleCancelConfirm}
+              disabled={!cancelReason}
+            >
+              <Ban className="mr-2 h-4 w-4" />
+              {canCancelRequest ? "Request Cancellation" : "Yes, Cancel Order"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

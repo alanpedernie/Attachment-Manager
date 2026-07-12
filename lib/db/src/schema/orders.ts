@@ -17,6 +17,13 @@ export const ordersTable = pgTable("orders", {
   supplierName: text("supplier_name"),
   supplierLink: text("supplier_link"),
   purchasedProductDetails: text("purchased_product_details"),
+  // Cancellation audit fields
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelledByUserId: text("cancelled_by_user_id"),
+  cancellationReason: text("cancellation_reason"),
+  cancellationNote: text("cancellation_note"),
+  previousStatus: text("previous_status"),
+  hadPaymentSubmitted: boolean("had_payment_submitted"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

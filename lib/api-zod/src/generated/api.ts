@@ -534,6 +534,51 @@ export const RejectPaymentResponse = PaymentSchema
 
 
 /**
+ * @summary Customer — cancel an order
+ */
+export const CancelOrderParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const CANCELLATION_REASONS = [
+  "Price is too high",
+  "I ordered by mistake",
+  "I no longer need the product",
+  "Delivery is too slow",
+  "I want to change the order",
+  "Other",
+] as const;
+
+export const CancelOrderBody = zod.object({
+  "reason": zod.enum(CANCELLATION_REASONS),
+  "note": zod.string().max(500).optional(),
+})
+
+export const CancelOrderResponse = zod.object({
+  "id": zod.number(),
+  "status": zod.string(),
+  "previousStatus": zod.string().nullable(),
+  "cancellationReason": zod.string().nullable(),
+  "cancelledAt": zod.coerce.date().nullable(),
+  "requestOnly": zod.boolean(), // true = "cancellation_requested", false = "cancelled"
+})
+
+
+/**
+ * @summary Admin — reopen a cancelled or cancellation-requested order
+ */
+export const ReopenOrderParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ReopenOrderResponse = zod.object({
+  "id": zod.number(),
+  "status": zod.string(),
+  "updatedAt": zod.coerce.date(),
+})
+
+
+/**
  * @summary Admin — list all users with their roles
  */
 export const ListUsersResponseItem = zod.object({

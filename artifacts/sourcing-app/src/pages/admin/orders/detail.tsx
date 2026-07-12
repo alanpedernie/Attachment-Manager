@@ -8,6 +8,7 @@ import {
   useVerifyPayment,
   useMarkPartialPayment,
   useRejectPayment,
+  useReopenOrder,
   useSendOrderMessage,
   useListOrderMessages,
   getListOrderMessagesQueryKey,
@@ -37,7 +38,7 @@ import {
 import {
   Loader2, Send, CheckCircle, CheckCircle2, XCircle, Search, Edit2, Check,
   DollarSign, Banknote, Phone, User, Calendar, Smartphone, BadgeDollarSign,
-  AlertTriangle,
+  AlertTriangle, Ban, RotateCcw,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -84,6 +85,7 @@ export default function AdminOrderDetail() {
   const verifyPayment = useVerifyPayment();
   const markPartial = useMarkPartialPayment();
   const rejectPayment = useRejectPayment();
+  const reopenOrder = useReopenOrder();
   const sendMsgMutation = useSendOrderMessage();
 
   const form = useForm<QuotationFormValues>({
@@ -188,6 +190,14 @@ export default function AdminOrderDetail() {
     } catch { toast.error("Failed to reject payment"); }
   };
 
+  const handleReopenOrder = async () => {
+    try {
+      await reopenOrder.mutateAsync({ id: orderId });
+      toast.success("Order reopened. Customer can proceed again.");
+      invalidateOrder();
+    } catch { toast.error("Failed to reopen order"); }
+  };
+
   const currentTotal =
     Number(form.watch("productPrice")) +
     Number(form.watch("shippingEstimate")) +
@@ -209,6 +219,17 @@ export default function AdminOrderDetail() {
           <p className="text-muted-foreground">Customer: {order.customerName} ({order.customerEmail})</p>
         </div>
         <div className="flex gap-2">
+          {(order.status === "cancelled" || order.status === "cancellation_requested") && (
+            <Button
+              variant="outline"
+              className="border-emerald-500 text-emerald-700 hover:bg-emerald-50"
+              onClick={handleReopenOrder}
+              disabled={reopenOrder.isPending}
+            >
+              {reopenOrder.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-2 h-4 w-4" />}
+              Reopen Order
+            </Button>
+          )}
           {order.status === "payment_verified" && (
             <Button onClick={() => handleStatusChange("ordered")}>Mark as Ordered</Button>
           )}
@@ -550,6 +571,74 @@ export default function AdminOrderDetail() {
                     </Button>
                   </div>
                 )}
+              </CardContent>
+            </Card>
+          )}
+          {/* ── Cancellation card ── */}
+          {(order.status === "cancelled" || order.status === "cancellation_requested") && (
+            <Card className={order.status === "cancellation_requested"
+              ? "border-rose-300 dark:border-rose-700"
+              : "border-red-300 dark:border-red-700"
+            }>
+              <CardHeader className={`border-b ${order.status === "cancellation_requested"
+                ? "bg-rose-50 dark:bg-rose-950/20"
+                : "bg-red-50 dark:bg-red-950/20"
+              }`}>
+                <CardTitle className="flex items-center gap-2 text-destructive">
+                  <Ban className="h-5 w-5" />
+                  {order.status === "cancellation_requested" ? "Cancellation Requested" : "Order Cancelled"}
+                </CardTitle>
+                <CardDescription>
+                  {order.status === "cancellation_requested"
+                    ? "Customer submitted a cancellation request. Review and decide whether to approve."
+                    : "This order was cancelled by the customer."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="pt-5 space-y-4 text-sm">
+                <div className="grid sm:grid-cols-2 gap-3">
+                  {(order as any).cancellationReason && (
+                    <div className="sm:col-span-2 flex items-start gap-2 bg-muted/40 rounded-lg border p-3">
+                      <div>
+                        <p className="text-xs text-muted-foreground mb-0.5">Reason</p>
+                        <p className="font-medium">{(order as any).cancellationReason}</p>
+                      </div>
+                    </div>
+                  )}
+                  {(order as any).cancellationNote && (
+                    <div className="sm:col-span-2 bg-muted/40 rounded-lg border p-3">
+                      <p className="text-xs text-muted-foreground mb-0.5">Customer note</p>
+                      <p className="italic">"{(order as any).cancellationNote}"</p>
+                    </div>
+                  )}
+                  {(order as any).cancelledAt && (
+                    <div className="bg-muted/30 rounded-lg border p-3">
+                      <p className="text-xs text-muted-foreground mb-0.5">Cancelled at</p>
+                      <p className="font-medium">{format(new Date((order as any).cancelledAt), "MMM d, yyyy HH:mm")}</p>
+                    </div>
+                  )}
+                  {(order as any).previousStatus && (
+                    <div className="bg-muted/30 rounded-lg border p-3">
+                      <p className="text-xs text-muted-foreground mb-0.5">Previous status</p>
+                      <p className="font-medium capitalize">{((order as any).previousStatus as string).replace(/_/g, " ")}</p>
+                    </div>
+                  )}
+                  {(order as any).hadPaymentSubmitted && (
+                    <div className="sm:col-span-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-700 rounded-lg p-3">
+                      <p className="text-amber-800 dark:text-amber-300 font-medium text-xs">⚠ Payment was submitted before cancellation</p>
+                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">Review the payment record below before approving this cancellation.</p>
+                    </div>
+                  )}
+                </div>
+                <div className="pt-2 border-t">
+                  <Button
+                    className="bg-emerald-600 hover:bg-emerald-700"
+                    onClick={handleReopenOrder}
+                    disabled={reopenOrder.isPending}
+                  >
+                    {reopenOrder.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-2 h-4 w-4" />}
+                    Reopen Order
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           )}

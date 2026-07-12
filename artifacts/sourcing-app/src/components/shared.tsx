@@ -8,10 +8,13 @@ export type OrderStatus =
   | "accepted" 
   | "rejected" 
   | "payment_submitted" 
+  | "partial_payment"
   | "payment_verified" 
   | "ordered" 
   | "shipped" 
-  | "delivered";
+  | "delivered"
+  | "cancelled"
+  | "cancellation_requested";
 
 interface StatusBadgeProps {
   status: string;
@@ -48,8 +51,19 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
     case "shipped":
       variantClass = "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400";
       break;
+    case "partial_payment":
+      variantClass = "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400";
+      break;
     case "delivered":
       variantClass = "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-400";
+      break;
+    case "cancelled":
+      variantClass = "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400";
+      label = "Cancelled — Waa la joojiyey";
+      break;
+    case "cancellation_requested":
+      variantClass = "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400";
+      label = "Cancellation Requested";
       break;
   }
 
