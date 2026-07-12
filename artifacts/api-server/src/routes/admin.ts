@@ -1,0 +1,378 @@
+import { Router, type IRouter } from "express";
+import { eq, sql } from "drizzle-orm";
+import { db } from "@workspace/db";
+import {
+  ordersTable,
+  orderImagesTable,
+  orderMessagesTable,
+  quotationsTable,
+  paymentsTable,
+  usersTable,
+} from "@workspace/db";
+import {
+  ListAllOrdersQueryParams,
+  AdminGetOrderParams,
+  AdminUpdateOrderParams,
+  AdminUpdateOrderBody,
+  CreateQuotationParams,
+  CreateQuotationBody,
+  VerifyPaymentParams,
+  RejectPaymentParams,
+} from "@workspace/api-zod";
+
+const router: IRouter = Router();
+
+function requireAdmin(req: any, res: any): boolean {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return false;
+  }
+  if (req.user.role !== "admin") {
+    res.status(403).json({ error: "Forbidden" });
+    return false;
+  }
+  return true;
+}
+
+async function getOrderWithCustomer(orderId: number) {
+  const [order] = await db
+    .select({
+      id: ordersTable.id,
+      customerId: ordersTable.customerId,
+      platform: ordersTable.platform,
+      status: ordersTable.status,
+      productName: ordersTable.productName,
+      quantity: ordersTable.quantity,
+      color: ordersTable.color,
+      size: ordersTable.size,
+      model: ordersTable.model,
+      customerNotes: ordersTable.customerNotes,
+      supplierName: ordersTable.supplierName,
+      supplierLink: ordersTable.supplierLink,
+      purchasedProductDetails: ordersTable.purchasedProductDetails,
+      createdAt: ordersTable.createdAt,
+      updatedAt: ordersTable.updatedAt,
+      imageCount: sql<number>`(SELECT COUNT(*) FROM order_images WHERE order_id = ${ordersTable.id})::int`,
+      customerEmail: usersTable.email,
+      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE NULL END`,
+    })
+    .from(ordersTable)
+    .leftJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
+    .where(eq(ordersTable.id, orderId));
+  return order;
+}
+
+// GET /admin/orders
+router.get("/admin/orders", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const qParams = ListAllOrdersQueryParams.safeParse(req.query);
+  if (!qParams.success) {
+    res.status(400).json({ error: qParams.error.message });
+    return;
+  }
+
+  let query = db
+    .select({
+      id: ordersTable.id,
+      customerId: ordersTable.customerId,
+      platform: ordersTable.platform,
+      status: ordersTable.status,
+      productName: ordersTable.productName,
+      quantity: ordersTable.quantity,
+      color: ordersTable.color,
+      size: ordersTable.size,
+      model: ordersTable.model,
+      customerNotes: ordersTable.customerNotes,
+      supplierName: ordersTable.supplierName,
+      supplierLink: ordersTable.supplierLink,
+      purchasedProductDetails: ordersTable.purchasedProductDetails,
+      createdAt: ordersTable.createdAt,
+      updatedAt: ordersTable.updatedAt,
+      imageCount: sql<number>`(SELECT COUNT(*) FROM order_images WHERE order_id = ${ordersTable.id})::int`,
+      customerEmail: usersTable.email,
+      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE NULL END`,
+    })
+    .from(ordersTable)
+    .leftJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
+    .$dynamic();
+
+  const conditions = [];
+  if (qParams.data.status) {
+    conditions.push(eq(ordersTable.status, qParams.data.status));
+  }
+  if (qParams.data.platform) {
+    conditions.push(eq(ordersTable.platform, qParams.data.platform));
+  }
+
+  if (conditions.length > 0) {
+    const { and } = await import("drizzle-orm");
+    query = query.where(and(...conditions) as any);
+  }
+
+  const orders = await query.orderBy(sql`${ordersTable.createdAt} DESC`);
+  res.json(orders);
+});
+
+// GET /admin/orders/:id
+router.get("/admin/orders/:id", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const params = AdminGetOrderParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const order = await getOrderWithCustomer(params.data.id);
+  if (!order) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
+  const images = await db
+    .select()
+    .from(orderImagesTable)
+    .where(eq(orderImagesTable.orderId, order.id))
+    .orderBy(orderImagesTable.createdAt);
+
+  const messages = await db
+    .select()
+    .from(orderMessagesTable)
+    .where(eq(orderMessagesTable.orderId, order.id))
+    .orderBy(orderMessagesTable.createdAt);
+
+  const [quotation] = await db
+    .select()
+    .from(quotationsTable)
+    .where(eq(quotationsTable.orderId, order.id));
+
+  const [payment] = await db
+    .select()
+    .from(paymentsTable)
+    .where(eq(paymentsTable.orderId, order.id));
+
+  res.json({
+    ...order,
+    images,
+    messages,
+    quotation: quotation ?? null,
+    payment: payment ?? null,
+  });
+});
+
+// PATCH /admin/orders/:id
+router.patch("/admin/orders/:id", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const params = AdminUpdateOrderParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const parsed = AdminUpdateOrderBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const updateData: Record<string, unknown> = {};
+  if (parsed.data.status !== undefined) updateData.status = parsed.data.status;
+  if (parsed.data.supplierName !== undefined) updateData.supplierName = parsed.data.supplierName;
+  if (parsed.data.supplierLink !== undefined) updateData.supplierLink = parsed.data.supplierLink;
+  if (parsed.data.purchasedProductDetails !== undefined)
+    updateData.purchasedProductDetails = parsed.data.purchasedProductDetails;
+
+  if (Object.keys(updateData).length === 0) {
+    res.status(400).json({ error: "No fields to update" });
+    return;
+  }
+
+  const [updated] = await db
+    .update(ordersTable)
+    .set(updateData)
+    .where(eq(ordersTable.id, params.data.id))
+    .returning();
+
+  if (!updated) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
+  const order = await getOrderWithCustomer(params.data.id);
+  res.json(order);
+});
+
+// POST /admin/orders/:id/quotation
+router.post("/admin/orders/:id/quotation", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const params = CreateQuotationParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const parsed = CreateQuotationBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, params.data.id));
+  if (!order) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
+  // Delete existing quotation if any
+  await db.delete(quotationsTable).where(eq(quotationsTable.orderId, params.data.id));
+
+  const [quotation] = await db
+    .insert(quotationsTable)
+    .values({
+      orderId: params.data.id,
+      productPrice: String(parsed.data.productPrice),
+      localDelivery: String(parsed.data.localDelivery),
+      shippingEstimate: String(parsed.data.shippingEstimate),
+      serviceFee: String(parsed.data.serviceFee),
+      otherCharges: parsed.data.otherCharges != null ? String(parsed.data.otherCharges) : null,
+      totalPrice: String(parsed.data.totalPrice),
+      notes: parsed.data.notes ?? null,
+    })
+    .returning();
+
+  await db
+    .update(ordersTable)
+    .set({ status: "quoted" })
+    .where(eq(ordersTable.id, params.data.id));
+
+  res.status(201).json(quotation);
+});
+
+// PATCH /admin/orders/:id/payment/verify
+router.patch("/admin/orders/:id/payment/verify", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const params = VerifyPaymentParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [payment] = await db
+    .update(paymentsTable)
+    .set({ status: "verified" })
+    .where(eq(paymentsTable.orderId, params.data.id))
+    .returning();
+
+  if (!payment) {
+    res.status(404).json({ error: "Payment not found" });
+    return;
+  }
+
+  await db
+    .update(ordersTable)
+    .set({ status: "payment_verified" })
+    .where(eq(ordersTable.id, params.data.id));
+
+  res.json(payment);
+});
+
+// PATCH /admin/orders/:id/payment/reject
+router.patch("/admin/orders/:id/payment/reject", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const params = RejectPaymentParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [payment] = await db
+    .update(paymentsTable)
+    .set({ status: "rejected" })
+    .where(eq(paymentsTable.orderId, params.data.id))
+    .returning();
+
+  if (!payment) {
+    res.status(404).json({ error: "Payment not found" });
+    return;
+  }
+
+  await db
+    .update(ordersTable)
+    .set({ status: "accepted" })
+    .where(eq(ordersTable.id, params.data.id));
+
+  res.json(payment);
+});
+
+// GET /admin/dashboard
+router.get("/admin/dashboard", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const [totals] = await db
+    .select({
+      totalOrders: sql<number>`COUNT(*)::int`,
+      pendingReview: sql<number>`SUM(CASE WHEN status = 'pending_review' THEN 1 ELSE 0 END)::int`,
+      infoRequested: sql<number>`SUM(CASE WHEN status = 'info_requested' THEN 1 ELSE 0 END)::int`,
+      quoted: sql<number>`SUM(CASE WHEN status = 'quoted' THEN 1 ELSE 0 END)::int`,
+      paymentPending: sql<number>`SUM(CASE WHEN status IN ('accepted', 'payment_submitted') THEN 1 ELSE 0 END)::int`,
+      completed: sql<number>`SUM(CASE WHEN status IN ('payment_verified', 'ordered', 'shipped', 'delivered') THEN 1 ELSE 0 END)::int`,
+      rejected: sql<number>`SUM(CASE WHEN status = 'rejected' THEN 1 ELSE 0 END)::int`,
+    })
+    .from(ordersTable);
+
+  const platformCounts = await db
+    .select({
+      platform: ordersTable.platform,
+      count: sql<number>`COUNT(*)::int`,
+    })
+    .from(ordersTable)
+    .groupBy(ordersTable.platform)
+    .orderBy(sql`COUNT(*) DESC`);
+
+  const recentOrders = await db
+    .select({
+      id: ordersTable.id,
+      customerId: ordersTable.customerId,
+      platform: ordersTable.platform,
+      status: ordersTable.status,
+      productName: ordersTable.productName,
+      quantity: ordersTable.quantity,
+      color: ordersTable.color,
+      size: ordersTable.size,
+      model: ordersTable.model,
+      customerNotes: ordersTable.customerNotes,
+      supplierName: ordersTable.supplierName,
+      supplierLink: ordersTable.supplierLink,
+      purchasedProductDetails: ordersTable.purchasedProductDetails,
+      createdAt: ordersTable.createdAt,
+      updatedAt: ordersTable.updatedAt,
+      imageCount: sql<number>`(SELECT COUNT(*) FROM order_images WHERE order_id = ${ordersTable.id})::int`,
+      customerEmail: usersTable.email,
+      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE NULL END`,
+    })
+    .from(ordersTable)
+    .leftJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
+    .orderBy(sql`${ordersTable.createdAt} DESC`)
+    .limit(10);
+
+  res.json({
+    ...(totals ?? {
+      totalOrders: 0,
+      pendingReview: 0,
+      infoRequested: 0,
+      quoted: 0,
+      paymentPending: 0,
+      completed: 0,
+      rejected: 0,
+    }),
+    platforms: platformCounts,
+    recentOrders,
+  });
+});
+
+export default router;

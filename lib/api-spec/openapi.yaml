@@ -3,13 +3,26 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Sourcing app API — screenshot-based product ordering from Alibaba/AliExpress/SHEIN/Amazon
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
+  - name: Storage
+    description: Object storage upload and serving endpoints.
+  - name: Orders
+    description: Customer order management
+  - name: Admin
+    description: Admin order and quotation management
+  - name: Messages
+    description: In-app messaging on orders
+  - name: Payments
+    description: Payment submission and verification
+
 paths:
   /healthz:
     get:
@@ -24,7 +37,617 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth endpoints
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the returnTo path on success.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+            default: /
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
+
+  # Storage endpoints
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          description: Missing or invalid fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an uploaded object entity
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  # Customer order endpoints
+  /orders:
+    get:
+      tags: [Orders]
+      operationId: listMyOrders
+      summary: List the current customer's orders
+      responses:
+        '200':
+          description: List of orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    post:
+      tags: [Orders]
+      operationId: createOrder
+      summary: Create a new product order with screenshots
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderInput'
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /orders/{id}:
+    get:
+      tags: [Orders]
+      operationId: getOrder
+      summary: Get a single order with images, messages, quotation, and payment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Order detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '404':
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /orders/{id}/images:
+    post:
+      tags: [Orders]
+      operationId: addOrderImage
+      summary: Attach an uploaded screenshot to an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderImageInput'
+      responses:
+        '201':
+          description: Image added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderImage'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /orders/{id}/images/{imageId}:
+    delete:
+      tags: [Orders]
+      operationId: deleteOrderImage
+      summary: Remove a screenshot from an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: imageId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Image removed
+        '404':
+          description: Image not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /orders/{id}/quotation/accept:
+    patch:
+      tags: [Orders]
+      operationId: acceptQuotation
+      summary: Customer accepts the quotation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Quotation accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /orders/{id}/quotation/reject:
+    patch:
+      tags: [Orders]
+      operationId: rejectQuotation
+      summary: Customer rejects the quotation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Quotation rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /orders/{id}/messages:
+    get:
+      tags: [Messages]
+      operationId: listOrderMessages
+      summary: List messages on an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Messages list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderMessage'
+    post:
+      tags: [Messages]
+      operationId: sendOrderMessage
+      summary: Send a message on an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderMessageInput'
+      responses:
+        '201':
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderMessage'
+
+  /orders/{id}/payment:
+    post:
+      tags: [Payments]
+      operationId: submitPayment
+      summary: Customer submits ZAAD payment proof
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentInput'
+      responses:
+        '201':
+          description: Payment submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  # Admin endpoints
+  /admin/orders:
+    get:
+      tags: [Admin]
+      operationId: listAllOrders
+      summary: Admin — list all orders with optional status filter
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: platform
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: All orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminOrder'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /admin/orders/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetOrder
+      summary: Admin — get full order detail including internal fields
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Full order detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderDetail'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateOrder
+      summary: Admin — update order status or internal details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminOrderUpdate'
+      responses:
+        '200':
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /admin/orders/{id}/quotation:
+    post:
+      tags: [Admin]
+      operationId: createQuotation
+      summary: Admin — create or replace quotation for an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuotationInput'
+      responses:
+        '201':
+          description: Quotation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quotation'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /admin/orders/{id}/payment/verify:
+    patch:
+      tags: [Admin]
+      operationId: verifyPayment
+      summary: Admin — mark payment as verified
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Payment verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /admin/orders/{id}/payment/reject:
+    patch:
+      tags: [Admin]
+      operationId: rejectPayment
+      summary: Admin — reject a payment submission
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Payment rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      operationId: getDashboardSummary
+      summary: Admin — dashboard summary with order counts and stage breakdown
+      responses:
+        '200':
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+
 components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: "Opaque session token — Bearer <sid>."
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +657,447 @@ components:
       required:
         - status
 
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    # Auth schemas
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: ["string", "null"]
+        firstName:
+          type: ["string", "null"]
+        lastName:
+          type: ["string", "null"]
+        profileImageUrl:
+          type: ["string", "null"]
+        role:
+          type: string
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+
+    # Storage schemas
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/UploadUrlRequest'
+
+    # Order schemas
+    Order:
+      type: object
+      required: [id, customerId, platform, status, quantity, color, size, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: string
+        platform:
+          type: string
+        status:
+          type: string
+        productName:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        color:
+          type: ["string", "null"]
+        size:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        customerNotes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        imageCount:
+          type: integer
+
+    OrderInput:
+      type: object
+      required: [platform, quantity]
+      properties:
+        platform:
+          type: string
+          enum: [Alibaba, AliExpress, SHEIN, Amazon, Other]
+        productName:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+          minimum: 1
+        color:
+          type: ["string", "null"]
+        size:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        customerNotes:
+          type: ["string", "null"]
+
+    OrderImage:
+      type: object
+      required: [id, orderId, objectPath, createdAt]
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: integer
+        objectPath:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    OrderImageInput:
+      type: object
+      required: [objectPath]
+      properties:
+        objectPath:
+          type: string
+          minLength: 1
+
+    OrderDetail:
+      type: object
+      required: [id, customerId, platform, status, quantity, color, size, createdAt, updatedAt, images, messages]
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: string
+        platform:
+          type: string
+        status:
+          type: string
+        productName:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        color:
+          type: ["string", "null"]
+        size:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        customerNotes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderImage'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderMessage'
+        quotation:
+          oneOf:
+            - $ref: '#/components/schemas/Quotation'
+            - type: 'null'
+        payment:
+          oneOf:
+            - $ref: '#/components/schemas/Payment'
+            - type: 'null'
+
+    # Admin order schemas (includes internal fields)
+    AdminOrder:
+      type: object
+      required: [id, customerId, platform, status, quantity, createdAt, updatedAt, imageCount]
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: string
+        customerEmail:
+          type: ["string", "null"]
+        customerName:
+          type: ["string", "null"]
+        platform:
+          type: string
+        status:
+          type: string
+        productName:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        color:
+          type: ["string", "null"]
+        size:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        customerNotes:
+          type: ["string", "null"]
+        supplierName:
+          type: ["string", "null"]
+        supplierLink:
+          type: ["string", "null"]
+        purchasedProductDetails:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        imageCount:
+          type: integer
+
+    AdminOrderDetail:
+      type: object
+      required: [id, customerId, platform, status, quantity, createdAt, updatedAt, images, messages]
+      properties:
+        id:
+          type: integer
+        customerId:
+          type: string
+        customerEmail:
+          type: ["string", "null"]
+        customerName:
+          type: ["string", "null"]
+        platform:
+          type: string
+        status:
+          type: string
+        productName:
+          type: ["string", "null"]
+        quantity:
+          type: integer
+        color:
+          type: ["string", "null"]
+        size:
+          type: ["string", "null"]
+        model:
+          type: ["string", "null"]
+        customerNotes:
+          type: ["string", "null"]
+        supplierName:
+          type: ["string", "null"]
+        supplierLink:
+          type: ["string", "null"]
+        purchasedProductDetails:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderImage'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderMessage'
+        quotation:
+          oneOf:
+            - $ref: '#/components/schemas/Quotation'
+            - type: 'null'
+        payment:
+          oneOf:
+            - $ref: '#/components/schemas/Payment'
+            - type: 'null'
+
+    AdminOrderUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+        supplierName:
+          type: ["string", "null"]
+        supplierLink:
+          type: ["string", "null"]
+        purchasedProductDetails:
+          type: ["string", "null"]
+
+    # Quotation schemas
+    Quotation:
+      type: object
+      required: [id, orderId, productPrice, localDelivery, shippingEstimate, serviceFee, totalPrice, status, createdAt]
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: integer
+        productPrice:
+          type: number
+        localDelivery:
+          type: number
+        shippingEstimate:
+          type: number
+        serviceFee:
+          type: number
+        otherCharges:
+          type: ["number", "null"]
+        totalPrice:
+          type: number
+        notes:
+          type: ["string", "null"]
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    QuotationInput:
+      type: object
+      required: [productPrice, localDelivery, shippingEstimate, serviceFee, totalPrice]
+      properties:
+        productPrice:
+          type: number
+          minimum: 0
+        localDelivery:
+          type: number
+          minimum: 0
+        shippingEstimate:
+          type: number
+          minimum: 0
+        serviceFee:
+          type: number
+          minimum: 0
+        otherCharges:
+          type: ["number", "null"]
+          minimum: 0
+        totalPrice:
+          type: number
+          minimum: 0
+        notes:
+          type: ["string", "null"]
+
+    # Message schemas
+    OrderMessage:
+      type: object
+      required: [id, orderId, senderId, senderRole, content, createdAt]
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: integer
+        senderId:
+          type: string
+        senderRole:
+          type: string
+        senderName:
+          type: ["string", "null"]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    OrderMessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+
+    # Payment schemas
+    Payment:
+      type: object
+      required: [id, orderId, transactionId, screenshotPath, status, createdAt]
+      properties:
+        id:
+          type: integer
+        orderId:
+          type: integer
+        transactionId:
+          type: string
+        screenshotPath:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    PaymentInput:
+      type: object
+      required: [transactionId, screenshotPath]
+      properties:
+        transactionId:
+          type: string
+          minLength: 1
+        screenshotPath:
+          type: string
+          minLength: 1
+
+    # Dashboard summary
+    DashboardSummary:
+      type: object
+      required: [totalOrders, pendingReview, quoted, paymentPending, completed, platforms]
+      properties:
+        totalOrders:
+          type: integer
+        pendingReview:
+          type: integer
+        infoRequested:
+          type: integer
+        quoted:
+          type: integer
+        paymentPending:
+          type: integer
+        completed:
+          type: integer
+        rejected:
+          type: integer
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlatformCount'
+        recentOrders:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrder'
+
+    PlatformCount:
+      type: object
+      required: [platform, count]
+      properties:
+        platform:
+          type: string
+        count:
+          type: integer

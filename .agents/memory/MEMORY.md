@@ -1,0 +1,1 @@
+- [Sourcing Pro project decisions](sourcing-pro.md) — Stack, auth, storage, roles, order statuses, schema decisions for this app.

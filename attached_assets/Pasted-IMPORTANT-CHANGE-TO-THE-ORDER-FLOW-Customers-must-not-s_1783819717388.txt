@@ -1,0 +1,109 @@
+IMPORTANT CHANGE TO THE ORDER FLOW
+
+Customers must not submit product links.
+
+The customer must submit screenshots of the product from:
+
+* Alibaba
+* AliExpress
+* SHEIN
+* Amazon
+
+VERSION 1 ORDER FLOW
+
+1. The customer finds a product on Alibaba, AliExpress, SHEIN, or Amazon.
+2. The customer takes screenshots showing the product.
+3. The customer uploads the screenshots into our app.
+4. The customer selects which platform the product is from.
+5. The customer enters:
+    * Product name, if known
+    * Quantity
+    * Color
+    * Size
+    * Model or variation
+    * Any important notes
+6. Admin reviews the screenshots and product information.
+7. If more information is needed, admin contacts the customer through the app or WhatsApp.
+8. Admin calculates:
+    * Product price
+    * China or international local delivery
+    * International shipping estimate
+    * Service fee
+    * Other charges, if applicable
+    * Total price
+9. Customer accepts or rejects the quotation.
+10. Customer pays manually through ZAAD.
+11. Customer uploads the ZAAD payment screenshot and transaction ID.
+12. Admin verifies the payment.
+13. Customer tracks the order until delivery in Somaliland.
+
+NEW ORDER SCREEN
+
+Fields:
+
+* Choose platform:
+    * Alibaba
+    * AliExpress
+    * SHEIN
+    * Amazon
+    * Other
+* Upload between 1 and 8 product screenshots
+* Product name, optional
+* Quantity
+* Color
+* Size
+* Model or variation
+* Customer notes
+
+The product link field must not be included.
+
+SCREENSHOT REQUIREMENTS
+
+The app should advise the customer to upload screenshots showing as much information as possible, including:
+
+* Product image
+* Product name
+* Price
+* Size or model
+* Color
+* Quantity options
+* Seller or store name, if visible
+* Any product code or reference number
+
+Show this Somali instruction:
+
+“Fadlan soo geli sawirro cad oo muujinaya alaabta, qiimaha, cabbirka, midabka iyo faahfaahinta kale ee muhiimka ah.”
+
+English translation:
+
+“Please upload clear screenshots showing the product, price, size, color, and other important details.”
+
+IMAGE UPLOAD REQUIREMENTS
+
+* Allow camera and photo library
+* Allow between 1 and 8 screenshots
+* Show upload progress
+* Compress large images
+* Validate file type and size
+* Allow customer to remove or replace an image before submission
+* Display uploaded screenshots in the order details page
+* Store screenshots privately and securely
+* Only the customer who created the order and authorized staff may access them
+
+ADMIN ORDER REVIEW
+
+Admin must be able to:
+
+* View all uploaded screenshots
+* Zoom into each screenshot
+* Download the screenshot when necessary
+* Request more screenshots
+* Request missing size, color, model, or quantity information
+* Add the exact purchased product details after locating the product
+* Record the supplier/store used
+* Add an internal product or supplier link that is visible only to staff
+* Create and send the quotation to the customer
+
+Do not require the customer to submit a product link anywhere in the app.
+
+Update all database fields, validation rules, screens, tests, documentation, and workflows so the customer order is based on product screenshots instead of product links.

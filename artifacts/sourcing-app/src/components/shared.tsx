@@ -1,0 +1,91 @@
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+
+export type OrderStatus = 
+  | "pending_review" 
+  | "info_requested" 
+  | "quoted" 
+  | "accepted" 
+  | "rejected" 
+  | "payment_submitted" 
+  | "payment_verified" 
+  | "ordered" 
+  | "shipped" 
+  | "delivered";
+
+interface StatusBadgeProps {
+  status: string;
+  className?: string;
+}
+
+export function StatusBadge({ status, className }: StatusBadgeProps) {
+  let label = status.replace(/_/g, " ");
+  label = label.charAt(0).toUpperCase() + label.slice(1);
+
+  let variantClass = "bg-secondary text-secondary-foreground";
+
+  switch (status as OrderStatus) {
+    case "pending_review":
+      variantClass = "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400";
+      break;
+    case "info_requested":
+      variantClass = "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400";
+      break;
+    case "quoted":
+      variantClass = "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/30 dark:text-purple-400";
+      break;
+    case "accepted":
+      variantClass = "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400";
+      break;
+    case "rejected":
+      variantClass = "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400";
+      break;
+    case "payment_submitted":
+      variantClass = "bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400";
+      break;
+    case "payment_verified":
+    case "ordered":
+    case "shipped":
+      variantClass = "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400";
+      break;
+    case "delivered":
+      variantClass = "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-400";
+      break;
+  }
+
+  return (
+    <Badge variant="outline" className={cn("font-medium whitespace-nowrap", variantClass, className)}>
+      {label}
+    </Badge>
+  );
+}
+
+interface PlatformBadgeProps {
+  platform: string;
+  className?: string;
+}
+
+export function PlatformBadge({ platform, className }: PlatformBadgeProps) {
+  let variantClass = "bg-slate-100 text-slate-700 border-slate-200";
+  
+  if (platform === "Alibaba" || platform === "AliExpress") {
+    variantClass = "bg-[#FF6A00]/10 text-[#FF6A00] border-[#FF6A00]/20";
+  } else if (platform === "Amazon") {
+    variantClass = "bg-[#FF9900]/10 text-[#FF9900] border-[#FF9900]/20";
+  } else if (platform === "SHEIN") {
+    variantClass = "bg-black/5 text-black border-black/10 dark:bg-white/10 dark:text-white dark:border-white/20";
+  }
+
+  return (
+    <Badge variant="outline" className={cn("font-semibold rounded-md", variantClass, className)}>
+      {platform}
+    </Badge>
+  );
+}
+
+export function formatMoney(amount: number) {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+  }).format(amount);
+}
