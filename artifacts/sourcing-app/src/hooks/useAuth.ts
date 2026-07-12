@@ -69,7 +69,15 @@ export function useAuth(): AuthState {
   }, []);
 
   const register = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        // Tell Supabase which URL to embed in the confirmation email.
+        // This overrides the project's Site URL setting.
+        emailRedirectTo: window.location.origin,
+      },
+    });
     if (error) throw new Error(error.message);
   }, []);
 
