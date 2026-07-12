@@ -32,16 +32,26 @@ export async function authMiddleware(
     return;
   }
 
+  let payload;
   try {
-    const payload = await verifySupabaseToken(token);
-    if (!payload.sub) {
-      next();
-      return;
-    }
+    payload = await verifySupabaseToken(token);
+  } catch (err) {
+    // Token is invalid or expired — treat as unauthenticated
+    console.warn('[auth] JWT rejected:', (err as Error).message);
+    next();
+    return;
+  }
+
+  if (!payload.sub) {
+    next();
+    return;
+  }
+
+  try {
     req.user = await getOrCreateUser(payload.sub, payload.email);
   } catch (err) {
-    // Invalid or expired token — treat as unauthenticated
-    console.error('[auth] JWT verification failed:', (err as Error).message);
+    // DB error during user upsert — log but don't block the request entirely
+    console.error('[auth] getOrCreateUser failed:', (err as Error).message);
   }
 
   next();

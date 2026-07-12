@@ -71,38 +71,28 @@ export async function getOrCreateUser(
   sub: string,
   email?: string,
 ): Promise<AuthUser> {
-  const [existing] = await db
+  // Upsert: insert the user if they don't exist, skip if they do (race-safe).
+  // ON CONFLICT DO NOTHING means concurrent first-logins won't throw.
+  await db
+    .insert(usersTable)
+    .values({ id: sub, email: email ?? null, role: 'customer' })
+    .onConflictDoNothing({ target: usersTable.id });
+
+  // Always fetch after upsert so we get the definitive row (with current role).
+  const [user] = await db
     .select()
     .from(usersTable)
     .where(eq(usersTable.id, sub));
 
-  if (existing) {
-    return {
-      id: existing.id,
-      email: existing.email ?? email ?? null,
-      firstName: existing.firstName,
-      lastName: existing.lastName,
-      profileImageUrl: existing.profileImageUrl,
-      role: existing.role,
-    };
-  }
-
-  const [created] = await db
-    .insert(usersTable)
-    .values({
-      id: sub,
-      email: email ?? null,
-      role: 'customer',
-    })
-    .returning();
+  if (!user) throw new Error(`User row missing after upsert for sub=${sub}`);
 
   return {
-    id: created.id,
-    email: created.email ?? email ?? null,
-    firstName: created.firstName,
-    lastName: created.lastName,
-    profileImageUrl: created.profileImageUrl,
-    role: created.role,
+    id: user.id,
+    email: user.email ?? email ?? null,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    profileImageUrl: user.profileImageUrl,
+    role: user.role,
   };
 }
 
