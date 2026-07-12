@@ -82,17 +82,21 @@ interface PlatformBadgeProps {
 export function PlatformBadge({ platform, className }: PlatformBadgeProps) {
   let variantClass = "bg-slate-100 text-slate-700 border-slate-200";
   
+  const displayName = platform === "Other" ? "Other Website" : platform;
+
   if (platform === "Alibaba" || platform === "AliExpress") {
     variantClass = "bg-[#FF6A00]/10 text-[#FF6A00] border-[#FF6A00]/20";
   } else if (platform === "Amazon") {
     variantClass = "bg-[#FF9900]/10 text-[#FF9900] border-[#FF9900]/20";
   } else if (platform === "SHEIN") {
     variantClass = "bg-black/5 text-black border-black/10 dark:bg-white/10 dark:text-white dark:border-white/20";
+  } else if (platform === "Other") {
+    variantClass = "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/30 dark:text-indigo-300 dark:border-indigo-800";
   }
 
   return (
     <Badge variant="outline" className={cn("font-semibold rounded-md", variantClass, className)}>
-      {platform}
+      {displayName}
     </Badge>
   );
 }

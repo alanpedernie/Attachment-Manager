@@ -226,7 +226,7 @@ export default function NewOrder() {
                           <SelectItem value="AliExpress">AliExpress</SelectItem>
                           <SelectItem value="SHEIN">SHEIN</SelectItem>
                           <SelectItem value="Amazon">Amazon</SelectItem>
-                          <SelectItem value="Other">Kale (Other)</SelectItem>
+                          <SelectItem value="Other">Goob kale (Other Website)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />

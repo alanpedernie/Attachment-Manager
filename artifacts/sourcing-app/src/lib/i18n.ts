@@ -154,6 +154,35 @@ const translations: Record<string, BiText> = {
   "admin.supplierLink":    { so: "Xiriiriyaha alaabta", en: "Product Link" },
   "admin.purchasedDetails": { so: "Faahfaahinta iibsiga dhabta ah", en: "Actual Purchased Details" },
 
+  // ─── Product categories ────────────────────────────────────────────────────
+  "category.clothing":   { so: "Dharka",              en: "Clothing" },
+  "category.shoes":      { so: "Kabo",                en: "Shoes" },
+  "category.bags":       { so: "Boogash",             en: "Bags" },
+  "category.electronics":{ so: "Elektiroonig",        en: "Electronics" },
+  "category.furniture":  { so: "Alaab guryeed",       en: "Furniture" },
+  "category.tires":      { so: "Tayarada baabuurta",  en: "Car Tires" },
+  "category.machinery":  { so: "Makiinadaha",         en: "Machinery" },
+  "category.building":   { so: "Agabka dhismaha",     en: "Building Materials" },
+  "category.cosmetics":  { so: "Carfiyo",             en: "Cosmetics" },
+  "category.wholesale":  { so: "Xoolo-ganacsiga",     en: "Wholesale" },
+  "category.other":      { so: "Kale",                en: "Other" },
+
+  // ─── Shipping options ──────────────────────────────────────────────────────
+  "shipping.air":      { so: "Diyaaradda",                   en: "Air Freight" },
+  "shipping.sea":      { so: "Markabka",                     en: "Sea Freight" },
+  "shipping.cheapest": { so: "Xulashada ugu jaban",          en: "Cheapest Option" },
+  "shipping.fastest":  { so: "Xulashada ugu dhaqsaha badan", en: "Fastest Option" },
+
+  // ─── Payment methods ────────────────────────────────────────────────────────
+  "pay.zaad":       { so: "Zaad",       en: "Zaad" },
+  "pay.edahab":     { so: "eDahab",     en: "eDahab" },
+  "pay.evcplus":    { so: "EVC Plus",   en: "EVC Plus" },
+  "pay.visa":       { so: "Visa",       en: "Visa" },
+  "pay.mastercard": { so: "Mastercard", en: "Mastercard" },
+
+  // ─── Platforms ─────────────────────────────────────────────────────────────
+  "platform.other": { so: "Goob kale",    en: "Other Website" },
+
   // ─── General actions ───────────────────────────────────────────────────────
   "action.cancel":   { so: "Ka noqo",   en: "Cancel" },
   "action.save":     { so: "Keydi",     en: "Save" },

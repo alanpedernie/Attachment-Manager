@@ -1,5 +1,5 @@
 /**
- * Hand-maintained React Query hooks for the Sourcing Pro API.
+ * Hand-maintained React Query hooks for the Dalbo iyo Faa'iido API.
  * Api version: 0.1.0
  */
 import {
