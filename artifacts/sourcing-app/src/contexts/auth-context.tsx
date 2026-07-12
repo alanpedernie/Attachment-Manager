@@ -1,0 +1,155 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import { supabase } from '@/lib/supabase';
+import { setAuthTokenGetter } from '@workspace/api-client-react';
+import type { AuthUser } from '@workspace/api-client-react';
+
+export type { AuthUser };
+
+// Wire Supabase token into every React Query / generated API request — runs once
+// at module evaluation time, before any component mounts.
+setAuthTokenGetter(async () => {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+});
+
+async function fetchProfile(token: string): Promise<AuthUser | null> {
+  try {
+    const res = await fetch('/api/auth/user', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { user: AuthUser | null };
+    return json.user ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Context shape
+// ---------------------------------------------------------------------------
+export interface AuthState {
+  user: AuthUser | null;
+  /** True until the initial session check + profile fetch have completed. */
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthState | null>(null);
+
+// ---------------------------------------------------------------------------
+// Provider
+// ---------------------------------------------------------------------------
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  // Start true — protected routes must not redirect until this resolves.
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    // 1. Hydrate from the persisted session on first mount.
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled) return;
+      if (data.session?.access_token) {
+        const profile = await fetchProfile(data.session.access_token);
+        if (!cancelled) setUser(profile);
+      }
+      if (!cancelled) setIsLoading(false);
+    });
+
+    // 2. React to every subsequent auth state change (SIGNED_IN, SIGNED_OUT,
+    //    TOKEN_REFRESHED, USER_UPDATED, etc.).
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (cancelled) return;
+      if (session?.access_token) {
+        const profile = await fetchProfile(session.access_token);
+        if (!cancelled) setUser(profile);
+      } else {
+        if (!cancelled) setUser(null);
+      }
+      // Ensure isLoading is cleared even if onAuthStateChange fires before
+      // the getSession() promise above resolves (can happen in some browsers).
+      if (!cancelled) setIsLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // -------------------------------------------------------------------------
+  // login — eagerly sets user in context so callers can navigate immediately
+  // without hitting a race between navigation and the onAuthStateChange event.
+  // -------------------------------------------------------------------------
+  const login = useCallback(async (email: string, password: string) => {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) throw new Error(error.message);
+    if (!data.session) {
+      throw new Error(
+        'Sign-in succeeded but no session was created. ' +
+          'Your email address may not be confirmed yet.',
+      );
+    }
+    // Populate the context before returning so RequireAuth sees a valid user
+    // the moment the login page calls setLocation('/orders').
+    const profile = await fetchProfile(data.session.access_token);
+    setUser(profile);
+    setIsLoading(false);
+  }, []);
+
+  const register = useCallback(async (email: string, password: string) => {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: window.location.origin,
+      },
+    });
+    if (error) throw new Error(error.message);
+  }, []);
+
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+  }, []);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        isAuthenticated: !!user,
+        login,
+        register,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hook — throws if called outside AuthProvider
+// ---------------------------------------------------------------------------
+export function useAuth(): AuthState {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
+}

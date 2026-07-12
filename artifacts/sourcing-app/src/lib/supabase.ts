@@ -22,5 +22,8 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
+    // Required for the email-confirmation redirect flow: Supabase embeds
+    // the token in the URL hash (#access_token=…) and the client picks it up.
+    detectSessionInUrl: true,
   },
 });
