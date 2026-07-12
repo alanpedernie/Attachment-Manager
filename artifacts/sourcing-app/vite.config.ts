@@ -29,6 +29,8 @@ if (!basePath) {
 
 export default defineConfig({
   base: basePath,
+  // Expose SUPABASE_* secrets (set without VITE_ prefix in Replit) to the frontend bundle
+  envPrefix: ['VITE_', 'SUPABASE_'],
   plugins: [
     react(),
     tailwindcss(),

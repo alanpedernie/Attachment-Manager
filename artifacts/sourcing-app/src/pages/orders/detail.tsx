@@ -13,7 +13,7 @@ import {
   OrderMessage
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { StatusBadge, PlatformBadge, formatMoney } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -258,10 +258,10 @@ export default function OrderDetail() {
                       <span className="text-muted-foreground">Local Delivery</span>
                       <span className="font-medium">{formatMoney(order.quotation.localDelivery)}</span>
                     </div>
-                    {order.quotation.otherCharges > 0 && (
+                    {(order.quotation.otherCharges ?? 0) > 0 && (
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Other Charges</span>
-                        <span className="font-medium">{formatMoney(order.quotation.otherCharges)}</span>
+                        <span className="font-medium">{formatMoney(order.quotation.otherCharges ?? 0)}</span>
                       </div>
                     )}
                     <div className="border-t pt-3 flex justify-between font-bold text-lg">

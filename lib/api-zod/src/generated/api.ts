@@ -18,10 +18,10 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * @summary Get the currently authenticated user
+ * @summary Get the currently authenticated user (from Supabase JWT)
  */
 export const GetCurrentAuthUserHeader = zod.object({
-  "Authorization": zod.string().optional().describe('Opaque session token — Bearer <sid>.')
+  "Authorization": zod.string().optional().describe('Supabase JWT — Bearer <access_token>.')
 })
 
 export const GetCurrentAuthUserResponse = zod.object({
@@ -34,44 +34,6 @@ export const GetCurrentAuthUserResponse = zod.object({
   "role": zod.string().optional()
 }),zod.null()])
 })
-
-
-/**
- * @summary Start the browser OIDC login flow
- */
-export const BeginBrowserLoginQueryParams = zod.object({
-  "returnTo": zod.coerce.string().optional()
-})
-
-export const BeginBrowserLoginResponse = zod.void()
-
-
-/**
- * @summary Complete the browser OIDC login flow
- */
-export const HandleBrowserLoginCallbackQueryParams = zod.object({
-  "code": zod.coerce.string().optional(),
-  "state": zod.coerce.string().optional(),
-  "iss": zod.coerce.string().optional()
-})
-
-export const HandleBrowserLoginCallbackResponse = zod.void()
-
-
-/**
- * @summary Clear the session and begin OIDC logout
- */
-export const logoutBrowserSessionQueryReturnToDefault = `/`;
-
-export const LogoutBrowserSessionQueryParams = zod.object({
-  "returnTo": zod.coerce.string().default(logoutBrowserSessionQueryReturnToDefault)
-})
-
-export const LogoutBrowserSessionHeader = zod.object({
-  "Authorization": zod.string().optional().describe('Opaque session token — Bearer <sid>.')
-})
-
-export const LogoutBrowserSessionResponse = zod.void()
 
 
 /**

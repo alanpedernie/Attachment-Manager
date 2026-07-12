@@ -7,6 +7,6 @@
  */
 
 /**
- * Opaque session token — Bearer <sid>.
+ * Supabase JWT — Bearer <access_token>.
  */
-export type AuthorizationSessionHeaderParameter = string;
+export type AuthorizationHeaderParameter = string;

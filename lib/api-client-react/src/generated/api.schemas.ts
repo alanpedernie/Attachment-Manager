@@ -290,23 +290,9 @@ export interface DashboardSummary {
 }
 
 /**
- * Opaque session token — Bearer <sid>.
+ * Supabase JWT — Bearer <access_token>.
  */
-export type AuthorizationSessionHeaderParameter = string;
-
-export type BeginBrowserLoginParams = {
-returnTo?: string;
-};
-
-export type HandleBrowserLoginCallbackParams = {
-code?: string;
-state?: string;
-iss?: string;
-};
-
-export type LogoutBrowserSessionParams = {
-returnTo?: string;
-};
+export type AuthorizationHeaderParameter = string;
 
 export type ListAllOrdersParams = {
 status?: string;

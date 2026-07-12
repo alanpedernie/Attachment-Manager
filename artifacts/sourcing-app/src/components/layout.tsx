@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { 
   PackageSearch, LayoutDashboard, ListOrdered, 
   LogOut, Menu, User, Ship, ChevronDown
@@ -155,7 +155,7 @@ export function Layout({ children }: LayoutProps) {
               </DropdownMenu>
             ) : (
               <Button asChild>
-                <a href="/api/login">Log in</a>
+                <Link href="/login">Log in</Link>
               </Button>
             )}
           </div>

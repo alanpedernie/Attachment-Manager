@@ -4,9 +4,12 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Route, Switch, Router as WouterRouter } from 'wouter';
 import { Layout } from '@/components/layout';
+import { RequireAuth } from '@/components/require-auth';
 
 // Pages
 import Home from '@/pages/home';
+import Login from '@/pages/login';
+import Register from '@/pages/register';
 import MyOrders from '@/pages/orders/index';
 import NewOrder from '@/pages/orders/new';
 import OrderDetail from '@/pages/orders/detail';
@@ -14,31 +17,55 @@ import AdminDashboard from '@/pages/admin/dashboard';
 import AdminOrders from '@/pages/admin/orders/index';
 import AdminOrderDetail from '@/pages/admin/orders/detail';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 30_000,
+    },
+  },
+});
 
 function Router() {
   return (
     <Switch>
+      {/* Public routes */}
       <Route path="/" component={Home} />
-      
+      <Route path="/login" component={Login} />
+      <Route path="/register" component={Register} />
+
+      {/* Customer-authenticated routes */}
       <Route path="/orders">
-        <Layout><MyOrders /></Layout>
+        <Layout>
+          <RequireAuth><MyOrders /></RequireAuth>
+        </Layout>
       </Route>
       <Route path="/orders/new">
-        <Layout><NewOrder /></Layout>
+        <Layout>
+          <RequireAuth><NewOrder /></RequireAuth>
+        </Layout>
       </Route>
       <Route path="/orders/:id">
-        <Layout><OrderDetail /></Layout>
+        <Layout>
+          <RequireAuth><OrderDetail /></RequireAuth>
+        </Layout>
       </Route>
 
+      {/* Admin-only routes */}
       <Route path="/admin">
-        <Layout><AdminDashboard /></Layout>
+        <Layout>
+          <RequireAuth admin><AdminDashboard /></RequireAuth>
+        </Layout>
       </Route>
       <Route path="/admin/orders">
-        <Layout><AdminOrders /></Layout>
+        <Layout>
+          <RequireAuth admin><AdminOrders /></RequireAuth>
+        </Layout>
       </Route>
       <Route path="/admin/orders/:id">
-        <Layout><AdminOrderDetail /></Layout>
+        <Layout>
+          <RequireAuth admin><AdminOrderDetail /></RequireAuth>
+        </Layout>
       </Route>
 
       <Route><Layout><NotFound /></Layout></Route>

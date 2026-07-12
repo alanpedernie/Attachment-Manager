@@ -72,8 +72,9 @@
     "vaul": "^1.1.2",
     "vite": "catalog:",
     "wouter": "^3.3.5",
-    "zod": "catalog:",
-    "@workspace/replit-auth-web": "workspace:*",
-    "@workspace/object-storage-web": "workspace:*"
+    "zod": "catalog:"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.110.2"
   }
 }

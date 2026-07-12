@@ -1,39 +1,53 @@
 ---
 name: Sourcing Pro project decisions
-description: Key decisions, patterns, and gotchas for the Sourcing Pro import order management app.
+description: Stack, auth, storage, roles, order statuses, schema decisions for this app.
 ---
 
 ## Stack
-- Frontend: `artifacts/sourcing-app` (React + Vite, preview path `/`)
-- Backend: `artifacts/api-server` (Express, port from `$PORT`, prefix `/api`)
-- DB: PostgreSQL via Drizzle ORM (`lib/db`)
-- Auth: Replit Auth (OIDC) — sessions in DB, cookie `sid`
-- Storage: Replit App Storage (GCS presigned URLs) — secrets `DEFAULT_OBJECT_STORAGE_BUCKET_ID`, `PRIVATE_OBJECT_DIR`, `PUBLIC_OBJECT_SEARCH_PATHS`
-- Codegen: Orval from `lib/api-spec/openapi.yaml` → `lib/api-client-react` and `lib/api-zod`
+- Frontend: React + Vite (`artifacts/sourcing-app`, preview path `/`, port from `$PORT`)
+- Backend: Express (`artifacts/api-server`, all routes under `/api`)
+- Database: PostgreSQL + Drizzle ORM (`lib/db`)
+- Auth: **Supabase Auth** — client-side `@supabase/supabase-js`, backend verifies JWTs with `jsonwebtoken` + `SUPABASE_JWT_SECRET`
+- File uploads: Replit App Storage (GCS presigned URL flow)
+- Codegen: Orval from `lib/api-spec/openapi.yaml` → `lib/api-client-react` + `lib/api-zod`
+- Routing: Wouter
 
-## Auth
-- `usersTable` in `lib/db/src/schema/auth.ts` has a `role` column (varchar, default `'customer'`). Admin users need `role = 'admin'` set manually in the DB.
-- Auth routes template references `ExchangeMobileAuthorizationCodeBody` etc. — these are NOT in the generated api-zod (no mobile endpoints in spec). We inlined a zod schema directly in auth.ts for mobile body validation.
-- `role` must be included in the `SessionData.user` object in `routes/auth.ts` when building sessions after login.
+## Auth Architecture (Supabase)
+- Supabase manages credentials; our local `users` table stores role + display info
+- On every authenticated request: `Authorization: Bearer <supabase_access_token>`
+- Backend: `artifacts/api-server/src/lib/auth.ts` — `verifySupabaseToken()` + `getOrCreateUser()`
+- Backend: `artifacts/api-server/src/middlewares/authMiddleware.ts` — extracts Bearer, verifies JWT, upserts user
+- Frontend: `artifacts/sourcing-app/src/lib/supabase.ts` — `createClient`
+- Frontend: `artifacts/sourcing-app/src/hooks/useAuth.ts` — wraps `onAuthStateChange`, calls `/api/auth/user` to get role, calls `setAuthTokenGetter`
 
-## OpenAPI Codegen
-- **Do NOT use `format: email` or `format: uri`** in openapi.yaml — Orval generates `zod.email()`/`zod.url()` which fail in zod v3.
-- Orval generates `<OperationIdPascalCase>Body`, `<OperationIdPascalCase>Params`, `<OperationIdPascalCase>Response` etc.
-- Mobile auth operationIds exist in the spec but were not in scope for the app — mobile schemas aren't generated.
+## Env Var Exposure (important quirk)
+- Replit Secrets are named `SUPABASE_URL` and `SUPABASE_ANON_KEY` (no `VITE_` prefix)
+- `vite.config.ts` uses `envPrefix: ['VITE_', 'SUPABASE_']` so Vite exposes them as `import.meta.env.SUPABASE_URL` / `import.meta.env.SUPABASE_ANON_KEY`
+- Do NOT use `define` to override `import.meta.env.*` keys — Vite's internal env pipeline conflicts with it
+- `supabase.ts` reads `import.meta.env.SUPABASE_URL ?? import.meta.env.VITE_SUPABASE_URL` for forward-compat
 
-## Lib setup quirks
-- `lib/replit-auth-web` and `lib/object-storage-web` need `composite: true` + `emitDeclarationOnly: true` in tsconfig for project references to work.
-- `lib/replit-auth-web/src/use-auth.ts` uses `(import.meta as any).env?.BASE_URL` to avoid needing `vite/client` types in a composite lib.
-- Root `tsconfig.json` references must include `lib/replit-auth-web` and `lib/object-storage-web`.
-- `zod` must be a direct dependency of `artifacts/api-server` if any server file imports it directly.
+**Why:** Using `define: { 'import.meta.env.VITE_SUPABASE_URL': ... }` silently injects empty strings in dev because Vite's own env pipeline processes VITE_* keys first and wins.
 
-## Role-based access
-- Customers see `/orders`, `/orders/new`, `/orders/:id`
-- Admins see `/admin`, `/admin/orders`, `/admin/orders/:id`
-- API routes check `req.user.role === 'admin'` for admin endpoints
-- Admin-only DB fields: `supplierName`, `supplierLink`, `purchasedProductDetails` — stripped from customer responses
+## Route Guards
+- `artifacts/sourcing-app/src/components/require-auth.tsx` — `<RequireAuth>` (→ /login if unauthed) and `<RequireAuth admin>` (→ /orders if not admin)
+- All protected routes wrapped in `App.tsx` with `RequireAuth`
 
-## Order status flow
-`pending_review` → `info_requested` → `quoted` → `accepted` / `rejected` → `payment_submitted` → `payment_verified` → `ordered` → `shipped` → `delivered`
+## Roles & Order Status
+- `users.role`: `customer` | `admin` — set manually in DB for admins
+- Status flow: `pending_review → info_requested → quoted → accepted/rejected → payment_submitted → payment_verified → ordered → shipped → delivered`
 
-**Why:** Admin messaging auto-advances from `pending_review` to `info_requested`. Quotation creation sets `quoted`. Customer accept/reject sets `accepted`/`rejected`. Payment submission sets `payment_submitted`. Admin verify/reject moves to `payment_verified`/back to `accepted`.
+## DB Schema
+- `lib/db/src/schema/auth.ts` — `usersTable` only (no sessions table; Supabase manages sessions)
+- `lib/db/src/schema/orders.ts` — orders, order_images, order_messages, quotations, payments
+- Sessions table was removed; Drizzle push applied
+
+## OpenAPI / Codegen
+- Spec at `lib/api-spec/openapi.yaml` — OIDC paths (/login, /callback, /logout) removed; only `GET /auth/user` remains
+- Run codegen: `pnpm --filter @workspace/api-spec run codegen`
+- Components: `AuthorizationHeader` param only (SessionCookie + AuthorizationSessionHeader removed)
+
+## Removed
+- `lib/replit-auth-web` — removed from tsconfig references and package deps
+- `openid-client` — removed from api-server
+- `cookie-parser` — removed from api-server (no cookies used)
+- `SESSION_SECRET` — still in Replit Secrets but unused

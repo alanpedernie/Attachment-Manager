@@ -1,4 +1,4 @@
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Ship, ShieldCheck, Clock, MapPin } from "lucide-react";
@@ -29,7 +29,7 @@ export default function Home() {
           <span className="font-bold text-xl tracking-tight text-foreground">Sourcing Pro</span>
         </div>
         <Button asChild variant="outline" className="font-medium">
-          <a href="/api/login">Log in</a>
+          <Link href="/login">Log in</Link>
         </Button>
       </header>
 
@@ -55,9 +55,9 @@ export default function Home() {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 pt-4">
                   <Button asChild size="lg" className="text-base h-14 px-8 shadow-lg shadow-primary/20 hover:scale-[1.02] transition-transform">
-                    <a href="/api/login">
+                    <Link href="/login">
                       Start your order <ArrowRight className="ml-2 h-5 w-5" />
-                    </a>
+                    </Link>
                   </Button>
                 </div>
               </div>

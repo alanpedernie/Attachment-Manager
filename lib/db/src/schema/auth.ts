@@ -1,22 +1,9 @@
-import { sql } from 'drizzle-orm';
-import { index, jsonb, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core';
+import { pgTable, timestamp, varchar } from 'drizzle-orm/pg-core';
 
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
-export const sessionsTable = pgTable(
-  'sessions',
-  {
-    sid: varchar('sid').primaryKey(),
-    sess: jsonb('sess').notNull(),
-    expire: timestamp('expire').notNull(),
-  },
-  (table) => [index('IDX_session_expire').on(table.expire)],
-);
-
-// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+// Users table — synced from Supabase Auth on first login.
+// Supabase manages credentials; we store role and display info here.
 export const usersTable = pgTable('users', {
-  id: varchar('id')
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
+  id: varchar('id').primaryKey(), // Supabase UUID (sub)
   email: varchar('email').unique(),
   firstName: varchar('first_name'),
   lastName: varchar('last_name'),

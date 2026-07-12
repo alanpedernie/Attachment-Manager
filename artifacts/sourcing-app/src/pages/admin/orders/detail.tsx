@@ -14,7 +14,7 @@ import {
   AdminOrderDetail as AdminOrderDetailType
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -92,22 +92,22 @@ export default function AdminOrderDetail() {
   }, [messages]);
 
   useEffect(() => {
-    if (order) {
-      setInternalDetails({
-        supplierName: order.supplierName || "",
-        supplierLink: order.supplierLink || "",
-        purchasedProductDetails: order.purchasedProductDetails || ""
-      });
-      
-      // Auto-calculate service fee as 10% of product price by default
-      const subscription = form.watch((value, { name }) => {
-        if (name === 'productPrice' && !form.formState.dirtyFields.serviceFee) {
-          const price = Number(value.productPrice) || 0;
-          form.setValue('serviceFee', Number((price * 0.1).toFixed(2)));
-        }
-      });
-      return () => subscription.unsubscribe();
-    }
+    if (!order) return;
+
+    setInternalDetails({
+      supplierName: order.supplierName || "",
+      supplierLink: order.supplierLink || "",
+      purchasedProductDetails: order.purchasedProductDetails || ""
+    });
+
+    // Auto-calculate service fee as 10% of product price by default
+    const subscription = form.watch((value, { name }) => {
+      if (name === 'productPrice' && !form.formState.dirtyFields.serviceFee) {
+        const price = Number(value.productPrice) || 0;
+        form.setValue('serviceFee', Number((price * 0.1).toFixed(2)));
+      }
+    });
+    return () => subscription.unsubscribe();
   }, [order, form]);
 
   if (!user || user.role !== "admin") return null;
