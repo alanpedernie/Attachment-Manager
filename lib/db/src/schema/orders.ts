@@ -71,6 +71,8 @@ export const quotationsTable = pgTable("quotations", {
   totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(),
   notes: text("notes"),
   status: text("status").notNull().default("pending"), // pending | accepted | rejected
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  acceptedBy: text("accepted_by"), // customer user ID who accepted
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

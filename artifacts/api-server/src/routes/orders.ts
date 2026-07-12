@@ -254,30 +254,70 @@ router.patch("/orders/:id/quotation/accept", async (req, res): Promise<void> => 
     return;
   }
 
+  const orderId = params.data.id;
+  const customerId = req.user.id;
+
+  console.log(`[accept-quotation] customer=${customerId} attempting to accept quotation for order=${orderId}`);
+
+  // 1. Verify the order belongs to this customer
   const [order] = await db
     .select()
     .from(ordersTable)
-    .where(and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id)));
+    .where(and(eq(ordersTable.id, orderId), eq(ordersTable.customerId, customerId)));
+
   if (!order) {
+    console.warn(`[accept-quotation] order=${orderId} not found for customer=${customerId}`);
     res.status(404).json({ error: "Order not found" });
     return;
   }
 
-  const [quotation] = await db
-    .update(quotationsTable)
-    .set({ status: "accepted" })
-    .where(eq(quotationsTable.orderId, params.data.id))
-    .returning();
+  // 2. Validate the order is in a state that allows acceptance
+  if (order.status !== "quoted") {
+    console.warn(`[accept-quotation] order=${orderId} is in status="${order.status}", expected "quoted"`);
+    res.status(409).json({ error: `Cannot accept quotation: order is currently "${order.status}", must be "quoted".` });
+    return;
+  }
 
-  if (!quotation) {
+  // 3. Fetch the active quotation
+  const [existingQuotation] = await db
+    .select()
+    .from(quotationsTable)
+    .where(eq(quotationsTable.orderId, orderId));
+
+  if (!existingQuotation) {
+    console.warn(`[accept-quotation] no quotation found for order=${orderId}`);
     res.status(404).json({ error: "No quotation found for this order" });
     return;
   }
 
-  await db
+  const acceptedAt = new Date();
+
+  // 4. Mark the quotation as accepted — record who accepted and when
+  const [quotation] = await db
+    .update(quotationsTable)
+    .set({ status: "accepted", acceptedAt, acceptedBy: customerId })
+    .where(eq(quotationsTable.orderId, orderId))
+    .returning();
+
+  console.log(`[accept-quotation] quotation=${quotation.id} marked accepted at=${acceptedAt.toISOString()} by=${customerId}`);
+
+  // 5. Advance the order status to "accepted"
+  const [updatedOrder] = await db
     .update(ordersTable)
-    .set({ status: "accepted" })
-    .where(eq(ordersTable.id, params.data.id));
+    .set({ status: "accepted", updatedAt: acceptedAt })
+    .where(eq(ordersTable.id, orderId))
+    .returning();
+
+  console.log(`[accept-quotation] order=${orderId} status updated: "${order.status}" → "${updatedOrder.status}"`);
+
+  // 6. Verify the DB reflects the change
+  const [verify] = await db
+    .select({ status: ordersTable.status, quotationStatus: quotationsTable.status, acceptedAt: quotationsTable.acceptedAt })
+    .from(ordersTable)
+    .innerJoin(quotationsTable, eq(quotationsTable.orderId, ordersTable.id))
+    .where(eq(ordersTable.id, orderId));
+
+  console.log(`[accept-quotation] DB verification — order.status="${verify?.status}" quotation.status="${verify?.quotationStatus}" acceptedAt="${verify?.acceptedAt}"`);
 
   res.json(quotation);
 });
@@ -295,19 +335,30 @@ router.patch("/orders/:id/quotation/reject", async (req, res): Promise<void> => 
     return;
   }
 
+  const orderId = params.data.id;
+  const customerId = req.user.id;
+
+  console.log(`[reject-quotation] customer=${customerId} rejecting quotation for order=${orderId}`);
+
   const [order] = await db
     .select()
     .from(ordersTable)
-    .where(and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id)));
+    .where(and(eq(ordersTable.id, orderId), eq(ordersTable.customerId, customerId)));
+
   if (!order) {
     res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
+  if (order.status !== "quoted") {
+    res.status(409).json({ error: `Cannot reject quotation: order is currently "${order.status}", must be "quoted".` });
     return;
   }
 
   const [quotation] = await db
     .update(quotationsTable)
     .set({ status: "rejected" })
-    .where(eq(quotationsTable.orderId, params.data.id))
+    .where(eq(quotationsTable.orderId, orderId))
     .returning();
 
   if (!quotation) {
@@ -315,10 +366,13 @@ router.patch("/orders/:id/quotation/reject", async (req, res): Promise<void> => 
     return;
   }
 
-  await db
+  const [updatedOrder] = await db
     .update(ordersTable)
-    .set({ status: "rejected" })
-    .where(eq(ordersTable.id, params.data.id));
+    .set({ status: "rejected", updatedAt: new Date() })
+    .where(eq(ordersTable.id, orderId))
+    .returning();
+
+  console.log(`[reject-quotation] order=${orderId} status updated: "${order.status}" → "${updatedOrder.status}"`);
 
   res.json(quotation);
 });
