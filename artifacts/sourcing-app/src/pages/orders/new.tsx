@@ -3,39 +3,30 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocation } from "wouter";
 import { useState, useRef } from "react";
-import { 
-  useCreateOrder, 
-  useAddOrderImage, 
+import {
+  useCreateOrder,
+  useAddOrderImage,
   useRequestUploadUrl,
   OrderInputPlatform
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { 
-  Form, 
-  FormControl, 
-  FormDescription, 
-  FormField, 
-  FormItem, 
-  FormLabel, 
-  FormMessage 
+import {
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
 import { Loader2, ImagePlus, X, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
+import { t } from "@/lib/i18n";
 
 const orderSchema = z.object({
   platform: z.nativeEnum(OrderInputPlatform),
   productName: z.string().optional(),
-  quantity: z.coerce.number().min(1, "Quantity must be at least 1"),
+  quantity: z.coerce.number().min(1, "Tirada waa inay ka badanaataa 0"),
   color: z.string().optional(),
   size: z.string().optional(),
   model: z.string().optional(),
@@ -43,6 +34,15 @@ const orderSchema = z.object({
 });
 
 type OrderFormValues = z.infer<typeof orderSchema>;
+
+function BiLabel({ so, en }: { so: string; en: string }) {
+  return (
+    <span className="flex flex-col leading-tight">
+      <span className="font-medium text-sm">{so}</span>
+      <span className="text-[11px] text-muted-foreground font-normal">{en}</span>
+    </span>
+  );
+}
 
 export default function NewOrder() {
   const [, setLocation] = useLocation();
@@ -71,7 +71,7 @@ export default function NewOrder() {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
       if (selectedFiles.length + newFiles.length > 8) {
-        toast.error("You can only upload up to 8 screenshots");
+        toast.error("Sawirrada waa in aanay ka badnayn 8. (Max 8 screenshots)");
         return;
       }
       setSelectedFiles(prev => [...prev, ...newFiles]);
@@ -84,13 +84,12 @@ export default function NewOrder() {
 
   const onSubmit = async (data: OrderFormValues) => {
     if (selectedFiles.length === 0) {
-      toast.error("Please upload at least one screenshot");
+      toast.error("Fadlan soo geli ugu yaraan sawir keliya. (Upload at least one screenshot)");
       return;
     }
 
     setIsSubmitting(true);
     try {
-      // 1. Create order record
       const order = await createOrder.mutateAsync({
         data: {
           ...data,
@@ -102,18 +101,11 @@ export default function NewOrder() {
         }
       });
 
-      // 2. Upload images and attach to order
       for (const file of selectedFiles) {
-        // Get presigned URL
         const { uploadURL, objectPath } = await requestUploadUrl.mutateAsync({
-          data: {
-            name: file.name,
-            size: file.size,
-            contentType: file.type,
-          }
+          data: { name: file.name, size: file.size, contentType: file.type }
         });
 
-        // PUT to GCS
         const uploadRes = await fetch(uploadURL, {
           method: "PUT",
           headers: { "Content-Type": file.type },
@@ -122,19 +114,15 @@ export default function NewOrder() {
 
         if (!uploadRes.ok) throw new Error(`Failed to upload ${file.name}`);
 
-        // Attach to order
-        await addOrderImage.mutateAsync({
-          id: order.id,
-          data: { objectPath }
-        });
+        await addOrderImage.mutateAsync({ id: order.id, data: { objectPath } });
       }
 
-      toast.success("Order submitted successfully!");
+      toast.success("Dalabka si guul ah baa loo gudbiyey! (Order submitted successfully!)");
       setLocation(`/orders/${order.id}`);
 
     } catch (err) {
       console.error(err);
-      toast.error("Failed to submit order. Please try again.");
+      toast.error("Gudbinta dalabka waxay ku guul-darraysan tahay. Isku day mar kale.");
       setIsSubmitting(false);
     }
   };
@@ -142,20 +130,23 @@ export default function NewOrder() {
   return (
     <div className="max-w-3xl mx-auto pb-12">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold tracking-tight">Create New Order</h1>
-        <p className="text-muted-foreground mt-2">
-          Upload screenshots of the product you want to source. We'll review and send you a quote.
+        <h1 className="text-3xl font-bold tracking-tight">{t("order.new.heading").so}</h1>
+        <p className="text-muted-foreground text-sm mt-0.5">{t("order.new.heading").en}</p>
+        <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+          {t("order.new.description").so}
         </p>
       </div>
 
       <Alert className="mb-8 bg-blue-50 border-blue-200 text-blue-900 dark:bg-blue-950/40 dark:border-blue-800 dark:text-blue-200">
         <AlertCircle className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-        <AlertTitle className="text-lg font-semibold text-blue-900 dark:text-blue-200 mb-2">Instructions</AlertTitle>
-        <AlertDescription className="space-y-4">
-          <p className="font-medium italic text-base">
+        <AlertTitle className="font-semibold mb-2">
+          {t("order.new.instructions.title").so} — {t("order.new.instructions.title").en}
+        </AlertTitle>
+        <AlertDescription className="space-y-3">
+          <p className="font-medium italic">
             Fadlan soo geli sawirro cad oo muujinaya alaabta, qiimaha, cabbirka, midabka iyo faahfaahinta kale ee muhiimka ah.
           </p>
-          <p>
+          <p className="text-sm">
             Please upload clear screenshots showing the product, price, size, color, and other important details. Ensure the seller's name or product code is visible if possible.
           </p>
         </AlertDescription>
@@ -164,22 +155,18 @@ export default function NewOrder() {
       <div className="bg-card border shadow-sm rounded-xl p-6 md:p-8">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            
+
             {/* Screenshots Section */}
             <div className="space-y-4">
               <div>
-                <h3 className="text-lg font-semibold">1. Product Screenshots <span className="text-destructive">*</span></h3>
-                <p className="text-sm text-muted-foreground">Upload up to 8 images.</p>
+                <h3 className="text-lg font-semibold">{t("order.new.screenshots").so} <span className="text-destructive">*</span></h3>
+                <p className="text-sm text-muted-foreground">{t("order.new.screenshots").en} — Sawirro ilaa 8</p>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {selectedFiles.map((file, index) => (
                   <div key={index} className="relative aspect-square rounded-lg border overflow-hidden group bg-muted">
-                    <img 
-                      src={URL.createObjectURL(file)} 
-                      alt="Screenshot preview" 
-                      className="w-full h-full object-cover"
-                    />
+                    <img src={URL.createObjectURL(file)} alt="Screenshot preview" className="w-full h-full object-cover" />
                     <button
                       type="button"
                       onClick={() => removeFile(index)}
@@ -189,7 +176,7 @@ export default function NewOrder() {
                     </button>
                   </div>
                 ))}
-                
+
                 {selectedFiles.length < 8 && (
                   <button
                     type="button"
@@ -197,15 +184,16 @@ export default function NewOrder() {
                     className="aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center gap-2 text-muted-foreground hover:bg-secondary transition-colors"
                   >
                     <ImagePlus className="h-8 w-8" />
-                    <span className="text-xs font-medium">Add Image</span>
+                    <span className="text-xs font-medium">Ku dar sawir</span>
+                    <span className="text-[10px] text-muted-foreground">Add Image</span>
                   </button>
                 )}
               </div>
-              <input 
-                type="file" 
+              <input
+                type="file"
                 ref={fileInputRef}
-                className="hidden" 
-                accept="image/png, image/jpeg, image/webp" 
+                className="hidden"
+                accept="image/png, image/jpeg, image/webp"
                 multiple
                 onChange={handleFileChange}
               />
@@ -216,8 +204,8 @@ export default function NewOrder() {
             {/* Details Section */}
             <div className="space-y-6">
               <div>
-                <h3 className="text-lg font-semibold">2. Order Details</h3>
-                <p className="text-sm text-muted-foreground">Help us process your order faster.</p>
+                <h3 className="text-lg font-semibold">{t("order.new.details").so}</h3>
+                <p className="text-sm text-muted-foreground">{t("order.new.details").en}</p>
               </div>
 
               <div className="grid md:grid-cols-2 gap-6">
@@ -226,11 +214,11 @@ export default function NewOrder() {
                   name="platform"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Source Platform</FormLabel>
+                      <FormLabel><BiLabel so={t("product.platform").so} en={t("product.platform").en} /></FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select platform" />
+                            <SelectValue placeholder="Dooro platform" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -238,7 +226,7 @@ export default function NewOrder() {
                           <SelectItem value="AliExpress">AliExpress</SelectItem>
                           <SelectItem value="SHEIN">SHEIN</SelectItem>
                           <SelectItem value="Amazon">Amazon</SelectItem>
-                          <SelectItem value="Other">Other</SelectItem>
+                          <SelectItem value="Other">Kale (Other)</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -251,7 +239,7 @@ export default function NewOrder() {
                   name="quantity"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Quantity</FormLabel>
+                      <FormLabel><BiLabel so={t("product.quantity").so} en={t("product.quantity").en} /></FormLabel>
                       <FormControl>
                         <Input type="number" min={1} {...field} />
                       </FormControl>
@@ -265,9 +253,11 @@ export default function NewOrder() {
                   name="productName"
                   render={({ field }) => (
                     <FormItem className="md:col-span-2">
-                      <FormLabel>Product Name (Optional)</FormLabel>
+                      <FormLabel>
+                        <BiLabel so={`${t("product.name").so} (Ikhtiyaari)`} en={`${t("product.name").en} (Optional)`} />
+                      </FormLabel>
                       <FormControl>
-                        <Input placeholder="E.g. Men's Leather Wallet" {...field} />
+                        <Input placeholder="Tusaale: Men's Leather Wallet" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -279,9 +269,11 @@ export default function NewOrder() {
                   name="color"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Color (Optional)</FormLabel>
+                      <FormLabel>
+                        <BiLabel so={`${t("product.color").so} (Ikhtiyaari)`} en={`${t("product.color").en} (Optional)`} />
+                      </FormLabel>
                       <FormControl>
-                        <Input placeholder="E.g. Black" {...field} />
+                        <Input placeholder="Tusaale: Madow (Black)" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -293,9 +285,11 @@ export default function NewOrder() {
                   name="size"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Size (Optional)</FormLabel>
+                      <FormLabel>
+                        <BiLabel so={`${t("product.size").so} (Ikhtiyaari)`} en={`${t("product.size").en} (Optional)`} />
+                      </FormLabel>
                       <FormControl>
-                        <Input placeholder="E.g. XL or 42" {...field} />
+                        <Input placeholder="Tusaale: XL ama 42" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -307,9 +301,11 @@ export default function NewOrder() {
                   name="model"
                   render={({ field }) => (
                     <FormItem className="md:col-span-2">
-                      <FormLabel>Model / Variant (Optional)</FormLabel>
+                      <FormLabel>
+                        <BiLabel so={`${t("product.model").so} (Ikhtiyaari)`} en={`${t("product.model").en} (Optional)`} />
+                      </FormLabel>
                       <FormControl>
-                        <Input placeholder="If the product has a specific model code" {...field} />
+                        <Input placeholder="Haddii alaabtu leedahay lambarka gaarka ah" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -321,12 +317,14 @@ export default function NewOrder() {
                   name="customerNotes"
                   render={({ field }) => (
                     <FormItem className="md:col-span-2">
-                      <FormLabel>Additional Notes</FormLabel>
+                      <FormLabel>
+                        <BiLabel so={t("product.notes").so} en={t("product.notes").en} />
+                      </FormLabel>
                       <FormControl>
-                        <Textarea 
-                          placeholder="Any special instructions for our team..." 
+                        <Textarea
+                          placeholder="Wax kasta oo gaar ah oo aad rabto in shaqaalahu ogaadaan…"
                           className="resize-none h-24"
-                          {...field} 
+                          {...field}
                         />
                       </FormControl>
                       <FormMessage />
@@ -339,7 +337,8 @@ export default function NewOrder() {
             <div className="pt-6 border-t flex justify-end">
               <Button type="submit" size="lg" disabled={isSubmitting || selectedFiles.length === 0}>
                 {isSubmitting && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
-                Submit Order
+                <span className="font-semibold">{t("order.new.submit").so}</span>
+                <span className="ml-1.5 text-sm font-normal opacity-80">— {t("order.new.submit").en}</span>
               </Button>
             </div>
           </form>

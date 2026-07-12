@@ -1,0 +1,521 @@
+Create a checkpoint before making any changes.
+
+Rebrand the entire working application from “Sourcing Pro” to:
+
+DALBO IYO FAA’IIDO
+
+Use the logo image attached to this message as the official application logo.
+
+IMPORTANT:
+- Preserve all existing functionality.
+- Do not rebuild or replace the working authentication, database, orders, quotations, ZAAD payments, messages, roles, uploads or admin dashboard.
+- Do not delete existing users, orders, quotations, messages or payment records.
+- This task is primarily branding, layout and complete Somali/English translation.
+- Test the app after every major change.
+
+==================================================
+1. OFFICIAL BRANDING
+==================================================
+
+Official name:
+
+Dalbo iyo Faa’iido
+
+Somali slogan:
+
+Gaarsiin Bilaash Ah
+
+English meaning:
+
+Free Local Delivery
+
+Replace “Sourcing Pro” everywhere, including:
+
+- Customer navigation
+- Admin navigation
+- Login page
+- Registration page
+- Browser title
+- Browser metadata
+- Page headers
+- Dashboard
+- Email templates
+- Notifications
+- Payment pages
+- Order pages
+- Error pages
+- Loading screens
+- Mobile navigation
+- Admin sender names in customer messages
+- Any hidden fallback branding
+- PWA manifest and app name, if present
+
+Customer-facing messages from administrators should be labelled:
+
+Dalbo iyo Faa’iido Staff
+Shaqaalaha Dalbo iyo Faa’iido
+
+Do not show “Sourcing Pro” anywhere after the migration.
+
+==================================================
+2. LOGO IMPLEMENTATION
+==================================================
+
+Use the attached logo image as the official logo.
+
+Save it inside the project assets/public folder with a clear filename, for example:
+
+/assets/dalbo-iyo-faaiido-logo.png
+
+Create appropriate versions/usages for:
+
+- Full logo on login and registration pages
+- Compact logo in the mobile menu
+- Header logo
+- Admin dashboard logo
+- Customer dashboard logo
+- Loading screen
+- Favicon/app icon
+- PWA icon, if the application supports installation
+- Email header, where technically possible
+
+The uploaded logo has a black background.
+
+For white application areas:
+- Display the logo inside a clean black rounded container.
+- Preserve its original proportions.
+- Do not stretch, distort or crop the main logo.
+- Keep the text readable on mobile.
+- Use object-fit: contain.
+
+Create a smaller compact brand treatment for the side menu:
+
+[small logo icon]
+Dalbo iyo Faa’iido
+
+Do not place the full tall image at an unreadably small size.
+
+Use the logo’s green, black and cream appearance as inspiration, but do not redesign the entire application or reduce readability.
+
+==================================================
+3. BILINGUAL UI — SOMALI AND ENGLISH
+==================================================
+
+Every customer-facing and admin-facing label must display both Somali and English.
+
+Use this visual format:
+
+Somali text first
+English translation underneath in smaller, lighter text
+
+Example:
+
+Dalabaadkayga
+My Orders
+
+Do not place two long translations side by side on mobile because that causes overflow.
+
+Create a central translation system instead of hardcoding duplicate text separately throughout every component.
+
+For example, create structured translation keys such as:
+
+navigation.dashboard
+navigation.orders
+order.new
+payment.submit
+status.pending_review
+
+This must make it easy to add Arabic or Danish later.
+
+Use Somali as the primary language and English as the supporting translation.
+
+==================================================
+4. REQUIRED TRANSLATIONS
+==================================================
+
+Use clear, natural Somali. At minimum implement the following:
+
+Guddi
+Dashboard
+
+Dalabaadka oo dhan
+All Orders
+
+Dalabaadkayga
+My Orders
+
+Dalab cusub
+New Order
+
+Isticmaalayaasha
+Users
+
+Dejimaha
+Settings
+
+Ka bax
+Log out
+
+Koontada maamulka
+Admin Account
+
+Faahfaahinta dalabka
+Order Details
+
+Faahfaahinta alaabta
+Product Details
+
+Goobta laga dalbanayo
+Platform
+
+Magaca alaabta
+Product Name
+
+Tirada
+Quantity
+
+Midabka / Cabbirka
+Color / Size
+
+Sawirrada
+Screenshots
+
+Farriimaha
+Messages
+
+Qor farriin
+Type a message
+
+Dir
+Send
+
+Qiime-soo-jeedin
+Quotation
+
+Samee qiime-soo-jeedin
+Build Quotation
+
+Qiimaha alaabta
+Product Cost
+
+Gaadiidka caalamiga ah
+International Shipping
+
+Kharashka adeegga
+Service Fee
+
+Gaarsiinta gudaha
+Local Delivery
+
+Kharashyo kale
+Other Charges
+
+Wadarta
+Total
+
+U dir qiimaha macmiilka
+Send Quotation
+
+Aqbal qiimaha
+Accept Quote
+
+Diid qiimaha
+Reject Quote
+
+Aqbal qiime-soo-jeedintan?
+Accept this quotation?
+
+Haa, aqbal qiimaha
+Yes, Accept Quotation
+
+Ka noqo
+Cancel
+
+Jooji dalabka
+Cancel Order
+
+Hayso dalabka
+Keep Order
+
+Dooro lacagta aad ku bixinayso
+Choose how you want to pay
+
+Ku bixi Dollar
+Pay in USD
+
+Ku bixi Somaliland Shilling
+Pay in Somaliland Shilling
+
+Tilmaamaha lacag-bixinta
+Payment Instructions
+
+Qofka lacagta loo dirayo
+Recipient
+
+Lambarka ZAAD
+ZAAD Number
+
+Garaac
+Dial
+
+Lacagta la dirayo
+Amount to send
+
+Caddeynta lacag-bixinta
+Payment Proof
+
+Lambarka macaamilka ZAAD
+ZAAD Transaction ID
+
+Lacagta la diray
+Amount Sent
+
+Magacaaga
+Your Name
+
+Magaca ku qoran koontadaada ZAAD
+Name on your ZAAD account
+
+Lambarka qofka diray
+Sender’s ZAAD Number
+
+Soo geli sawirka lacag-bixinta
+Upload Payment Screenshot
+
+Gudbi lacag-bixinta
+Submit Payment
+
+Lacag-bixinta waa la gudbiyey
+Payment Submitted
+
+Lacag-bixinta waa la hubinayaa
+Payment Under Review
+
+Lacag-bixinta waa la xaqiijiyey
+Payment Confirmed
+
+Lacag-bixinta waa la diiday
+Payment Rejected
+
+Qayb lacag ah ayaa la bixiyey
+Partial Payment
+
+Lacag-bixin sugaysa
+Awaiting Payment
+
+Dib-u-eegis sugaya
+Pending Review
+
+Qiimaha waa la diray
+Quotation Sent
+
+Qiimaha waa la aqbalay
+Quotation Accepted
+
+Alaabta waa la iibsaday
+Purchased
+
+Waxaa loo diray bakhaarka
+Shipped to Warehouse
+
+Safar ayey ku jirtaa
+In Transit
+
+Waxay timid Hargeysa
+Arrived in Hargeisa
+
+Waa la geeyey
+Delivered
+
+Macmiilku wuu joojiyey
+Cancelled by Customer
+
+Dib u fur dalabka
+Reopen Order
+
+Alaab-qeybiyaha
+Supplier
+
+Xiriiriyaha alaabta
+Product Link
+
+Faahfaahinta iibsiga dhabta ah
+Actual Purchased Details
+
+Macluumaadka gudaha — macmiilku ma arko
+Internal Information — Hidden from Customer
+
+==================================================
+5. LOGIN AND REGISTRATION
+==================================================
+
+Update the customer login and registration branding.
+
+Customer login heading:
+
+Ku soo dhowow
+Welcome Back
+
+Description:
+
+Gal si aad ula socoto dalabaadkaaga oo aad dalab cusub u samayso.
+Sign in to track your orders and create new requests.
+
+Customer registration heading:
+
+Samee koontadaada
+Create Your Account
+
+Description:
+
+Bilow inaad dalbato alaab ka timid suuqyada caalamka.
+Start ordering products from global marketplaces.
+
+Fields must also be bilingual.
+
+Keep the existing working login method unchanged until phone/ZAAD OTP is separately configured and tested.
+
+Admin email login must continue working.
+
+==================================================
+6. NAVIGATION DESIGN
+==================================================
+
+Update the mobile side menu shown in the current app.
+
+Replace:
+
+Sourcing Pro
+
+with:
+
+Dalbo iyo Faa’iido
+
+Use the attached logo.
+
+Menu items must show Somali first and English underneath:
+
+Guddi
+Dashboard
+
+Dalabaadka oo dhan
+All Orders
+
+Isticmaalayaasha
+Users
+
+Dejimaha
+Settings
+
+Customer menu:
+
+Dalabaadkayga
+My Orders
+
+Dalab cusub
+New Order
+
+Use the same icons already present unless an icon is missing or broken.
+
+Make sure menu text fits on smaller iPhone and Android screens.
+
+==================================================
+7. EMAILS AND CONFIRMATION PAGES
+==================================================
+
+Update authentication and notification email branding where controlled by the application.
+
+Use:
+
+Dalbo iyo Faa’iido
+
+Example email confirmation heading:
+
+Xaqiiji cinwaanka email-kaaga
+Confirm Your Email Address
+
+Example message:
+
+Guji xiriirka hoose si aad u xaqiijiso email-kaaga una dhammaystirto diiwaangelinta.
+Click the link below to confirm your email and complete registration.
+
+Do not break the current Supabase confirmation and redirect workflow.
+
+==================================================
+8. FORM AND MOBILE LAYOUT REQUIREMENTS
+==================================================
+
+The app must remain mobile-first.
+
+For bilingual labels:
+
+- Somali should be prominent.
+- English should appear underneath in smaller text.
+- Buttons must remain easy to tap.
+- Avoid horizontal overflow.
+- Tables on mobile should become cards or support controlled horizontal scrolling.
+- Long Somali text must wrap correctly.
+- Do not allow translated text to overlap icons or buttons.
+- Maintain accessible contrast and readable font sizes.
+
+==================================================
+9. SETTINGS
+==================================================
+
+Add an Admin > Branding Settings section containing:
+
+- Application name
+- Somali slogan
+- English slogan
+- Logo preview
+- Support phone
+- WhatsApp number
+- Support email
+
+Only admins may edit these values.
+
+Do not allow normal customers to change branding.
+
+Use sensible default values:
+
+Application name:
+Dalbo iyo Faa’iido
+
+Somali slogan:
+Gaarsiin Bilaash Ah
+
+English slogan:
+Free Local Delivery
+
+==================================================
+10. TESTING
+==================================================
+
+After implementation, test all of the following:
+
+1. No visible text says “Sourcing Pro”.
+2. The logo displays correctly on mobile and desktop.
+3. Login still works.
+4. Admin email login still works.
+5. Customer login still works.
+6. Existing users and orders still exist.
+7. Creating a new order still works.
+8. Screenshot upload still works.
+9. Messages still work in both directions.
+10. Admin quotation creation still works.
+11. Customer quotation acceptance still works.
+12. ZAAD USD and Somaliland Shilling payment options still work.
+13. Payment screenshot submission still works.
+14. Customer cancellation still works.
+15. Admin dashboard and customer dashboard remain separated.
+16. Somali and English appear across every screen.
+17. No mobile text overlaps or extends outside the screen.
+18. Browser title and app metadata show Dalbo iyo Faa’iido.
+19. The production build completes without TypeScript or runtime errors.
+
+When finished, provide:
+
+- A list of all renamed files/components
+- A list of untranslated strings still remaining, if any
+- Screenshots of the updated login page, customer navigation and admin navigation
+- Confirmation that existing data and functionality were preserved

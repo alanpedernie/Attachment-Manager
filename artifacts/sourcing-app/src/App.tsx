@@ -19,6 +19,7 @@ import AdminOrders from '@/pages/admin/orders/index';
 import AdminOrderDetail from '@/pages/admin/orders/detail';
 import AdminUsers from '@/pages/admin/users';
 import AdminPaymentSettings from '@/pages/admin/settings/payment';
+import AdminBrandingSettings from '@/pages/admin/settings/branding';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -78,6 +79,11 @@ function Router() {
       <Route path="/admin/settings/payment">
         <Layout>
           <RequireAuth admin><AdminPaymentSettings /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/settings/branding">
+        <Layout>
+          <RequireAuth admin><AdminBrandingSettings /></RequireAuth>
         </Layout>
       </Route>
 

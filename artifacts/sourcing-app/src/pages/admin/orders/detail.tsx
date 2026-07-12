@@ -280,7 +280,9 @@ export default function AdminOrderDetail() {
             {/* Internal Sourcing */}
             <Card className="border-primary/20">
               <CardHeader className="pb-3 border-b bg-primary/5 flex flex-row items-center justify-between">
-                <CardTitle className="text-base text-primary">Internal Sourcing (Hidden)</CardTitle>
+                <CardTitle className="text-base text-primary">
+                  Macluumaadka gudaha — Internal (Hidden from Customer)
+                </CardTitle>
                 <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
                   if (isEditingInternal) handleSaveInternal();
                   else setIsEditingInternal(true);
@@ -648,14 +650,16 @@ export default function AdminOrderDetail() {
         <div className="lg:col-span-1">
           <Card className="h-[600px] flex flex-col sticky top-20">
             <CardHeader className="py-4 border-b">
-              <CardTitle className="text-lg">Customer Thread</CardTitle>
+              <CardTitle className="text-lg">
+                <span className="block">Farriimaha — Messages</span>
+              </CardTitle>
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
               {messages.map((msg: OrderMessage) => {
                 const isAdmin = msg.senderRole === "admin";
                 return (
                   <div key={msg.id} className={`flex flex-col ${isAdmin ? "items-end" : "items-start"}`}>
-                    <div className="text-[10px] text-muted-foreground mb-1 px-1">
+                    <div className="text-[10px] text-muted-foreground mb-1 px-1" suppressHydrationWarning>
                       {isAdmin ? "You" : order.customerName} · {format(new Date(msg.createdAt), "HH:mm")}
                     </div>
                     <div className={`px-3 py-2 rounded-2xl max-w-[85%] text-sm ${isAdmin ? "bg-primary text-primary-foreground rounded-tr-sm" : "bg-muted text-foreground rounded-tl-sm"}`}>
@@ -669,7 +673,7 @@ export default function AdminOrderDetail() {
             <div className="p-3 border-t bg-background shrink-0">
               <form onSubmit={handleSendMessage} className="flex gap-2">
                 <Textarea
-                  placeholder="Message customer…"
+                  placeholder="Fariin u dir macmiilka… (Message customer)"
                   className="min-h-[40px] h-[40px] resize-none py-2 text-sm"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}

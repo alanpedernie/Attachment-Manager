@@ -27,6 +27,7 @@ const CANCELLATION_REASONS = [
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { StatusBadge, PlatformBadge, formatMoney } from "@/components/shared";
+import { t } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -1038,7 +1039,7 @@ export default function OrderDetail() {
                 return (
                   <div key={msg.id} className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}>
                     <p className="text-[10px] text-muted-foreground mb-1 px-1">
-                      {isAdmin ? "Sourcing Pro Staff" : "You"} ·{" "}
+                      {isAdmin ? "Dalbo iyo Faa'iido Staff" : t("messages.you").so} ·{" "}
                       {format(new Date(msg.createdAt), "MMM d, HH:mm")}
                     </p>
                     <div

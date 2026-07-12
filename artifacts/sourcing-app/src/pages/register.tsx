@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Ship, Loader2, Eye, EyeOff, CheckCircle } from "lucide-react";
+import { Loader2, Eye, EyeOff, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { t } from "@/lib/i18n";
 
 export default function Register() {
   const { register } = useAuth();
@@ -22,50 +23,56 @@ export default function Register() {
     setError(null);
 
     if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+      setError("Furaha sirta ah waa inuu ka badnaadaa 8 xaraf. (Password must be at least 8 characters.)");
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError("Furahahaagu kuma habboonayn. (Passwords do not match.)");
       return;
     }
 
     setIsSubmitting(true);
     try {
       await register(email, password);
-      // Supabase may require email confirmation depending on project settings.
-      // Show a success state and redirect to login.
       setRegistered(true);
       setTimeout(() => setLocation("/login"), 4000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed. Please try again.");
+      setError(err instanceof Error ? err.message : "Diiwaan-galinta waxay ku guul-darraysan tahay. Isku day mar kale.");
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  const AuthHeader = () => (
+    <header className="container mx-auto px-6 h-20 flex items-center">
+      <Link href="/" className="flex items-center gap-3">
+        <span className="flex items-center justify-center bg-black rounded-xl p-2">
+          <img src="/dalbo-logo.png" alt="Dalbo iyo Faa'iido" className="h-10 w-10 object-contain" />
+        </span>
+        <span className="flex flex-col">
+          <span className="font-bold text-lg leading-tight text-foreground">Dalbo iyo Faa&apos;iido</span>
+          <span className="text-xs text-muted-foreground">Gaarsiin Bilaash Ah</span>
+        </span>
+      </Link>
+    </header>
+  );
+
   if (registered) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
-        <header className="container mx-auto px-6 h-20 flex items-center">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="bg-primary text-primary-foreground p-2 rounded-lg">
-              <Ship className="h-6 w-6" />
-            </div>
-            <span className="font-bold text-xl tracking-tight text-foreground">Sourcing Pro</span>
-          </Link>
-        </header>
+        <AuthHeader />
         <main className="flex-1 flex items-center justify-center px-4">
           <div className="text-center space-y-4 max-w-sm">
             <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto">
               <CheckCircle className="h-8 w-8" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">Account created!</h1>
-            <p className="text-muted-foreground">
-              Check your email to confirm your address, then sign in to start placing orders.
+            <h1 className="text-2xl font-bold text-foreground">{t("auth.register.success.heading").so}</h1>
+            <p className="text-sm text-muted-foreground">{t("auth.register.success.heading").en}</p>
+            <p className="text-muted-foreground leading-relaxed text-sm">
+              {t("auth.register.success.body").so}
             </p>
             <Button asChild variant="outline" className="mt-4">
-              <Link href="/login">Go to sign in</Link>
+              <Link href="/login">{t("auth.register.success.cta").so} — {t("auth.register.success.cta").en}</Link>
             </Button>
           </div>
         </main>
@@ -75,31 +82,36 @@ export default function Register() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="container mx-auto px-6 h-20 flex items-center">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="bg-primary text-primary-foreground p-2 rounded-lg">
-            <Ship className="h-6 w-6" />
-          </div>
-          <span className="font-bold text-xl tracking-tight text-foreground">Sourcing Pro</span>
-        </Link>
-      </header>
+      <AuthHeader />
 
-      {/* Form */}
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <div className="bg-card border rounded-2xl shadow-xl shadow-black/5 p-8">
-            <div className="mb-8">
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">Create your account</h1>
-              <p className="text-muted-foreground mt-1 text-sm">
-                Start ordering products from global marketplaces.
+
+            {/* Logo on card */}
+            <div className="flex justify-center mb-6">
+              <div className="flex items-center justify-center bg-black rounded-2xl p-4 shadow-lg">
+                <img src="/dalbo-logo.png" alt="Dalbo iyo Faa'iido" className="h-24 w-auto max-w-[180px] object-contain" />
+              </div>
+            </div>
+
+            <div className="mb-7 text-center">
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                {t("auth.register.heading").so}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {t("auth.register.heading").en}
+              </p>
+              <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+                {t("auth.register.description").so}
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium">
-                  Email address
+                  <span className="block">{t("field.email").so}</span>
+                  <span className="block text-xs text-muted-foreground font-normal">{t("field.email").en}</span>
                 </Label>
                 <Input
                   id="email"
@@ -115,14 +127,16 @@ export default function Register() {
 
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-sm font-medium">
-                  Password
-                  <span className="text-muted-foreground font-normal ml-1">(min. 8 characters)</span>
+                  <span className="block">{t("field.password").so}</span>
+                  <span className="block text-xs text-muted-foreground font-normal">
+                    {t("field.password").en} {t("field.password.min").en}
+                  </span>
                 </Label>
                 <div className="relative">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Create a password"
+                    placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -142,12 +156,13 @@ export default function Register() {
 
               <div className="space-y-2">
                 <Label htmlFor="confirmPassword" className="text-sm font-medium">
-                  Confirm password
+                  <span className="block">{t("field.confirmPassword").so}</span>
+                  <span className="block text-xs text-muted-foreground font-normal">{t("field.confirmPassword").en}</span>
                 </Label>
                 <Input
                   id="confirmPassword"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Repeat your password"
+                  placeholder="••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
@@ -170,18 +185,21 @@ export default function Register() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating account…
+                    {t("auth.register.creating").so}
                   </>
                 ) : (
-                  "Create account"
+                  <>
+                    <span className="font-semibold">{t("auth.register.button").so}</span>
+                    <span className="ml-1.5 text-sm font-normal opacity-80">— {t("auth.register.button").en}</span>
+                  </>
                 )}
               </Button>
             </form>
 
             <div className="mt-6 text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
+              {t("auth.register.hasAccount").so}{" "}
               <Link href="/login" className="text-primary font-medium hover:underline">
-                Sign in
+                {t("auth.register.signIn").so}
               </Link>
             </div>
           </div>

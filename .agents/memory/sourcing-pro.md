@@ -38,6 +38,15 @@ description: Stack, auth, storage, roles, order statuses, schema decisions, paym
 - Customer order detail (`/orders/:id`) — full multi-currency payment flow: USD vs SLS radio cards, ZAAD instructions with USSD code, SLS conversion preview (rate + rounding), 7-field proof form + recipient confirmation checkbox
 - Admin order detail — payment card shows all submitted fields (currency, method, amounts, sender name/phone, date, recipientConfirmed), three action buttons: Confirm / Partial / Reject; partial dialog collects remainingBalance
 
+## Rebrand: Dalbo iyo Faa'iido
+- App fully rebranded from "Sourcing Pro" → "Dalbo iyo Faa'iido"
+- Logo: `/dalbo-logo.png` (black bg PNG, displayed inside black rounded container on white areas)
+- Central translation system: `src/lib/i18n.ts` — `t(key)` returns `{ so, en }`
+- Bilingual component: `src/components/bil.tsx` — `<Bil k="..." />` stacks Somali (top) + English (smaller, below)
+- Admin staff label in messages: "Dalbo iyo Faa'iido Staff" / "Shaqaalaha Dalbo iyo Faa'iido"
+- Branding settings page at `/admin/settings/branding` (read-only preview with logo)
+- All pages updated: login, register, layout (nav + mobile menu), orders list, new order, admin dashboard, admin orders list, admin order detail, customer order detail
+
 ## Cancellation feature
 - DB columns added to `orders`: `cancelled_at`, `cancelled_by_user_id`, `cancellation_reason`, `cancellation_note`, `previous_status`, `had_payment_submitted`
 - New statuses: `"cancelled"` (direct) and `"cancellation_requested"` (when payment already submitted)

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Ship, Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { t } from "@/lib/i18n";
 
 export default function Login() {
   const { login } = useAuth();
@@ -23,7 +24,7 @@ export default function Login() {
       await login(email, password);
       setLocation("/orders");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed. Please try again.");
+      setError(err instanceof Error ? err.message : "Galitaanku wuu fashilmay. Isku day mar kale.");
     } finally {
       setIsSubmitting(false);
     }
@@ -33,11 +34,14 @@ export default function Login() {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <header className="container mx-auto px-6 h-20 flex items-center">
-        <Link href="/" className="flex items-center gap-2">
-          <div className="bg-primary text-primary-foreground p-2 rounded-lg">
-            <Ship className="h-6 w-6" />
-          </div>
-          <span className="font-bold text-xl tracking-tight text-foreground">Sourcing Pro</span>
+        <Link href="/" className="flex items-center gap-3">
+          <span className="flex items-center justify-center bg-black rounded-xl p-2">
+            <img src="/dalbo-logo.png" alt="Dalbo iyo Faa'iido" className="h-10 w-10 object-contain" />
+          </span>
+          <span className="flex flex-col">
+            <span className="font-bold text-lg leading-tight text-foreground">Dalbo iyo Faa&apos;iido</span>
+            <span className="text-xs text-muted-foreground">Gaarsiin Bilaash Ah</span>
+          </span>
         </Link>
       </header>
 
@@ -45,17 +49,31 @@ export default function Login() {
       <main className="flex-1 flex items-center justify-center px-4 py-12">
         <div className="w-full max-w-md">
           <div className="bg-card border rounded-2xl shadow-xl shadow-black/5 p-8">
-            <div className="mb-8">
-              <h1 className="text-2xl font-bold text-foreground tracking-tight">Welcome back</h1>
-              <p className="text-muted-foreground mt-1 text-sm">
-                Sign in to track your orders and place new requests.
+
+            {/* Logo on card */}
+            <div className="flex justify-center mb-6">
+              <div className="flex items-center justify-center bg-black rounded-2xl p-4 shadow-lg">
+                <img src="/dalbo-logo.png" alt="Dalbo iyo Faa'iido" className="h-24 w-auto max-w-[180px] object-contain" />
+              </div>
+            </div>
+
+            <div className="mb-7 text-center">
+              <h1 className="text-2xl font-bold text-foreground tracking-tight">
+                {t("auth.login.heading").so}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                {t("auth.login.heading").en}
+              </p>
+              <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+                {t("auth.login.description").so}
               </p>
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium">
-                  Email address
+                  <span className="block">{t("field.email").so}</span>
+                  <span className="block text-xs text-muted-foreground font-normal">{t("field.email").en}</span>
                 </Label>
                 <Input
                   id="email"
@@ -71,13 +89,14 @@ export default function Login() {
 
               <div className="space-y-2">
                 <Label htmlFor="password" className="text-sm font-medium">
-                  Password
+                  <span className="block">{t("field.password").so}</span>
+                  <span className="block text-xs text-muted-foreground font-normal">{t("field.password").en}</span>
                 </Label>
                 <div className="relative">
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
+                    placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -109,18 +128,21 @@ export default function Login() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing in…
+                    {t("auth.login.signingIn").so}
                   </>
                 ) : (
-                  "Sign in"
+                  <>
+                    <span className="font-semibold">{t("auth.login.button").so}</span>
+                    <span className="ml-1.5 text-sm font-normal opacity-80">— {t("auth.login.button").en}</span>
+                  </>
                 )}
               </Button>
             </form>
 
             <div className="mt-6 text-center text-sm text-muted-foreground">
-              Don&apos;t have an account?{" "}
+              {t("auth.login.noAccount").so}{" "}
               <Link href="/register" className="text-primary font-medium hover:underline">
-                Create one
+                {t("auth.login.createOne").so}
               </Link>
             </div>
           </div>
