@@ -100,7 +100,7 @@ export const useRequestUploadUrl = <TError = ErrorType<ErrorEnvelope>, TContext 
   opts?: { mutation?: UseMutationOptions<UploadUrlResponse, TError, { data: BodyType<UploadUrlRequest> }, TContext>; request?: SecondParameter<typeof customFetch> }
 ): UseMutationResult<UploadUrlResponse, TError, { data: BodyType<UploadUrlRequest> }, TContext> => {
   const mutationFn: MutationFunction<UploadUrlResponse, { data: BodyType<UploadUrlRequest> }> = ({ data }) =>
-    customFetch<UploadUrlResponse>('/api/storage/upload-url', {
+    customFetch<UploadUrlResponse>('/api/storage/uploads/request-url', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
