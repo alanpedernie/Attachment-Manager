@@ -375,7 +375,7 @@ router.get("/admin/users", async (req, res): Promise<void> => {
       lastName: usersTable.lastName,
       role: usersTable.role,
       createdAt: usersTable.createdAt,
-      orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE customer_id = ${usersTable.id})::int`,
+      orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE customer_id = "users"."id")::int`,
     })
     .from(usersTable)
     .orderBy(usersTable.createdAt);
@@ -412,7 +412,7 @@ router.patch("/admin/users/:id/role", async (req, res): Promise<void> => {
       lastName: usersTable.lastName,
       role: usersTable.role,
       createdAt: usersTable.createdAt,
-      orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE customer_id = ${usersTable.id})::int`,
+      orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE customer_id = "users"."id")::int`,
     });
 
   if (!updated) {

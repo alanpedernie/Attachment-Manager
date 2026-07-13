@@ -380,10 +380,10 @@ export default function OrderDetail() {
                       key={img.id}
                       type="button"
                       className="relative aspect-square rounded-lg overflow-hidden border group cursor-zoom-in"
-                      onClick={() => setSelectedImage(`/api/storage/objects${img.objectPath}`)}
+                      onClick={() => setSelectedImage(`/api/storage${img.objectPath}`)}
                     >
                       <img
-                        src={`/api/storage/objects${img.objectPath}`}
+                        src={`/api/storage${img.objectPath}`}
                         alt="Product screenshot"
                         className="w-full h-full object-cover transition-transform group-hover:scale-105"
                       />

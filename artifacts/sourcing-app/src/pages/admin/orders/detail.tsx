@@ -338,9 +338,9 @@ export default function AdminOrderDetail() {
                     <div
                       key={img.id}
                       className="relative aspect-square rounded-lg border group cursor-zoom-in overflow-hidden"
-                      onClick={() => setSelectedImage(`/api/storage/objects${img.objectPath}`)}
+                      onClick={() => setSelectedImage(`/api/storage${img.objectPath}`)}
                     >
-                      <img src={`/api/storage/objects${img.objectPath}`} className="w-full h-full object-cover" alt="" />
+                      <img src={`/api/storage${img.objectPath}`} className="w-full h-full object-cover" alt="" />
                       <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                         <Search className="text-white h-6 w-6" />
                       </div>
@@ -522,10 +522,10 @@ export default function AdminOrderDetail() {
                   <p className="text-xs font-medium text-muted-foreground mb-2">Payment Screenshot</p>
                   <div
                     className="w-full max-w-sm aspect-[4/3] rounded border bg-muted cursor-zoom-in overflow-hidden"
-                    onClick={() => setSelectedImage(`/api/storage/objects${payment.screenshotPath}`)}
+                    onClick={() => setSelectedImage(`/api/storage${payment.screenshotPath}`)}
                   >
                     <img
-                      src={`/api/storage/objects${payment.screenshotPath}`}
+                      src={`/api/storage${payment.screenshotPath}`}
                       className="w-full h-full object-cover hover:scale-105 transition-transform"
                       alt="Payment screenshot"
                     />
