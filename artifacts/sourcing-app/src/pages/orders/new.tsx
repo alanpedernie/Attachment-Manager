@@ -44,10 +44,22 @@ function BiLabel({ so, en }: { so: string; en: string }) {
   );
 }
 
+/** Infer a safe MIME type from a filename when the browser reports an empty file.type.
+ *  This is common on some Android gallery apps. */
+function inferContentType(filename: string): string {
+  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  if (ext === "heic" || ext === "heif") return "image/jpeg"; // iOS HEIC treated as JPEG
+  return "image/jpeg"; // safe default — phone camera images are almost always JPEG
+}
+
 export default function NewOrder() {
   const [, setLocation] = useLocation();
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const createOrder = useCreateOrder();
@@ -89,6 +101,50 @@ export default function NewOrder() {
     }
 
     setIsSubmitting(true);
+
+    // ── Step 1: Upload every image to storage BEFORE creating the order.
+    //   If any upload fails we bail out here — no orphan order is created.
+    const objectPaths: string[] = [];
+
+    for (let i = 0; i < selectedFiles.length; i++) {
+      const file = selectedFiles[i];
+      const contentType = file.type || inferContentType(file.name);
+
+      setUploadProgress(`Sawirka ${i + 1} / ${selectedFiles.length} la soo gelayaa… (Uploading image ${i + 1} of ${selectedFiles.length}…)`);
+
+      try {
+        // 1a. Request a signed GCS upload URL.
+        const { uploadURL, objectPath } = await requestUploadUrl.mutateAsync({
+          data: { name: file.name, size: file.size, contentType },
+        });
+
+        // 1b. PUT the file directly to GCS using the signed URL.
+        const uploadRes = await fetch(uploadURL, {
+          method: "PUT",
+          headers: { "Content-Type": contentType },
+          body: file,
+        });
+
+        if (!uploadRes.ok) {
+          throw new Error(`GCS returned ${uploadRes.status}`);
+        }
+
+        objectPaths.push(objectPath);
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        toast.error(
+          `Sawirka ${i + 1}-aad la soo gelin kari waayo — ${detail}. ` +
+          `(Image ${i + 1} failed to upload — ${detail}.) Isku day mar kale.`,
+        );
+        setIsSubmitting(false);
+        setUploadProgress(null);
+        return; // Do not create the order — all images must succeed first.
+      }
+    }
+
+    setUploadProgress(null);
+
+    // ── Step 2: All uploads succeeded — now create the order.
     try {
       const order = await createOrder.mutateAsync({
         data: {
@@ -98,31 +154,18 @@ export default function NewOrder() {
           size: data.size || null,
           model: data.model || null,
           customerNotes: data.customerNotes || null,
-        }
+        },
       });
 
-      for (const file of selectedFiles) {
-        const { uploadURL, objectPath } = await requestUploadUrl.mutateAsync({
-          data: { name: file.name, size: file.size, contentType: file.type }
-        });
-
-        const uploadRes = await fetch(uploadURL, {
-          method: "PUT",
-          headers: { "Content-Type": file.type },
-          body: file,
-        });
-
-        if (!uploadRes.ok) throw new Error(`Failed to upload ${file.name}`);
-
+      // ── Step 3: Attach each uploaded objectPath to the order.
+      for (const objectPath of objectPaths) {
         await addOrderImage.mutateAsync({ id: order.id, data: { objectPath } });
       }
 
       toast.success("Dalabka si guul ah baa loo gudbiyey! (Order submitted successfully!)");
       setLocation(`/orders/${order.id}`);
-
     } catch (err) {
-      console.error(err);
-      toast.error("Gudbinta dalabka waxay ku guul-darraysan tahay. Isku day mar kale.");
+      toast.error("Dalabka abuurida ayaa ku guul-darraystay. Isku day mar kale. (Order creation failed. Please try again.)");
       setIsSubmitting(false);
     }
   };
@@ -181,7 +224,8 @@ export default function NewOrder() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center gap-2 text-muted-foreground hover:bg-secondary transition-colors"
+                    disabled={isSubmitting}
+                    className="aspect-square rounded-lg border-2 border-dashed flex flex-col items-center justify-center gap-2 text-muted-foreground hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ImagePlus className="h-8 w-8" />
                     <span className="text-xs font-medium">Ku dar sawir</span>
@@ -334,7 +378,10 @@ export default function NewOrder() {
               </div>
             </div>
 
-            <div className="pt-6 border-t flex justify-end">
+            <div className="pt-6 border-t flex flex-col items-end gap-2">
+              {uploadProgress && (
+                <p className="text-sm text-muted-foreground text-right">{uploadProgress}</p>
+              )}
               <Button type="submit" size="lg" disabled={isSubmitting || selectedFiles.length === 0}>
                 {isSubmitting && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
                 <span className="font-semibold">{t("order.new.submit").so}</span>
