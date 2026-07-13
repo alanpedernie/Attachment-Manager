@@ -57,3 +57,27 @@ description: Stack, auth, storage, roles, order statuses, schema decisions, paym
 
 ## Why mkQuery uses `any` internally
 TypeScript TS2527/TS2742 fires when you try to export functions whose return types include `unique symbol` from TanStack Query's `withQueryKey` or `queryOptions`. Inlining `useQuery` calls inside each hook and using `any` only in the private `mkQuery` body eliminates these errors while keeping all public hook signatures fully typed.
+
+## Dev vs Production database split
+The Replit preview tab connects to the dev API server (workflow port 8080) which uses the dev Replit PostgreSQL database. `dalboiyofaido.com` connects to the deployed API server using the production Replit PostgreSQL database. Both use the SAME Supabase project (ref: ejmjrlmgbjbtcgsmdywp) for auth. Different data is EXPECTED — not a bug.
+
+## Supabase redirect URL issue
+`dalboiyofaido.com` is NOT in the Supabase project's allowed redirect URLs. The Site URL is set to the Replit dev domain. Password reset emails and recovery links redirect to the wrong domain until fixed. To fix: Supabase Dashboard → Authentication → URL Configuration → set Site URL to `https://dalboiyofaido.com` and add `https://dalboiyofaido.com/**` to Additional Redirect URLs.
+
+## Customer login failure pattern
+If a customer registers then logs in once but later can't log in: they almost certainly forgot their password. Registration via Admin API sets `email_confirm: true` immediately. The `last_sign_in_at` in Supabase shows the last successful login. Supabase returns `invalid_credentials` (400) for wrong password. Admin can reset via `POST /admin/users/:id/reset-password` which calls Supabase Admin API `PUT /auth/v1/admin/users/:id` with a generated temp password.
+
+## Password reset features added
+- `POST /admin/users/:id/reset-password` (server) — generates temp password, sets it via Supabase Admin API, returns `{ tempPassword, email }`
+- Admin Users page — "Reset Password" button per customer row → dialog shows temp password with copy button
+- `/forgot-password` page — calls `supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/reset-password' })`
+- `/reset-password` page — detects PASSWORD_RECOVERY Supabase event, shows new-password form, calls `supabase.auth.updateUser({ password })`
+
+## Build process (must remember)
+Replit publish does NOT re-run the Vite build. Must manually run before publishing:
+1. `PORT=24928 BASE_PATH=/ pnpm --filter @workspace/sourcing-app run build`
+2. Then restart `artifacts/api-server: API Server` workflow (it rebuilds itself on dev restart)
+3. Then publish
+
+## Image upload flow (fixed)
+Images are now uploaded to GCS FIRST (before order creation). If any upload fails, the order is NOT created (no orphan orders). `file.type` fallback to extension-based MIME type handles Android browsers that return empty file.type. The old URL bug (`/storage/upload-url` → 404) was fixed in a previous session.

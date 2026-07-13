@@ -40,7 +40,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Loader2, ShieldCheck, User, Users } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Loader2, ShieldCheck, User, Users, KeyRound, Copy, Check } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -55,12 +63,16 @@ type AdminUser = {
 };
 
 type RoleChangeIntent = { user: AdminUser; newRole: string } | null;
+type ResetResult = { email: string | null; tempPassword: string } | null;
 
 export default function AdminUsers() {
   const { user: me } = useAuth();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<RoleChangeIntent>(null);
-  const [saving, setSaving] = useState<string | null>(null); // user id being saved
+  const [saving, setSaving] = useState<string | null>(null);
+  const [resetting, setResetting] = useState<string | null>(null); // user id being password-reset
+  const [resetResult, setResetResult] = useState<ResetResult>(null);
+  const [copied, setCopied] = useState(false);
 
   const { data: users = [], isLoading } = useListUsers({
     query: { queryKey: getListUsersQueryKey() },
@@ -91,6 +103,35 @@ export default function AdminUsers() {
     } finally {
       setSaving(null);
     }
+  };
+
+  const handleResetPassword = async (targetUser: AdminUser) => {
+    setResetting(targetUser.id);
+    try {
+      const session = await import("@/lib/supabase").then(m => m.supabase.auth.getSession());
+      const token = session.data.session?.access_token ?? "";
+      const resp = await fetch(`/api/admin/users/${targetUser.id}/reset-password`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      });
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({})) as { error?: string };
+        throw new Error(body.error ?? "Failed to reset password.");
+      }
+      const { tempPassword, email } = await resp.json() as { tempPassword: string; email: string };
+      setResetResult({ tempPassword, email });
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to reset password.");
+    } finally {
+      setResetting(null);
+    }
+  };
+
+  const copyPassword = async () => {
+    if (!resetResult) return;
+    await navigator.clipboard.writeText(resetResult.tempPassword);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   if (!me || me.role !== "admin") return null;
@@ -197,7 +238,23 @@ export default function AdminUsers() {
                             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                           </div>
                         ) : (
-                          <div className="flex justify-end">
+                          <div className="flex justify-end items-center gap-2">
+                            {u.role === "customer" && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 gap-1.5 text-xs text-amber-700 border-amber-300 hover:bg-amber-50 dark:text-amber-400 dark:border-amber-700 dark:hover:bg-amber-950/30"
+                                disabled={resetting === u.id}
+                                onClick={() => handleResetPassword(u)}
+                                title="Generate a temporary password to share with the customer"
+                              >
+                                {resetting === u.id
+                                  ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  : <KeyRound className="h-3.5 w-3.5" />
+                                }
+                                Reset Password
+                              </Button>
+                            )}
                             <Select
                               value={u.role}
                               onValueChange={(val) => handleRoleSelect(u, val)}
@@ -231,6 +288,42 @@ export default function AdminUsers() {
           )}
         </CardContent>
       </Card>
+
+      {/* Reset password result dialog */}
+      <Dialog open={!!resetResult} onOpenChange={(open) => { if (!open) { setResetResult(null); setCopied(false); } }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-amber-600" />
+              Temporary Password Generated
+            </DialogTitle>
+            <DialogDescription>
+              Share this temporary password with <strong>{resetResult?.email}</strong> via WhatsApp or phone. They should change it after logging in.
+              <br /><br />
+              <span className="text-xs text-muted-foreground">Fur-sirta ku dir WhatsApp. Ka dib galitaanka, waa in ay bedelaan.</span>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center gap-2 mt-2">
+            <Input
+              readOnly
+              value={resetResult?.tempPassword ?? ""}
+              className="font-mono text-base tracking-wider"
+            />
+            <Button
+              variant="outline"
+              size="icon"
+              className="shrink-0"
+              onClick={copyPassword}
+              title="Copy to clipboard"
+            >
+              {copied ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {copied ? "✓ Copied!" : "Click the copy button to copy to clipboard."}
+          </p>
+        </DialogContent>
+      </Dialog>
 
       {/* Confirmation dialog */}
       <AlertDialog open={!!pending} onOpenChange={(open) => !open && setPending(null)}>

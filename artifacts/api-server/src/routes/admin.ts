@@ -383,6 +383,54 @@ router.get("/admin/users", async (req, res): Promise<void> => {
   res.json(users);
 });
 
+// POST /admin/users/:id/reset-password — generate a temporary password via Supabase Admin API
+const SUPABASE_PROJECT_REF_ADMIN = 'ejmjrlmgbjbtcgsmdywp';
+router.post("/admin/users/:id/reset-password", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const targetId = req.params.id;
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, targetId));
+  if (!user) {
+    res.status(404).json({ error: "User not found." });
+    return;
+  }
+
+  // Generate a human-readable temporary password
+  const words = ["Blue","Fast","Strong","Bright","Clear","River","Stone","Cloud","Star","Green"];
+  const a = words[Math.floor(Math.random() * 5)];
+  const b = words[5 + Math.floor(Math.random() * 5)];
+  const n = 1000 + Math.floor(Math.random() * 9000);
+  const tempPassword = `${a}${b}${n}!`;
+
+  const serviceKey = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!serviceKey) {
+    res.status(500).json({ error: "Server misconfiguration: missing service role key." });
+    return;
+  }
+
+  const resp = await fetch(
+    `https://${SUPABASE_PROJECT_REF_ADMIN}.supabase.co/auth/v1/admin/users/${targetId}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${serviceKey}`,
+        apikey: serviceKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ password: tempPassword }),
+    },
+  );
+
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({})) as Record<string, unknown>;
+    const msg = typeof body["msg"] === "string" ? body["msg"] : "Failed to reset password.";
+    res.status(500).json({ error: msg });
+    return;
+  }
+
+  res.json({ tempPassword, email: user.email });
+});
+
 // PATCH /admin/users/:id/role — promote or demote a user
 router.patch("/admin/users/:id/role", async (req, res): Promise<void> => {
   if (!requireAdmin(req, res)) return;
