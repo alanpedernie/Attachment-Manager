@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { reconcileUsersFromSupabase } from "./lib/reconcile";
 
 const rawPort = process.env["PORT"];
 
@@ -22,4 +23,10 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+
+  // Non-blocking: ensure every Supabase Auth user has a local users row.
+  // Runs in the background after the server is already accepting requests.
+  reconcileUsersFromSupabase().catch((reconcileErr) => {
+    logger.error({ err: reconcileErr }, "Background user reconciliation threw unexpectedly");
+  });
 });

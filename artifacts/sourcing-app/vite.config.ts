@@ -71,6 +71,15 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    // In dev, forward /api/* to the API server process.
+    // In production the static bundle and API share the same origin, so no proxy is needed.
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8080',
+        changeOrigin: false,
+        secure: false,
+      },
+    },
     fs: {
       strict: true,
     },
