@@ -22,6 +22,18 @@ import AdminOrderDetail from '@/pages/admin/orders/detail';
 import AdminUsers from '@/pages/admin/users';
 import AdminPaymentSettings from '@/pages/admin/settings/payment';
 import AdminBrandingSettings from '@/pages/admin/settings/branding';
+import AdminAgents from '@/pages/admin/agents/index';
+import AdminAgentDetail from '@/pages/admin/agents/detail';
+// Agent pages
+import BecomeAgent from '@/pages/become-agent';
+import AgentDashboard from '@/pages/agent/dashboard';
+import AgentCustomers from '@/pages/agent/customers';
+import AgentOrders from '@/pages/agent/orders/index';
+import AgentNewOrder from '@/pages/agent/orders/new';
+import AgentEarnings from '@/pages/agent/earnings';
+import AgentPayouts from '@/pages/agent/payouts';
+import AgentAgreement from '@/pages/agent/agreement';
+import AgentReferral from '@/pages/agent/referral';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -41,6 +53,7 @@ function Router() {
       <Route path="/register" component={Register} />
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
+      <Route path="/become-agent" component={BecomeAgent} />
 
       {/* Customer-authenticated routes */}
       <Route path="/orders">
@@ -56,6 +69,48 @@ function Router() {
       <Route path="/orders/:id">
         <Layout>
           <RequireAuth><OrderDetail /></RequireAuth>
+        </Layout>
+      </Route>
+
+      {/* Agent routes */}
+      <Route path="/agent">
+        <Layout>
+          <RequireAuth agent><AgentDashboard /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/agent/customers">
+        <Layout>
+          <RequireAuth agent><AgentCustomers /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/agent/orders/new">
+        <Layout>
+          <RequireAuth agent><AgentNewOrder /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/agent/orders">
+        <Layout>
+          <RequireAuth agent><AgentOrders /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/agent/earnings">
+        <Layout>
+          <RequireAuth agent><AgentEarnings /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/agent/payouts">
+        <Layout>
+          <RequireAuth agent><AgentPayouts /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/agent/agreement">
+        <Layout>
+          <RequireAuth agent><AgentAgreement /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/agent/referral">
+        <Layout>
+          <RequireAuth agent><AgentReferral /></RequireAuth>
         </Layout>
       </Route>
 
@@ -78,6 +133,16 @@ function Router() {
       <Route path="/admin/users">
         <Layout>
           <RequireAuth admin><AdminUsers /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/agents/:id">
+        <Layout>
+          <RequireAuth admin><AdminAgentDetail /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/agents">
+        <Layout>
+          <RequireAuth admin><AdminAgents /></RequireAuth>
         </Layout>
       </Route>
       <Route path="/admin/settings/payment">

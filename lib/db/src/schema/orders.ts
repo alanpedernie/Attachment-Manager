@@ -13,6 +13,11 @@ export const ordersTable = pgTable("orders", {
   size: text("size"),
   model: text("model"),
   customerNotes: text("customer_notes"),
+  // Agent-assisted order fields
+  isAssisted: boolean("is_assisted").notNull().default(false),
+  assistedByAgentId: integer("assisted_by_agent_id"), // references agent_profiles.id (no FK to avoid circular dep)
+  sourcingMarket: text("sourcing_market"), // China | Dubai | Turkey | Other
+  agentSuggestedPrice: numeric("agent_suggested_price", { precision: 10, scale: 2 }),
   // Admin-only internal fields
   supplierName: text("supplier_name"),
   supplierLink: text("supplier_link"),

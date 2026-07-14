@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   PackageSearch, LayoutDashboard, ListOrdered,
   LogOut, Menu, User, ChevronDown, Users, Settings,
+  Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -76,20 +77,32 @@ export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
 
   const isAdmin = user?.role === "admin";
+  const isAgent = ["agent", "senior_agent", "staff"].includes(user?.role ?? "");
 
   const customerNav: NavItem[] = [
     { labelKey: "nav.myOrders", href: "/orders",     icon: PackageSearch },
     { labelKey: "nav.newOrder", href: "/orders/new", icon: ListOrdered   },
   ];
 
+  const agentNav: NavItem[] = [
+    { labelKey: "agent.dashboard",  href: "/agent",             icon: LayoutDashboard, exactMatch: true },
+    { labelKey: "agent.myCustomers",href: "/agent/customers",   icon: UserCheck       },
+    { labelKey: "agent.myOrders",   href: "/agent/orders",      icon: PackageSearch   },
+    { labelKey: "agent.earnings",   href: "/agent/earnings",    icon: TrendingUp      },
+    { labelKey: "agent.payouts",    href: "/agent/payouts",     icon: CreditCard      },
+    { labelKey: "agent.agreement",  href: "/agent/agreement",   icon: FileText        },
+    { labelKey: "agent.referral",   href: "/agent/referral",    icon: Share2          },
+  ];
+
   const adminNav: NavItem[] = [
     { labelKey: "nav.dashboard", href: "/admin",                  icon: LayoutDashboard, exactMatch: true },
     { labelKey: "nav.allOrders", href: "/admin/orders",           icon: PackageSearch  },
     { labelKey: "nav.users",     href: "/admin/users",            icon: Users          },
+    { labelKey: "admin.agents",  href: "/admin/agents",           icon: Briefcase      },
     { labelKey: "nav.settings",  href: "/admin/settings/payment", icon: Settings       },
   ];
 
-  const navItems = isAdmin ? adminNav : customerNav;
+  const navItems = isAdmin ? adminNav : isAgent ? agentNav : customerNav;
 
   if (isLoading) {
     return <div className="min-h-screen bg-background" />;

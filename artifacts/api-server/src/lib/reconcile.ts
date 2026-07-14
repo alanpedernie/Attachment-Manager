@@ -1,15 +1,15 @@
 /**
  * reconcile.ts
  *
- * On every server startup, fetch all users from the Supabase Auth Admin API
- * and upsert any that are missing from the local `users` table.
+ * On every server startup:
+ * 1. Fetch all users from Supabase Auth Admin API
+ * 2. Upsert any that are missing from the local `users` table (backfill)
+ * 3. Purge local rows whose Supabase Auth account no longer exists (cleanup)
  *
- * This is safe and idempotent:
- *   - ON CONFLICT DO NOTHING preserves existing rows (role, name, etc.)
- *   - New rows are created with role='customer' (the safe default)
- *   - Failure is non-fatal: the server continues to start normally
+ * Non-fatal: failure is logged and the server continues to start normally.
  */
 
+import { inArray } from 'drizzle-orm';
 import { db, usersTable } from '@workspace/db';
 import { logger } from './logger';
 
@@ -39,7 +39,10 @@ async function fetchAllSupabaseUsers(serviceKey: string): Promise<SupabaseAuthUs
 
     if (!resp.ok) {
       const text = await resp.text().catch(() => '');
-      logger.warn({ status: resp.status, body: text.slice(0, 200) }, 'Supabase admin users API returned non-OK — aborting reconciliation');
+      logger.warn(
+        { status: resp.status, body: text.slice(0, 200) },
+        'Supabase admin users API returned non-OK — aborting reconciliation',
+      );
       return users;
     }
 
@@ -69,6 +72,9 @@ export async function reconcileUsersFromSupabase(): Promise<void> {
     return;
   }
 
+  const authIdSet = new Set(authUsers.map((u) => u.id));
+
+  // 1. Upsert missing rows
   let created = 0;
   let skipped = 0;
 
@@ -88,5 +94,16 @@ export async function reconcileUsersFromSupabase(): Promise<void> {
     }
   }
 
-  logger.info({ total: authUsers.length, created, skipped }, 'User reconciliation complete');
+  // 2. Purge orphaned rows — local users whose Supabase Auth account was deleted
+  const allLocalIds = await db.select({ id: usersTable.id }).from(usersTable);
+  const orphanIds = allLocalIds.map((r) => r.id).filter((id) => !authIdSet.has(id));
+
+  let purged = 0;
+  if (orphanIds.length > 0) {
+    await db.delete(usersTable).where(inArray(usersTable.id, orphanIds));
+    purged = orphanIds.length;
+    logger.info({ orphanIds }, 'Reconciliation: purged orphaned user rows');
+  }
+
+  logger.info({ total: authUsers.length, created, skipped, purged }, 'User reconciliation complete');
 }

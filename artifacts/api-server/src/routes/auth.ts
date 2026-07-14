@@ -17,7 +17,7 @@ const SUPABASE_PROJECT_REF = 'ejmjrlmgbjbtcgsmdywp';
 const SUPABASE_ADMIN_URL = `https://${SUPABASE_PROJECT_REF}.supabase.co/auth/v1/admin/users`;
 
 router.post('/auth/register', async (req: Request, res: Response): Promise<void> => {
-  const { email, password } = req.body as { email?: string; password?: string };
+  const { email, password, agentCode } = req.body as { email?: string; password?: string; agentCode?: string };
 
   if (!email || typeof email !== 'string' || !email.includes('@')) {
     res.status(400).json({ error: 'Valid email is required.' });
@@ -61,6 +61,37 @@ router.post('/auth/register', async (req: Request, res: Response): Promise<void>
     const status = adminRes.status === 422 ? 409 : adminRes.status;
     res.status(status).json({ error: msg });
     return;
+  }
+
+  // Upsert local users row now (don't wait for first login)
+  const newUserId = typeof body['id'] === 'string' ? body['id'] : null;
+  if (newUserId) {
+    try {
+      const { db, usersTable, agentProfilesTable, agentReferralsTable, agentCustomerLinksTable } = await import('@workspace/db');
+      const { eq } = await import('drizzle-orm');
+      await db.insert(usersTable)
+        .values({ id: newUserId, email: (email as string).trim().toLowerCase(), role: 'customer' })
+        .onConflictDoNothing({ target: usersTable.id });
+
+      // If an agent referral code was provided, record the referral and link
+      if (agentCode && typeof agentCode === 'string') {
+        const [agentProfile] = await db
+          .select({ id: agentProfilesTable.id })
+          .from(agentProfilesTable)
+          .where(eq(agentProfilesTable.referralCode, agentCode.trim().toUpperCase()));
+        if (agentProfile) {
+          await db.insert(agentReferralsTable)
+            .values({ agentProfileId: agentProfile.id, referredUserId: newUserId, referralCode: agentCode.trim().toUpperCase() })
+            .onConflictDoNothing({ target: agentReferralsTable.referredUserId });
+          await db.insert(agentCustomerLinksTable)
+            .values({ agentProfileId: agentProfile.id, customerId: newUserId, linkedBy: newUserId })
+            .onConflictDoNothing({ target: agentCustomerLinksTable.customerId });
+        }
+      }
+    } catch (linkErr) {
+      // Non-fatal: don't block registration if agent link fails
+      console.warn('[register] agent link error:', (linkErr as Error).message);
+    }
   }
 
   res.status(201).json({ success: true });
