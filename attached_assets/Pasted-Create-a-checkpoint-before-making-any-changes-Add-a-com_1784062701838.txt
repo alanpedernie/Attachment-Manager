@@ -1,0 +1,633 @@
+Create a checkpoint before making any changes.
+
+Add a complete Local Agent / Sales Partner system to the existing Dalbo iyo Faa’iido application.
+
+IMPORTANT:
+- Preserve all existing users, orders, screenshots, quotations, messages, payments and admin functionality.
+- Do not change the current customer or admin login flow.
+- Do not automatically approve anyone as an agent.
+- All agent applications, agreements, commission rates and payouts must be reviewed and controlled by an admin.
+- Do not expose private customer, supplier, shipping or payment information to agents unless explicitly permitted.
+
+==================================================
+1. USER ROLES
+==================================================
+
+Support these roles:
+
+- customer
+- agent_pending
+- agent
+- senior_agent
+- staff
+- admin
+
+Normal customers must not be able to change their own role.
+
+Only admins may approve, suspend, reject or upgrade an agent.
+
+Existing admin accounts must remain admins.
+
+==================================================
+2. AGENT APPLICATION
+==================================================
+
+Add a customer-facing page:
+
+/become-agent
+
+Somali:
+Noqo Wakiil
+
+English:
+Become an Agent
+
+Explain:
+
+Somali:
+“Dalbo iyo Faa’iido wakiil ahaan waxaad caawin kartaa macaamiisha inay alaab dalbadaan, waxaadna heli kartaa gunno marka dalabkooda la xaqiijiyo.”
+
+English:
+“As a Dalbo iyo Faa’iido agent, you can help customers place orders and earn commission when their completed orders are verified.”
+
+Application fields:
+
+- Full legal name
+- Mobile number
+- ZAAD number
+- WhatsApp number
+- Email, optional
+- City
+- District
+- Shop or business name, optional
+- National ID or business document upload, optional but configurable
+- Short explanation of their experience
+- How many customers they expect to bring monthly
+- Product categories they understand
+- Languages spoken
+- Agreement checkbox
+- Privacy policy checkbox
+
+After submission:
+
+- Set role to agent_pending
+- Create an agent application record
+- Show:
+  “Your application is under review.”
+- Notify the admin dashboard
+
+Do not allow the applicant to access agent tools before approval.
+
+==================================================
+3. ADMIN AGENT MANAGEMENT
+==================================================
+
+Create:
+
+Admin > Agents
+
+The admin must be able to:
+
+- View all applications
+- Open applicant profile
+- Approve application
+- Reject application
+- Request more information
+- Suspend agent
+- Reactivate agent
+- Upgrade to senior_agent
+- Add private admin notes
+- Upload or attach an agreement
+- Set agreement start and end date
+- Set commission structure
+- Set payout method
+- Set payout schedule
+- View agent customers
+- View agent orders
+- View total earned commission
+- View paid and unpaid commission
+- Export commission history
+
+Show agent status:
+
+- Pending Review
+- More Information Required
+- Approved
+- Suspended
+- Rejected
+- Agreement Expired
+
+==================================================
+4. AGENT AGREEMENT SYSTEM
+==================================================
+
+Create an agent agreement workflow.
+
+Admin can create an agreement using editable fields:
+
+- Agreement title
+- Agent name
+- Agent ID
+- Start date
+- End date or ongoing
+- Territory or city
+- Approved product categories
+- Commission model
+- Commission rate
+- Minimum payout
+- Payout schedule
+- Customer ownership rules
+- Cancellation rules
+- Fraud and misconduct rules
+- Confidentiality
+- Data protection
+- Termination notice period
+- Admin notes
+- Agreement version
+
+The agent must be able to:
+
+- Open the agreement
+- Read it
+- Accept or reject it
+- Type their full name
+- Add date and time
+- Confirm:
+  “I have read and accepted this agreement.”
+
+Save:
+
+- accepted_at
+- accepted_name
+- agreement_version
+- IP address if legally and technically appropriate
+- user agent/device information
+- agreement PDF or HTML snapshot
+- audit log
+
+Do not present this as a government-approved legal signature.
+Label it:
+
+“Electronic agreement acceptance”
+
+Allow the admin to require a separately signed contract later.
+
+==================================================
+5. AGENT REFERRAL SYSTEM
+==================================================
+
+Every approved agent receives:
+
+- Unique Agent ID
+- Referral code
+- Referral link
+- QR code
+
+Example:
+
+Agent ID:
+DIF-AG-00025
+
+Referral link:
+https://dalboiyofaido.com/register?agent=DIF-AG-00025
+
+When a new customer registers through an agent link or enters an agent code:
+
+- Link the customer to that agent
+- Save referral source
+- Save referral timestamp
+- Prevent unauthorized reassignment
+- Allow admin to reassign only with a reason and audit log
+
+The agent may also create an assisted customer order.
+
+==================================================
+6. ASSISTED ORDER CREATION
+==================================================
+
+Approved agents can create orders for customers who are not comfortable using technology.
+
+Agent workflow:
+
+1. Search existing customer by phone or email
+2. Or create a basic customer profile with consent
+3. Upload product screenshots
+4. Enter quantity, color, size and notes
+5. Select sourcing market:
+   - China
+   - Dubai
+   - Turkey
+   - Other
+6. Submit order for admin review
+
+The agent must never see or set:
+
+- Supplier cost
+- Internal profit
+- Shipping company confidential rate
+- Admin-only notes
+- Other agents’ customers
+- Other agents’ orders
+
+Show clearly whether the order was:
+
+- Created directly by customer
+- Assisted by agent
+
+==================================================
+7. COMMISSION MODELS
+==================================================
+
+The admin must be able to choose a commission model separately for every agent.
+
+Support:
+
+A. Fixed amount per completed order
+
+Example:
+$1 per completed order
+
+B. Percentage of product value
+
+Example:
+2% of verified product value
+
+C. Percentage of total order value
+
+Example:
+1% of product + shipping + delivery
+
+D. Fixed amount per item
+
+Example:
+$0.10 per verified item
+
+For 10 bags:
+10 × $0.10 = $1.00
+
+E. Tiered commission
+
+Example:
+Orders below $50 = $1
+Orders from $50–$199 = 2%
+Orders from $200–$999 = 3%
+Orders above $1,000 = custom/admin approval
+
+F. Hybrid commission
+
+Example:
+$0.10 per item
++
+1% of product value
+
+G. Category-based commission
+
+Example:
+Bags = $0.25 per item
+Shoes = $0.25 per item
+Furniture = 2%
+Wholesale = custom rate
+
+H. Volume bonus
+
+Example:
+10 completed orders per month = $5 bonus
+50 completed orders per month = $30 bonus
+100 completed orders per month = custom bonus
+
+All rates must be editable by admin.
+
+Do not hardcode commission values.
+
+==================================================
+8. WHEN COMMISSION IS EARNED
+==================================================
+
+Commission must not be earned immediately when an order is created.
+
+Use these statuses:
+
+- Estimated Commission
+- Pending Verification
+- Earned
+- Approved for Payout
+- Paid
+- Reversed
+- Disputed
+
+Default rule:
+
+Commission becomes earned only when:
+
+- The customer payment is confirmed
+- The order has not been cancelled
+- The product has been purchased, or another admin-configured milestone is reached
+
+The admin can choose the commission trigger:
+
+- Payment Confirmed
+- Product Purchased
+- Shipment Dispatched
+- Delivered
+- Custom milestone
+
+If an order is cancelled, refunded or fraudulent:
+
+- Reverse unpaid commission
+- Create an audit record
+- Show the reason to the agent
+
+Never allow the agent to approve their own commission.
+
+==================================================
+9. AGENT PAYOUTS
+==================================================
+
+Support these payout methods:
+
+- ZAAD
+- eDahab
+- Bank transfer
+- Cash
+- Other
+
+Agent payout profile:
+
+- Recipient name
+- Mobile number
+- ZAAD/eDahab number
+- Currency
+- Preferred payout method
+
+Payout schedule options:
+
+- Weekly
+- Every two weeks
+- Monthly
+- Manual
+
+Admin can configure:
+
+- Minimum payout threshold
+- Transaction fee, if any
+- Payout currency
+- Exchange rate used
+- Notes
+
+Payout workflow:
+
+1. Agent requests payout or waits for schedule
+2. Admin reviews earned commission
+3. Admin creates payout batch
+4. Admin marks payout as sent
+5. Upload proof or transaction ID
+6. Agent sees payout record
+7. Agent confirms receipt
+
+Do not automatically send money yet.
+
+This version must use manual admin-verified payouts.
+
+==================================================
+10. AGENT DASHBOARD
+==================================================
+
+Create:
+
+/agent/dashboard
+
+Show:
+
+- Agent ID
+- Referral link
+- QR code
+- Total referred customers
+- Active customers
+- Orders this month
+- Completed orders
+- Estimated commission
+- Earned commission
+- Available for payout
+- Total paid
+- Recent orders
+- Recent payouts
+- Agreement status
+- Commission plan summary
+
+Agent menu:
+
+- Dashboard
+- My Customers
+- Create Assisted Order
+- My Orders
+- Earnings
+- Payouts
+- Referral Link
+- Agreement
+- Profile
+- Help
+
+Use Somali first and English underneath.
+
+==================================================
+11. PRICE AND QUOTATION RULES
+==================================================
+
+Agents must not be allowed to freely invent product prices unless the admin explicitly enables it.
+
+Default workflow:
+
+- Agent/customer submits request
+- Admin or authorized sourcing staff creates quotation
+- Customer accepts quotation
+- Payment is handled according to the order’s payment method
+- Agent earns commission according to their agreement
+
+Optional admin setting:
+
+“Allow this agent to add a recommended selling price”
+
+If enabled:
+
+- Agent may enter a suggested price
+- Final price still requires admin approval
+- Save the agent’s suggested price separately
+- Never overwrite supplier cost or admin profit fields
+
+==================================================
+12. CUSTOMER TRANSPARENCY
+==================================================
+
+The customer should know when an order is assisted by a local Dalbo iyo Faa’iido agent.
+
+Display:
+
+Somali:
+“Dalabkan waxaa kaa caawiyey wakiilka Dalbo iyo Faa’iido.”
+
+English:
+“This order was assisted by a Dalbo iyo Faa’iido agent.”
+
+Do not display the agent’s commission to the customer unless the admin enables transparent fee display.
+
+Do not falsely describe the agent as the Alibaba seller or manufacturer.
+
+Customer chat should show:
+
+Dalbo iyo Faa’iido Support
+Taageerada Dalbo iyo Faa’iido
+
+Agents may reply only if the admin grants customer-support permission.
+
+==================================================
+13. SECURITY AND DATA ACCESS
+==================================================
+
+Use server-side authorization and Row Level Security.
+
+Agents may only see:
+
+- Their own profile
+- Their own agreement
+- Their own referrals
+- Customers assigned to them
+- Orders linked to them
+- Their own commission
+- Their own payout history
+
+Agents must never see:
+
+- Other agents’ customers
+- Other agents’ orders
+- Supplier secret prices
+- Admin profit
+- Platform-wide revenue
+- Shipping company confidential rates
+- Private admin notes
+- Supabase service-role keys
+
+Prevent:
+
+- Self-assigning admin role
+- Changing commission rate
+- Marking orders as completed
+- Approving payments
+- Approving payouts
+- Accessing another agent using URL manipulation
+
+Add audit logs for:
+
+- Agent approval
+- Role changes
+- Commission changes
+- Customer reassignment
+- Agreement acceptance
+- Payout status changes
+- Suspension and termination
+
+==================================================
+14. DATABASE STRUCTURE
+==================================================
+
+Add or update tables safely without deleting existing data:
+
+- agent_applications
+- agent_profiles
+- agent_agreements
+- agent_referrals
+- agent_customer_links
+- agent_commission_plans
+- agent_commission_records
+- agent_payout_methods
+- agent_payouts
+- audit_logs
+
+Include:
+
+- id
+- user_id
+- agent_id
+- status
+- created_at
+- updated_at
+
+Use database migrations.
+
+Do not delete or recreate existing production tables.
+
+==================================================
+15. BILINGUAL TEXT
+==================================================
+
+Use Somali first and English underneath.
+
+Examples:
+
+Noqo Wakiil
+Become an Agent
+
+Codsiga Wakiilka
+Agent Application
+
+Codsigaaga waa la eegayaa
+Your application is under review
+
+Macaamiishayda
+My Customers
+
+Dalab Caawimo Ah
+Assisted Order
+
+Dakhliga
+Earnings
+
+Gunno La Qiyaasay
+Estimated Commission
+
+Gunno La Helay
+Earned Commission
+
+Lacag La Bixin Karo
+Available for Payout
+
+Codso Lacag-bixin
+Request Payout
+
+Heshiiska Wakiilka
+Agent Agreement
+
+Aqbal Heshiiska
+Accept Agreement
+
+==================================================
+16. TESTING
+==================================================
+
+Test all of these cases:
+
+1. Customer submits agent application
+2. Pending applicant cannot access agent dashboard
+3. Admin approves agent
+4. Agent accepts agreement
+5. Referral link correctly assigns a customer
+6. Agent creates assisted order
+7. Agent cannot see another agent’s customer
+8. Admin sets commission plan
+9. Commission is calculated correctly per order
+10. Per-item commission counts every item correctly
+11. Cancelled order reverses unpaid commission
+12. Admin approves payout
+13. Agent sees payout proof
+14. Agent cannot change their own commission
+15. Customer and admin features still work
+16. Existing users, orders, screenshots, quotations and payments remain unchanged
+17. Mobile layout works on iPhone and Android
+18. Production build completes without errors
+
+Before republishing:
+
+- Show me the database migration
+- Show me the agent role permissions
+- Show me the commission calculation examples
+- Confirm that no existing data was deleted
+- Wait for my approval before publishing
