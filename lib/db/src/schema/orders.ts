@@ -1,6 +1,6 @@
 import { pgTable, text, serial, integer, timestamp, numeric, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
-import { z } from "zod/v4";
+import { z } from "zod";
 
 export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),

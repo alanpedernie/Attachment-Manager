@@ -198,7 +198,11 @@ router.post('/agent/apply', async (req, res): Promise<void> => {
 
   const parsed = insertAgentApplicationSchema.safeParse({ ...req.body, userId });
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.message });
+    const fieldErrors = parsed.error.issues
+      .map(i => `${i.path.join('.')||'field'}: ${i.message}`)
+      .join('; ');
+    console.error('[agent/apply] Validation failed for user', userId, ':', parsed.error.issues);
+    res.status(400).json({ error: `Validation failed — ${fieldErrors}` });
     return;
   }
 

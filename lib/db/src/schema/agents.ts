@@ -17,7 +17,7 @@ import {
   date,
 } from 'drizzle-orm/pg-core';
 import { createInsertSchema } from 'drizzle-zod';
-import { z } from 'zod/v4';
+import { z } from 'zod';
 import { usersTable } from './auth';
 import { ordersTable } from './orders';
 
@@ -87,6 +87,10 @@ export const insertAgentApplicationSchema = createInsertSchema(
   reviewedAt: true,
   createdAt: true,
   updatedAt: true,
+}).extend({
+  // city is required by the DB column but diaspora agents may not have a Somaliland city;
+  // allow empty string so the insert proceeds (stored as '' rather than null).
+  city: z.string().optional().default(''),
 });
 export type InsertAgentApplication = z.infer<typeof insertAgentApplicationSchema>;
 export type AgentApplication = typeof agentApplicationsTable.$inferSelect;

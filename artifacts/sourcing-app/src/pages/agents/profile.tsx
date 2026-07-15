@@ -79,7 +79,7 @@ export default function AgentProfile() {
   const isDiaspora = agent?.agentLocationType === 'diaspora';
   const location = isDiaspora
     ? [agent?.countryName, agent?.city].filter(Boolean).join(', ') || 'Diaspora'
-    : agent?.city ?? 'Somaliland';
+    : agent?.city || null;
 
   const initials = agent?.fullName
     ? agent.fullName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
@@ -191,16 +191,20 @@ export default function AgentProfile() {
               </div>
 
               {/* Location + join */}
-              <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 shrink-0" />{location}
-                </span>
-                {joinDate && (
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="h-4 w-4 shrink-0" />Member since {joinDate}
-                  </span>
-                )}
-              </div>
+              {(location || joinDate) && (
+                <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                  {location && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 shrink-0" />{location}
+                    </span>
+                  )}
+                  {joinDate && (
+                    <span className="flex items-center gap-1.5">
+                      <Calendar className="h-4 w-4 shrink-0" />Member since {joinDate}
+                    </span>
+                  )}
+                </div>
+              )}
 
               {/* Rating */}
               {parseFloat(agent.rating) > 0 && (
