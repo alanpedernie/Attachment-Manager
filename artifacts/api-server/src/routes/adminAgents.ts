@@ -236,6 +236,11 @@ router.post('/admin/agents/applications/:id/approve', async (req, res): Promise<
     referralCode: agentId,
     fullName: app.fullName,
     city: app.city,
+    agentLocationType: app.agentLocationType ?? 'local',
+    countryCode: app.countryCode ?? null,
+    countryName: app.countryName ?? null,
+    phoneE164: app.phoneE164 ?? null,
+    serviceAreas: app.serviceAreas ?? null,
     approvedBy: req.user!.id,
     approvedAt: new Date(),
   }).returning();

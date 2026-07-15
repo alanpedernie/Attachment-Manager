@@ -2,32 +2,83 @@ import { useState, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Layout } from "@/components/layout";
-import { Bil } from "@/components/bil";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, CheckCircle2, ArrowRight, Users, TrendingUp, Award, Upload, X, FileText } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Loader2, CheckCircle2, ArrowRight, Upload, X, FileText,
+  Globe, Home, AlertCircle,
+} from "lucide-react";
 import { toast } from "sonner";
+import { PhoneInput } from "@/components/phone-input";
+import { authedFetch } from "@/lib/authed-fetch";
+
+// ── Constants ────────────────────────────────────────────────────────────────
 
 const CATEGORIES = [
   "Dharka (Clothing)", "Kabo (Shoes)", "Boogash (Bags)", "Elektiroonig (Electronics)",
   "Alaab guryeed (Furniture)", "Makiinadaha (Machinery)", "Carfiyo (Cosmetics)",
-  "Xoolo-ganacsiga (Wholesale)", "Kale (Other)"
+  "Xoolo-ganacsiga (Wholesale)", "Kale (Other)",
 ];
-const LANGUAGES = ["Soomaali", "Af-Carabi (Arabic)", "Ingiriisi (English)", "Af-Galbeed (Amharic)"];
+
+const LANGUAGES = [
+  "Soomaali", "Af-Carabi (Arabic)", "Ingiriisi (English)",
+  "Af-Galbeed (Amharic)", "Daniish (Danish)",
+];
+
+const SL_CITIES = [
+  "Hargeisa", "Berbera", "Burco", "Borama", "Gabiley", "Erigavo", "Las Anod", "Other",
+];
+
+const DIASPORA_PAYOUT_METHODS = [
+  "Danish bank transfer",
+  "UK bank transfer",
+  "International bank transfer",
+  "ZAAD through an approved recipient",
+  "eDahab through an approved recipient",
+  "Other",
+];
+
+const COUNTRIES = [
+  { code: "SL", name: "Somaliland", flag: "🇸🇴" },
+  { code: "DK", name: "Denmark",    flag: "🇩🇰" },
+  { code: "GB", name: "United Kingdom", flag: "🇬🇧" },
+];
+
+function phoneCountryFor(countryCode: string): string {
+  if (countryCode === "DK") return "DK";
+  if (countryCode === "GB") return "GB";
+  return "SL";
+}
+
+type AgentType = "local" | "diaspora";
+
+// ── Component ────────────────────────────────────────────────────────────────
 
 export default function BecomeAgent() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
+
+  const [agentType, setAgentType] = useState<AgentType | null>(null);
+  const [localCityOption, setLocalCityOption] = useState("");
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // ID upload
   const [idFile, setIdFile] = useState<File | null>(null);
   const [idUploadPath, setIdUploadPath] = useState<string | null>(null);
   const [idUploading, setIdUploading] = useState(false);
@@ -36,83 +87,91 @@ export default function BecomeAgent() {
 
   const [form, setForm] = useState({
     fullName: "",
-    mobileNumber: "",
-    zaadNumber: "",
-    edarahabNumber: "",
-    whatsappNumber: "",
+    // Location
+    countryCode: "SL",
+    countryName: "Somaliland",
     city: "",
     district: "",
+    serviceAreas: [] as string[],
+    connectionToSomaliland: "",
+    // Contact (E.164)
+    phoneE164: "",
+    whatsappE164: "",
+    // Payment – local
+    zaadNumber: "",
+    edarahabNumber: "",
+    // Payment – diaspora
+    preferredPayoutMethod: "",
+    payoutCountry: "",
+    payoutAccountHolder: "",
+    // Experience
     businessName: "",
     experience: "",
     whyAgent: "",
     expectedCustomersMonthly: "",
     productCategories: [] as string[],
     languagesSpoken: [] as string[],
+    // Terms
     agreedToTerms: false,
     agreedToPrivacy: false,
   });
 
-  function toggleCategory(cat: string) {
-    setForm(f => ({
-      ...f,
-      productCategories: f.productCategories.includes(cat)
-        ? f.productCategories.filter(c => c !== cat)
-        : [...f.productCategories, cat],
+  const f = (patch: Partial<typeof form>) => setForm(prev => ({ ...prev, ...patch }));
+
+  function toggleList<K extends "serviceAreas" | "productCategories" | "languagesSpoken">(key: K, value: string) {
+    setForm(prev => ({
+      ...prev,
+      [key]: prev[key].includes(value)
+        ? (prev[key] as string[]).filter(v => v !== value)
+        : [...(prev[key] as string[]), value],
     }));
   }
 
-  function toggleLanguage(lang: string) {
-    setForm(f => ({
-      ...f,
-      languagesSpoken: f.languagesSpoken.includes(lang)
-        ? f.languagesSpoken.filter(l => l !== lang)
-        : [...f.languagesSpoken, lang],
-    }));
+  function handleCountryChange(code: string) {
+    const country = COUNTRIES.find(c => c.code === code);
+    f({ countryCode: code, countryName: country?.name ?? code });
   }
+
+  function handleLocalCitySelect(val: string) {
+    setLocalCityOption(val);
+    f({ city: val !== "Other" ? val : "" });
+  }
+
+  // ── ID file upload ─────────────────────────────────────────────────────────
 
   async function handleIdFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const MAX_MB = 10;
-    if (file.size > MAX_MB * 1024 * 1024) {
-      toast.error(`File too large (max ${MAX_MB}MB).`);
-      return;
-    }
-
+    if (file.size > 10 * 1024 * 1024) { toast.error("File too large (max 10 MB)."); return; }
     const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
-    if (!allowed.includes(file.type)) {
-      toast.error("Only JPEG, PNG, WebP or PDF files are accepted.");
-      return;
-    }
+    if (!allowed.includes(file.type)) { toast.error("Only JPEG, PNG, WebP or PDF accepted."); return; }
 
     setIdFile(file);
     setIdUploading(true);
     setUploadProgress(10);
-
     try {
-      // 1. Get presigned upload URL
-      const urlRes = await fetch("/api/storage/uploads/request-url", {
+      const urlRes = await authedFetch("/api/storage/uploads/request-url", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
       });
+      if (urlRes.status === 401) throw new Error("session_expired");
       if (!urlRes.ok) throw new Error("Failed to get upload URL");
-      const { uploadURL, objectPath } = await urlRes.json();
+      const { uploadURL, objectPath } = await urlRes.json() as { uploadURL: string; objectPath: string };
       setUploadProgress(30);
 
-      // 2. Upload directly to presigned URL
-      const uploadRes = await fetch(uploadURL, {
-        method: "PUT",
-        headers: { "Content-Type": file.type },
-        body: file,
-      });
-      if (!uploadRes.ok) throw new Error("Upload failed");
+      const uploadRes = await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+      if (!uploadRes.ok) throw new Error("Upload to storage failed");
       setUploadProgress(100);
       setIdUploadPath(objectPath);
       toast.success("Dukumiintigii waa la soo geliyay — ID uploaded successfully.");
     } catch (err) {
-      toast.error("ID upload failed. Please try again.");
+      const msg = (err as Error).message;
+      if (msg === "session_expired") {
+        toast.error("Fadhigaaga wuu dhacay — Your session has expired. Please sign in again.");
+      } else {
+        toast.error("ID upload failed. Please try again.");
+      }
       setIdFile(null);
       setIdUploadPath(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -128,34 +187,91 @@ export default function BecomeAgent() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
+  // ── Form submit ────────────────────────────────────────────────────────────
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setError(null);
+
     if (!form.agreedToTerms || !form.agreedToPrivacy) {
-      setError("You must agree to the terms and privacy policy.");
+      setError("You must agree to the terms and privacy policy / Waa inaad aqbasho shurucudda iyo xeerka sirta.");
       return;
     }
+    if (!form.phoneE164) {
+      setError("A valid phone number is required / Lambarka telefoonka ayaa loo baahan yahay.");
+      return;
+    }
+    if (agentType === "local" && !form.city) {
+      setError("City is required / Magaalada waa in la galiyo.");
+      return;
+    }
+    if (agentType === "local" && !form.zaadNumber.trim()) {
+      setError(
+        "ZAAD number is required for local agents / " +
+        "Wakiilka gudaha ah wuxuu u baahan yahay lambarka ZAAD.",
+      );
+      return;
+    }
+
     setLoading(true);
-    setError(null);
     try {
-      const res = await fetch("/api/agent/apply", {
+      const res = await authedFetch("/api/agent/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...form,
-          expectedCustomersMonthly: form.expectedCustomersMonthly ? parseInt(form.expectedCustomersMonthly) : null,
+          fullName: form.fullName,
+          mobileNumber: form.phoneE164, // mobileNumber always populated with E.164
+          zaadNumber: agentType === "local" ? (form.zaadNumber || undefined) : undefined,
+          edarahabNumber: form.edarahabNumber || undefined,
+          whatsappNumber: form.whatsappE164 || undefined,
+          city: form.city,
+          district: form.district || undefined,
+          businessName: form.businessName || undefined,
+          experience: form.experience || undefined,
+          whyAgent: form.whyAgent,
+          expectedCustomersMonthly: form.expectedCustomersMonthly
+            ? parseInt(form.expectedCustomersMonthly, 10)
+            : undefined,
+          productCategories: form.productCategories.length ? form.productCategories : undefined,
+          languagesSpoken: form.languagesSpoken.length ? form.languagesSpoken : undefined,
+          agreedToTerms: form.agreedToTerms,
+          agreedToPrivacy: form.agreedToPrivacy,
           idDocumentPath: idUploadPath ?? undefined,
+          // International / diaspora fields
+          agentLocationType: agentType,
+          countryCode: form.countryCode,
+          countryName: form.countryName,
+          phoneE164: form.phoneE164,
+          whatsappE164: form.whatsappE164 || undefined,
+          serviceAreas: form.serviceAreas.length ? form.serviceAreas : undefined,
+          preferredPayoutMethod: form.preferredPayoutMethod || undefined,
+          connectionToSomaliland: form.connectionToSomaliland || undefined,
+          payoutCountry: form.payoutCountry || undefined,
+          payoutAccountHolder: form.payoutAccountHolder || undefined,
         }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Submission failed");
+
+      if (res.status === 401) {
+        setError(
+          "Fadhigaaga wuu dhacay. Fadlan mar kale gal.\n" +
+          "Your session has expired. Please sign in again.",
+        );
+        return;
+      }
+
+      const body = await res.json() as { error?: string };
+      if (!res.ok) throw new Error(body.error ?? "Submission failed");
       setSubmitted(true);
     } catch (err) {
-      setError((err as Error).message);
-      toast.error((err as Error).message);
+      const msg = (err as Error).message;
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   }
+
+  // ── Guards ─────────────────────────────────────────────────────────────────
 
   if (!user) {
     return (
@@ -195,158 +311,484 @@ export default function BecomeAgent() {
     );
   }
 
+  // ── Type selector ──────────────────────────────────────────────────────────
+
+  if (!agentType) {
+    return (
+      <Layout>
+        <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
+          <div className="text-center space-y-3">
+            <h1 className="text-2xl font-bold">Noqo Wakiil — Become an Agent</h1>
+            <p className="text-muted-foreground text-sm">
+              Waxaan soo dhoweynaynaa wakiillo gudaha Somaliland iyo qurbo-joogta.
+            </p>
+            <p className="text-muted-foreground text-sm">
+              We welcome agents in Somaliland and across the diaspora.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {/* Local Agent card */}
+            <Card
+              onClick={() => {
+                setAgentType("local");
+                f({ countryCode: "SL", countryName: "Somaliland" });
+              }}
+              className="cursor-pointer border-2 hover:border-primary hover:shadow-lg transition-all active:scale-[0.99]"
+            >
+              <CardContent className="p-6 space-y-4">
+                <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center">
+                  <Home className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="font-bold text-lg leading-tight">Wakiil Gudaha ah</p>
+                  <p className="text-primary font-medium text-sm">Local Agent</p>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Ku noolaan Somaliland oo gargaara macaamiisha deriskaaga inaay alaab dalbadaan oo la socoto.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Live in Somaliland and help local customers place and track orders.
+                </p>
+                <div className="pt-1">
+                  <Badge className="bg-primary/10 text-primary border-primary/20">Somaliland 🇸🇴</Badge>
+                </div>
+                <Button className="w-full mt-2" variant="outline">
+                  Noqo Wakiil Gudaha ah <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              </CardContent>
+            </Card>
+
+            {/* Diaspora Agent card */}
+            <Card
+              onClick={() => setAgentType("diaspora")}
+              className="cursor-pointer border-2 hover:border-purple-400 hover:shadow-lg transition-all active:scale-[0.99]"
+            >
+              <CardContent className="p-6 space-y-4">
+                <div className="h-12 w-12 rounded-2xl bg-purple-100 flex items-center justify-center">
+                  <Globe className="h-6 w-6 text-purple-600" />
+                </div>
+                <div>
+                  <p className="font-bold text-lg leading-tight">Wakiil Qurbo-joog ah</p>
+                  <p className="text-purple-600 font-medium text-sm">Diaspora Agent</p>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Ku noolaan dibadda oo xiriiriya qoysaska Somaliland ee adduunka kala firirsan.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Live abroad and help Somaliland families, friends and businesses worldwide.
+                </p>
+                <div className="flex gap-1.5 flex-wrap pt-1">
+                  <Badge className="bg-yellow-50 text-yellow-800 border-yellow-200 text-xs">Denmark 🇩🇰</Badge>
+                  <Badge className="bg-blue-50 text-blue-800 border-blue-200 text-xs">UK 🇬🇧</Badge>
+                  <Badge variant="outline" className="text-xs">+more</Badge>
+                </div>
+                <Button className="w-full mt-2" variant="outline">
+                  Noqo Wakiil Qurbo-joog ah <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  // ── Application form ───────────────────────────────────────────────────────
+
+  const isLocal = agentType === "local";
+  const isDiaspora = agentType === "diaspora";
+  const defaultPhoneCountry = isLocal ? "SL" : phoneCountryFor(form.countryCode);
+
   return (
     <Layout>
-      <div className="max-w-3xl mx-auto px-4 py-8 space-y-8">
-        {/* Hero */}
-        <div className="space-y-3">
-          <Bil k="agent.becomeAgent" size="2xl" />
-          <p className="text-muted-foreground">Dalbo iyo Faa'iido wakiil ahaan waxaad caawin kartaa macaamiisha inay alaab dalbadaan, waxaadna heli kartaa gunno marka dalabkooda la xaqiijiyo.</p>
-          <p className="text-sm text-muted-foreground">As a Dalbo iyo Faa'iido agent, you help customers place orders and earn commission when their completed orders are verified.</p>
+      <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+        {/* Top nav */}
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setAgentType(null)}
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+          >
+            ← Dib u noqo / Back
+          </button>
+          <Badge
+            className={
+              isLocal
+                ? "bg-primary/10 text-primary border-primary/20"
+                : "bg-purple-100 text-purple-800 border-purple-200"
+            }
+          >
+            {isLocal ? "🏠 Wakiil Gudaha ah — Local Agent" : "🌍 Wakiil Qurbo-joog ah — Diaspora Agent"}
+          </Badge>
         </div>
 
-        {/* Benefits */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            { icon: TrendingUp, so: "Celi gunno", en: "Earn commission on every verified order" },
-            { icon: Users, so: "Macaamiisheyda", en: "Build your own customer base" },
-            { icon: Award, so: "Wakiilka sare", en: "Upgrade to Senior Agent" },
-          ].map((b, i) => (
-            <Card key={i} className="text-center p-4">
-              <b.icon className="h-6 w-6 mx-auto mb-2 text-primary" />
-              <p className="font-medium text-sm">{b.so}</p>
-              <p className="text-xs text-muted-foreground">{b.en}</p>
-            </Card>
-          ))}
+        <div>
+          <h1 className="text-2xl font-bold">Codsi Wakiil — Agent Application</h1>
+          <p className="text-muted-foreground text-sm mt-1">
+            Buuxi foomkaan oo dhan si codsigaagu loo eego. Fill in all required fields.
+          </p>
         </div>
 
-        {/* Form */}
+        {/* Diaspora purpose */}
+        {isDiaspora && (
+          <Alert className="border-purple-200 bg-purple-50">
+            <Globe className="h-4 w-4 text-purple-600 mt-0.5 shrink-0" />
+            <AlertDescription className="text-purple-800 space-y-1.5">
+              <p className="text-sm font-medium leading-snug">
+                Wakiilka qurbo-joogga ahi wuxuu caawin karaa qoysaska, saaxiibbada iyo ganacsatada Somaliland inay helaan alaab, fahmaan qiimaha, sameeyaan dalab, ama helaan taageero dibadda ah.
+              </p>
+              <p className="text-xs leading-relaxed">
+                A diaspora agent can help families, friends and businesses in Somaliland find products, understand prices, submit orders and receive international support.
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Card>
-          <CardHeader>
-            <CardTitle><Bil k="agent.application" size="lg" /></CardTitle>
-            <CardDescription>Buuxi foomkaan oo dhan si codsigaagu loo eego. Fill in all required fields.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {error && (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                  <AlertDescription className="whitespace-pre-line text-sm">{error}</AlertDescription>
+                </Alert>
+              )}
 
-              {/* ── Personal info ── */}
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Macluumaadka shakhsiga — Personal Information</p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label><Bil so="Magaca buuxa sharciga *" en="Full Legal Name *" size="sm" /></Label>
-                  <Input required value={form.fullName} onChange={e => setForm(f => ({ ...f, fullName: e.target.value }))} placeholder="Magaca buuxa" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label><Bil so="Lambarka telefoonka *" en="Phone Number *" size="sm" /></Label>
-                  <Input required value={form.mobileNumber} onChange={e => setForm(f => ({ ...f, mobileNumber: e.target.value }))} placeholder="+252 63..." />
-                </div>
-                <div className="space-y-1.5">
-                  <Label><Bil so="Magaalada *" en="City *" size="sm" /></Label>
-                  <Input required value={form.city} onChange={e => setForm(f => ({ ...f, city: e.target.value }))} placeholder="Hargeysa, Berbera..." />
-                </div>
-                <div className="space-y-1.5">
-                  <Label><Bil so="Degmada" en="District (optional)" size="sm" /></Label>
-                  <Input value={form.district} onChange={e => setForm(f => ({ ...f, district: e.target.value }))} placeholder="Degmada" />
-                </div>
-              </div>
+              {/* ── 1. Personal info ── */}
+              <section className="space-y-4">
+                <SectionHeader so="Macluumaadka shakhsiga" en="Personal Information" />
+                <FieldRow>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="fullName">Magaca buuxa sharciga * / Full Legal Name *</Label>
+                    <Input
+                      id="fullName"
+                      required
+                      value={form.fullName}
+                      onChange={e => f({ fullName: e.target.value })}
+                      placeholder="Magaca buuxa"
+                    />
+                  </div>
+                </FieldRow>
+              </section>
 
-              {/* ── Payment numbers ── */}
-              <div className="space-y-1 pt-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Lambarka lacag-dajinta — Payment Numbers</p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label><Bil so="Lambarka ZAAD *" en="ZAAD Number *" size="sm" /></Label>
-                  <Input required value={form.zaadNumber} onChange={e => setForm(f => ({ ...f, zaadNumber: e.target.value }))} placeholder="e.g. 3842995" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label><Bil so="Lambarka E-Dahab" en="E-Dahab Number (optional)" size="sm" /></Label>
-                  <Input value={form.edarahabNumber} onChange={e => setForm(f => ({ ...f, edarahabNumber: e.target.value }))} placeholder="e.g. 7654321" />
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label><Bil so="Lambarka WhatsApp (ikhtiyaari)" en="WhatsApp Number (optional)" size="sm" /></Label>
-                  <Input value={form.whatsappNumber} onChange={e => setForm(f => ({ ...f, whatsappNumber: e.target.value }))} placeholder="+252 63..." />
-                </div>
-              </div>
+              {/* ── 2. Location ── */}
+              <section className="space-y-4">
+                <SectionHeader so="Goobta" en="Location" />
 
-              {/* ── Business info ── */}
-              <div className="space-y-1 pt-2">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Macluumaadka ganacsiga — Business Information</p>
-              </div>
-              <div className="space-y-4">
+                {isLocal ? (
+                  <FieldRow>
+                    <div className="space-y-1.5">
+                      <Label>Magaalada * / City *</Label>
+                      <Select value={localCityOption} onValueChange={handleLocalCitySelect}>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Dooro magaalada — Select city" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {SL_CITIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      {localCityOption === "Other" && (
+                        <Input
+                          required
+                          className="mt-2"
+                          value={form.city}
+                          onChange={e => f({ city: e.target.value })}
+                          placeholder="Geli magaalada — Enter city name"
+                        />
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="district">Degmada (ikhtiyaari) / District (optional)</Label>
+                      <Input
+                        id="district"
+                        value={form.district}
+                        onChange={e => f({ district: e.target.value })}
+                        placeholder="Degmada"
+                      />
+                    </div>
+                  </FieldRow>
+                ) : (
+                  <div className="space-y-4">
+                    <FieldRow>
+                      <div className="space-y-1.5">
+                        <Label>Dalka aad ku noolaaneyso * / Country of Residence *</Label>
+                        <Select value={form.countryCode} onValueChange={handleCountryChange}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Dooro dal — Select country" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {COUNTRIES.map(c => (
+                              <SelectItem key={c.code} value={c.code}>
+                                <span className="flex items-center gap-2">{c.flag} {c.name}</span>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="city-diaspora">Magaalada * / City *</Label>
+                        <Input
+                          id="city-diaspora"
+                          required
+                          value={form.city}
+                          onChange={e => f({ city: e.target.value })}
+                          placeholder="Copenhagen, London, Birmingham..."
+                        />
+                      </div>
+                    </FieldRow>
+
+                    {/* Service areas */}
+                    <div className="space-y-2">
+                      <Label>Magaalooyinka Somaliland ee aad u adeegeyso / Somaliland service areas</Label>
+                      <p className="text-xs text-muted-foreground">
+                        Dooro dhammaan — Select all areas you will serve
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {SL_CITIES.map(area => (
+                          <ChipButton
+                            key={area}
+                            active={form.serviceAreas.includes(area)}
+                            onClick={() => toggleList("serviceAreas", area)}
+                          >
+                            {area}
+                          </ChipButton>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Connection to Somaliland */}
+                    <div className="space-y-1.5">
+                      <Label htmlFor="connection">
+                        Xiriirkaaga Somaliland / Your connection to Somaliland
+                      </Label>
+                      <Textarea
+                        id="connection"
+                        value={form.connectionToSomaliland}
+                        onChange={e => f({ connectionToSomaliland: e.target.value })}
+                        placeholder="Sharax sida aad ula xiriirsantahay Somaliland (qoyska, ganacsiga, saaxiibbada...) / Describe your connection to Somaliland (family, business, friends...)"
+                        rows={3}
+                      />
+                    </div>
+                  </div>
+                )}
+              </section>
+
+              {/* ── 3. Contact ── */}
+              <section className="space-y-4">
+                <SectionHeader so="Xiriirka" en="Contact" />
                 <div className="space-y-1.5">
-                  <Label><Bil so="Magaca ganacsiga (ikhtiyaari)" en="Business / Shop Name (optional)" size="sm" /></Label>
-                  <Input value={form.businessName} onChange={e => setForm(f => ({ ...f, businessName: e.target.value }))} placeholder="Magaca dukaanka ama ganacsiga" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label><Bil so="Khibradda ganacsiga hore" en="Previous business experience" size="sm" /></Label>
-                  <Textarea
-                    value={form.experience}
-                    onChange={e => setForm(f => ({ ...f, experience: e.target.value }))}
-                    placeholder="Sharax khibradda ganacsiga, iibka, ama xiriirka macaamiisha... (Describe your business, sales, or customer service experience)"
-                    rows={3}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="flex items-center gap-1">
-                    <Bil so="Maxaad uga rabtaa inaad wakiil noqoto? *" en="Why do you want to become an agent? *" size="sm" />
-                  </Label>
-                  <Textarea
+                  <Label>Lambarka telefoonka * / Phone Number *</Label>
+                  <PhoneInput
+                    value={form.phoneE164}
+                    onChange={e164 => f({ phoneE164: e164 })}
+                    defaultCountry={defaultPhoneCountry}
                     required
-                    value={form.whyAgent}
-                    onChange={e => setForm(f => ({ ...f, whyAgent: e.target.value }))}
-                    placeholder="Sharax sababta aad rabto inaad wakiil noqoto... (Explain why you want to become a Dalbo iyo Faa'iido agent)"
-                    rows={3}
+                    placeholder={
+                      defaultPhoneCountry === "DK" ? "21 36 38 36"
+                        : defaultPhoneCountry === "GB" ? "7911 123456"
+                        : "63 001 234"
+                    }
+                  />
+                  {form.phoneE164 && (
+                    <p className="text-[11px] text-muted-foreground">
+                      E.164: <span className="font-mono">{form.phoneE164}</span>
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1.5">
+                  <Label>WhatsApp (ikhtiyaari) / WhatsApp (optional)</Label>
+                  <PhoneInput
+                    value={form.whatsappE164}
+                    onChange={e164 => f({ whatsappE164: e164 })}
+                    defaultCountry={defaultPhoneCountry}
+                    placeholder={
+                      defaultPhoneCountry === "DK" ? "21 36 38 36"
+                        : defaultPhoneCountry === "GB" ? "7911 123456"
+                        : "63 001 234"
+                    }
                   />
                 </div>
-              </div>
+              </section>
 
-              {/* ── Languages ── */}
-              <div className="space-y-2">
-                <Label><Bil so="Luqadaha la hadlo" en="Languages spoken" size="sm" /></Label>
-                <div className="flex flex-wrap gap-2">
-                  {LANGUAGES.map(lang => (
-                    <button key={lang} type="button"
-                      onClick={() => toggleLanguage(lang)}
-                      className={`px-3 py-1 rounded-full text-xs border transition-colors ${form.languagesSpoken.includes(lang) ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border text-muted-foreground hover:border-primary"}`}>
-                      {lang}
-                    </button>
-                  ))}
+              {/* ── 4. Payment ── */}
+              <section className="space-y-4">
+                <SectionHeader so="Lacag-qaadashada" en="Payment" />
+
+                {isLocal ? (
+                  <FieldRow>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="zaad">Lambarka ZAAD * / ZAAD Number *</Label>
+                      <Input
+                        id="zaad"
+                        required
+                        value={form.zaadNumber}
+                        onChange={e => f({ zaadNumber: e.target.value })}
+                        placeholder="e.g. 3842995"
+                        inputMode="numeric"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="edahab">Lambarka E-Dahab (ikhtiyaari) / E-Dahab (optional)</Label>
+                      <Input
+                        id="edahab"
+                        value={form.edarahabNumber}
+                        onChange={e => f({ edarahabNumber: e.target.value })}
+                        placeholder="e.g. 7654321"
+                        inputMode="numeric"
+                      />
+                    </div>
+                  </FieldRow>
+                ) : (
+                  <div className="space-y-4">
+                    <Alert className="border-muted bg-muted/40">
+                      <AlertDescription className="text-xs text-muted-foreground leading-relaxed">
+                        Macluumaadka dhameystiran ee lacag-qaadashada ayaa la aruurin doonaa ka dib marka la ansixiyo.
+                        {" "}Full payout details will be collected after approval.
+                      </AlertDescription>
+                    </Alert>
+                    <div className="space-y-1.5">
+                      <Label>Habka lacag-qaadashada aad doorbideyso / Preferred payout method</Label>
+                      <Select
+                        value={form.preferredPayoutMethod}
+                        onValueChange={v => f({ preferredPayoutMethod: v })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Dooro hab — Select method" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {DIASPORA_PAYOUT_METHODS.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <FieldRow>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="payoutCountry">Dalka lacag-qaadashada / Payout country</Label>
+                        <Input
+                          id="payoutCountry"
+                          value={form.payoutCountry}
+                          onChange={e => f({ payoutCountry: e.target.value })}
+                          placeholder="Denmark, United Kingdom..."
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="payoutName">Magaca koontada / Account holder name</Label>
+                        <Input
+                          id="payoutName"
+                          value={form.payoutAccountHolder}
+                          onChange={e => f({ payoutAccountHolder: e.target.value })}
+                          placeholder="Magaca dhammaystiran"
+                        />
+                      </div>
+                    </FieldRow>
+                  </div>
+                )}
+              </section>
+
+              {/* ── 5. Experience ── */}
+              <section className="space-y-4">
+                <SectionHeader so="Khibradda iyo ganacsiga" en="Experience" />
+                <div className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bizName">
+                      Magaca ganacsiga (ikhtiyaari) / Business / Shop Name (optional)
+                    </Label>
+                    <Input
+                      id="bizName"
+                      value={form.businessName}
+                      onChange={e => f({ businessName: e.target.value })}
+                      placeholder="Magaca dukaanka ama ganacsiga"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="experience">
+                      Khibradda ganacsiga hore / Previous business experience
+                    </Label>
+                    <Textarea
+                      id="experience"
+                      value={form.experience}
+                      onChange={e => f({ experience: e.target.value })}
+                      placeholder="Sharax khibradda ganacsiga, iibka, ama xiriirka macaamiisha... (Describe your business, sales, or customer service experience)"
+                      rows={3}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="whyAgent">
+                      Maxaad uga rabtaa inaad wakiil noqoto? * / Why do you want to become an agent? *
+                    </Label>
+                    <Textarea
+                      id="whyAgent"
+                      required
+                      value={form.whyAgent}
+                      onChange={e => f({ whyAgent: e.target.value })}
+                      placeholder="Sharax sababta aad rabto inaad wakiil noqoto... (Explain why you want to become an agent)"
+                      rows={3}
+                    />
+                  </div>
+                  <div className="space-y-1.5 max-w-xs">
+                    <Label htmlFor="expectedCusts">
+                      Macaamiisha la filayo (bishiiba) / Expected customers per month
+                    </Label>
+                    <Input
+                      id="expectedCusts"
+                      type="number"
+                      min="0"
+                      value={form.expectedCustomersMonthly}
+                      onChange={e => f({ expectedCustomersMonthly: e.target.value })}
+                      placeholder="e.g. 10"
+                      inputMode="numeric"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* ── Categories ── */}
-              <div className="space-y-2">
-                <Label><Bil so="Noocyada alaabta aad garaneyso" en="Product categories you understand" size="sm" /></Label>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map(cat => (
-                    <button key={cat} type="button"
-                      onClick={() => toggleCategory(cat)}
-                      className={`px-3 py-1 rounded-full text-xs border transition-colors ${form.productCategories.includes(cat) ? "bg-primary text-primary-foreground border-primary" : "bg-background border-border text-muted-foreground hover:border-primary"}`}>
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* ── National ID upload ── */}
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <Label><Bil so="Kaadhka aqoonsiga (ikhtiyaari)" en="National ID / Passport (optional)" size="sm" /></Label>
-                  <p className="text-xs text-muted-foreground">Upload a photo or scan of your national ID, passport, or any government-issued ID. JPEG, PNG or PDF, max 10MB.</p>
+                {/* Languages */}
+                <div className="space-y-2">
+                  <Label>Luqadaha la hadlo / Languages spoken</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {LANGUAGES.map(lang => (
+                      <ChipButton
+                        key={lang}
+                        active={form.languagesSpoken.includes(lang)}
+                        onClick={() => toggleList("languagesSpoken", lang)}
+                      >
+                        {lang}
+                      </ChipButton>
+                    ))}
+                  </div>
                 </div>
 
+                {/* Categories */}
+                <div className="space-y-2">
+                  <Label>Noocyada alaabta aad garaneyso / Product categories</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {CATEGORIES.map(cat => (
+                      <ChipButton
+                        key={cat}
+                        active={form.productCategories.includes(cat)}
+                        onClick={() => toggleList("productCategories", cat)}
+                      >
+                        {cat}
+                      </ChipButton>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* ── 6. ID upload ── */}
+              <section className="space-y-3">
+                <SectionHeader so="Kaadhka aqoonsiga" en="Identity Document (optional)" />
+                <p className="text-xs text-muted-foreground -mt-2">
+                  JPEG, PNG or PDF · max 10 MB
+                </p>
                 {!idFile ? (
                   <div
                     className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/40 transition-colors cursor-pointer"
                     onClick={() => fileInputRef.current?.click()}
                   >
                     <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
-                    <p className="text-sm font-medium text-muted-foreground">Riix si aad u soo geliso — Click to upload</p>
-                    <p className="text-xs text-muted-foreground mt-1">Kaadhka aqoonsiga, Passport, ama ID kasta oo rasmi ah</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Riix si aad u soo geliso — Click to upload
+                    </p>
                     <input
                       ref={fileInputRef}
                       type="file"
@@ -364,11 +806,7 @@ export default function BecomeAgent() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{idFile.name}</p>
                         <p className="text-xs text-muted-foreground">{(idFile.size / 1024 / 1024).toFixed(2)} MB</p>
-                        {idUploading && (
-                          <div className="mt-1.5">
-                            <Progress value={uploadProgress} className="h-1.5" />
-                          </div>
-                        )}
+                        {idUploading && <Progress value={uploadProgress} className="h-1.5 mt-1.5" />}
                         {idUploadPath && !idUploading && (
                           <div className="flex items-center gap-1 mt-1">
                             <CheckCircle2 className="h-3 w-3 text-emerald-500" />
@@ -385,30 +823,49 @@ export default function BecomeAgent() {
                     </div>
                   </div>
                 )}
-              </div>
+              </section>
 
-              {/* ── Terms ── */}
-              <div className="space-y-3 border rounded-lg p-4 bg-muted/30">
+              {/* ── 7. Terms ── */}
+              <section className="space-y-3 border rounded-lg p-4 bg-muted/30">
                 <div className="flex items-start gap-3">
-                  <Checkbox id="terms" checked={form.agreedToTerms} onCheckedChange={v => setForm(f => ({ ...f, agreedToTerms: !!v }))} />
+                  <Checkbox
+                    id="terms"
+                    checked={form.agreedToTerms}
+                    onCheckedChange={v => f({ agreedToTerms: !!v })}
+                  />
                   <Label htmlFor="terms" className="text-sm leading-relaxed cursor-pointer">
-                    <span className="block">Waxaan aqbalay shurucudda</span>
-                    <span className="text-xs text-muted-foreground">I agree to the agent terms and conditions of Dalbo iyo Faa'iido.</span>
+                    <span className="block font-medium">Waxaan aqbalay shurucudda</span>
+                    <span className="text-xs text-muted-foreground">
+                      I agree to the agent terms and conditions of Dalbo iyo Faa'iido.
+                    </span>
                   </Label>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Checkbox id="privacy" checked={form.agreedToPrivacy} onCheckedChange={v => setForm(f => ({ ...f, agreedToPrivacy: !!v }))} />
+                  <Checkbox
+                    id="privacy"
+                    checked={form.agreedToPrivacy}
+                    onCheckedChange={v => f({ agreedToPrivacy: !!v })}
+                  />
                   <Label htmlFor="privacy" className="text-sm leading-relaxed cursor-pointer">
-                    <span className="block">Waxaan aqbalay xeerka sirta</span>
-                    <span className="text-xs text-muted-foreground">I agree to the privacy policy and data protection rules.</span>
+                    <span className="block font-medium">Waxaan aqbalay xeerka sirta</span>
+                    <span className="text-xs text-muted-foreground">
+                      I agree to the privacy policy and data protection rules.
+                    </span>
                   </Label>
                 </div>
-              </div>
+              </section>
 
-              <Button type="submit" className="w-full" disabled={loading || idUploading}>
-                {loading
-                  ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Waa la gudbinayaa…</>
-                  : <><Bil so="Dir codsiga" en="Submit Application" size="sm" className="flex-row gap-1" /><ArrowRight className="h-4 w-4 ml-2" /></>}
+              <Button
+                type="submit"
+                className="w-full"
+                size="lg"
+                disabled={loading || idUploading}
+              >
+                {loading ? (
+                  <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Waa la gudbinayaa…</>
+                ) : (
+                  <>Dir codsiga — Submit Application <ArrowRight className="h-4 w-4 ml-2" /></>
+                )}
               </Button>
             </form>
           </CardContent>
@@ -417,3 +874,44 @@ export default function BecomeAgent() {
     </Layout>
   );
 }
+
+// ── Small reusable sub-components ────────────────────────────────────────────
+
+function SectionHeader({ so, en }: { so: string; en: string }) {
+  return (
+    <div className="pb-1 border-b border-border/60">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+        {so} <span className="font-normal normal-case">— {en}</span>
+      </p>
+    </div>
+  );
+}
+
+function FieldRow({ children }: { children: React.ReactNode }) {
+  return <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{children}</div>;
+}
+
+function ChipButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-full text-xs border transition-colors ${
+        active
+          ? "bg-primary text-primary-foreground border-primary"
+          : "bg-background border-border text-muted-foreground hover:border-primary/60"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+

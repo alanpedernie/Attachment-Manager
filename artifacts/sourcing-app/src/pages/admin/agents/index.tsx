@@ -12,9 +12,10 @@ import { Label } from "@/components/ui/label";
 import {
   Loader2, CheckCircle, XCircle, MessageSquare, Users, UserCheck,
   ChevronRight, Info, Phone, Globe, FileText, ChevronDown, ChevronUp,
-  Star, ShoppingBag, DollarSign, ExternalLink
+  Star, ShoppingBag, DollarSign, ExternalLink, Home, MapPin,
 } from "lucide-react";
 import { toast } from "sonner";
+import { authedFetch } from "@/lib/authed-fetch";
 
 interface Application {
   id: number;
@@ -33,6 +34,17 @@ interface Application {
   status: string;
   createdAt: string;
   email: string | null;
+  // International fields
+  agentLocationType: string | null;
+  countryCode: string | null;
+  countryName: string | null;
+  phoneE164: string | null;
+  whatsappE164: string | null;
+  serviceAreas: string[] | null;
+  preferredPayoutMethod: string | null;
+  connectionToSomaliland: string | null;
+  payoutCountry: string | null;
+  payoutAccountHolder: string | null;
 }
 interface AgentProfile {
   id: number;
@@ -93,15 +105,30 @@ function AppCard({
               <span className={`text-[10px] px-2 py-0.5 rounded-full border ${APP_STATUS_COLOR[app.status] ?? "bg-gray-100"}`}>
                 {app.status.replace(/_/g, " ")}
               </span>
+              {app.agentLocationType === "diaspora" ? (
+                <span className="text-[10px] px-2 py-0.5 rounded-full border bg-purple-100 text-purple-800 border-purple-200 flex items-center gap-1">
+                  <Globe className="h-2.5 w-2.5" />Diaspora
+                </span>
+              ) : (
+                <span className="text-[10px] px-2 py-0.5 rounded-full border bg-primary/10 text-primary border-primary/20 flex items-center gap-1">
+                  <Home className="h-2.5 w-2.5" />Local
+                </span>
+              )}
             </div>
             <p className="text-sm text-muted-foreground">{app.email}</p>
             <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground">
-              {app.mobileNumber && (
-                <span className="flex items-center gap-1">
-                  <Phone className="h-3 w-3" />{app.mobileNumber}
+              {(app.phoneE164 || app.mobileNumber) && (
+                <span className="flex items-center gap-1 font-mono">
+                  <Phone className="h-3 w-3" />{app.phoneE164 ?? app.mobileNumber}
                 </span>
               )}
-              <span>{app.city ?? "—"}{app.district ? `, ${app.district}` : ""}</span>
+              <span className="flex items-center gap-1">
+                <MapPin className="h-3 w-3" />
+                {app.agentLocationType === "diaspora" && app.countryName
+                  ? `${app.countryName}${app.city ? `, ${app.city}` : ""}`
+                  : `${app.city ?? "—"}${app.district ? `, ${app.district}` : ""}`
+                }
+              </span>
               <span>· {new Date(app.createdAt).toLocaleDateString()}</span>
             </div>
             {/* Why agent preview */}
@@ -190,6 +217,45 @@ function AppCard({
                 <p className="text-sm bg-background rounded-lg p-3 border">{app.whyAgent}</p>
               </div>
             )}
+            {/* Diaspora-specific details */}
+            {app.agentLocationType === "diaspora" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm border-t pt-3">
+                {app.serviceAreas && app.serviceAreas.length > 0 && (
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Service Areas (Somaliland)</p>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {app.serviceAreas.map(a => (
+                        <span key={a} className="text-xs bg-muted px-1.5 py-0.5 rounded">{a}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {app.preferredPayoutMethod && (
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Payout Method</p>
+                    <p>{app.preferredPayoutMethod}</p>
+                  </div>
+                )}
+                {app.payoutCountry && (
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Payout Country</p>
+                    <p>{app.payoutCountry}</p>
+                  </div>
+                )}
+                {app.payoutAccountHolder && (
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Account Holder</p>
+                    <p>{app.payoutAccountHolder}</p>
+                  </div>
+                )}
+                {app.connectionToSomaliland && (
+                  <div className="sm:col-span-2">
+                    <p className="text-xs text-muted-foreground font-medium mb-1">Connection to Somaliland</p>
+                    <p className="text-sm bg-background rounded-lg p-3 border">{app.connectionToSomaliland}</p>
+                  </div>
+                )}
+              </div>
+            )}
             {app.adminNotes && (
               <div>
                 <p className="text-xs text-muted-foreground font-medium mb-1">Admin Notes</p>
@@ -213,17 +279,17 @@ export default function AdminAgents() {
   const { data, isLoading } = useQuery<{ applications: Application[]; profiles: AgentProfile[] }>({
     queryKey: ["admin-agents"],
     queryFn: async () => {
-      const r = await fetch("/api/admin/agents");
+      const r = await authedFetch("/api/admin/agents");
       if (!r.ok) throw new Error("Failed to load");
-      return r.json();
+      return r.json() as Promise<{ applications: Application[]; profiles: AgentProfile[] }>;
     },
   });
 
   const approveMutation = useMutation({
     mutationFn: async (id: number) => {
-      const r = await fetch(`/api/admin/agents/applications/${id}/approve`, { method: "POST" });
-      const body = await r.json();
-      if (!r.ok) throw new Error(body.error || "Approve failed");
+      const r = await authedFetch(`/api/admin/agents/applications/${id}/approve`, { method: "POST" });
+      const body = await r.json() as { error?: string };
+      if (!r.ok) throw new Error(body.error ?? "Approve failed");
       return body;
     },
     onSuccess: () => { toast.success("Wakiilka waa la ansixiyay! Agent approved."); qc.invalidateQueries({ queryKey: ["admin-agents"] }); },
@@ -232,11 +298,11 @@ export default function AdminAgents() {
 
   const rejectMutation = useMutation({
     mutationFn: async ({ id, reason: r }: { id: number; reason: string }) => {
-      const res = await fetch(`/api/admin/agents/applications/${id}/reject`, {
+      const res = await authedFetch(`/api/admin/agents/applications/${id}/reject`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: r }),
       });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error || "Reject failed");
+      const body = await res.json() as { error?: string };
+      if (!res.ok) throw new Error(body.error ?? "Reject failed");
       return body;
     },
     onSuccess: () => { toast.success("Codsiga waa la diiday!"); setRejectOpen(false); setReason(""); qc.invalidateQueries({ queryKey: ["admin-agents"] }); },
@@ -245,11 +311,11 @@ export default function AdminAgents() {
 
   const moreInfoMutation = useMutation({
     mutationFn: async ({ id, note }: { id: number; note: string }) => {
-      const r = await fetch(`/api/admin/agents/applications/${id}/more-info`, {
+      const r = await authedFetch(`/api/admin/agents/applications/${id}/more-info`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note }),
       });
-      const body = await r.json();
-      if (!r.ok) throw new Error(body.error || "Request failed");
+      const body = await r.json() as { error?: string };
+      if (!r.ok) throw new Error(body.error ?? "Request failed");
       return body;
     },
     onSuccess: () => { toast.success("Codsiga macluumaad waa la diray!"); setMoreInfoOpen(false); setReason(""); qc.invalidateQueries({ queryKey: ["admin-agents"] }); },

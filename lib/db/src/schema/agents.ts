@@ -29,7 +29,8 @@ export const agentApplicationsTable = pgTable('agent_applications', {
   userId: text('user_id').notNull().references(() => usersTable.id),
   fullName: text('full_name').notNull(),
   mobileNumber: text('mobile_number').notNull(),
-  zaadNumber: text('zaad_number').notNull(),
+  /** ZAAD is required for local agents, optional for diaspora agents. */
+  zaadNumber: text('zaad_number'),
   whatsappNumber: text('whatsapp_number'),
   email: text('email'),
   city: text('city').notNull(),
@@ -44,6 +45,21 @@ export const agentApplicationsTable = pgTable('agent_applications', {
   languagesSpoken: text('languages_spoken').array(),
   agreedToTerms: boolean('agreed_to_terms').notNull().default(false),
   agreedToPrivacy: boolean('agreed_to_privacy').notNull().default(false),
+  // ── Diaspora / international fields ─────────────────────────────────────
+  /** 'local' | 'diaspora' */
+  agentLocationType: text('agent_location_type').default('local'),
+  /** ISO-like country code: 'SL' | 'DK' | 'GB' */
+  countryCode: text('country_code'),
+  countryName: text('country_name'),
+  /** Normalized E.164 phone number, e.g. +4521363836 */
+  phoneE164: text('phone_e164'),
+  whatsappE164: text('whatsapp_e164'),
+  /** Somaliland cities/communities the diaspora agent will serve */
+  serviceAreas: text('service_areas').array(),
+  preferredPayoutMethod: text('preferred_payout_method'),
+  connectionToSomaliland: text('connection_to_somaliland'),
+  payoutCountry: text('payout_country'),
+  payoutAccountHolder: text('payout_account_holder'),
   // Admin-managed
   status: text('status').notNull().default('pending'), // pending | approved | rejected | more_info_required
   adminNotes: text('admin_notes'),
@@ -83,6 +99,12 @@ export const agentProfilesTable = pgTable('agent_profiles', {
   city: text('city'),
   territory: text('territory'),
   rating: numeric('rating', { precision: 3, scale: 2 }).notNull().default('0'),
+  /** 'local' | 'diaspora' */
+  agentLocationType: text('agent_location_type').default('local'),
+  countryCode: text('country_code'),
+  countryName: text('country_name'),
+  phoneE164: text('phone_e164'),
+  serviceAreas: text('service_areas').array(),
   approvedBy: text('approved_by').references(() => usersTable.id),
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   suspendedAt: timestamp('suspended_at', { withTimezone: true }),
@@ -144,6 +166,25 @@ export const agentCustomerLinksTable = pgTable('agent_customer_links', {
 });
 
 export type AgentCustomerLink = typeof agentCustomerLinksTable.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Agent Customer Role Links — supports multiple agents per customer
+// (referral, local_support, diaspora_support)
+// ---------------------------------------------------------------------------
+export const agentCustomerRoleLinksTable = pgTable('agent_customer_role_links', {
+  id: serial('id').primaryKey(),
+  customerId: text('customer_id').notNull().references(() => usersTable.id),
+  agentProfileId: integer('agent_profile_id')
+    .notNull()
+    .references(() => agentProfilesTable.id),
+  /** referral | local_support | diaspora_support | primary */
+  linkType: text('link_type').notNull().default('primary'),
+  linkedAt: timestamp('linked_at', { withTimezone: true }).notNull().defaultNow(),
+  linkedBy: text('linked_by').notNull().references(() => usersTable.id),
+  note: text('note'),
+});
+
+export type AgentCustomerRoleLink = typeof agentCustomerRoleLinksTable.$inferSelect;
 
 // ---------------------------------------------------------------------------
 // Agent Referrals — customers who registered via ?agent=CODE

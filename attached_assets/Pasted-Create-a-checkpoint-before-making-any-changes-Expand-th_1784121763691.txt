@@ -1,0 +1,396 @@
+Create a checkpoint before making any changes.
+
+Expand the Dalbo iyo Faa’iido agent system so diaspora users can apply as agents.
+
+Initially support:
+
+- Somaliland: +252
+- Denmark: +45
+- United Kingdom: +44
+
+IMPORTANT:
+- Preserve all existing users, agent applications, orders, roles and production data.
+- Do not restrict agents to Somaliland phone numbers.
+- Fix the “Unauthorized” error shown on the agent application page.
+- Test everything in production before asking me to republish.
+
+==================================================
+1. FIX THE UNAUTHORIZED ERROR
+==================================================
+
+The logged-in customer can open the agent application form, but the page displays:
+
+“Unauthorized”
+
+Investigate the complete authentication and authorization flow.
+
+Requirements:
+
+- A logged-in customer must be allowed to open and submit an agent application.
+- Only users who are not logged in should be redirected to sign in.
+- Customers must not need an agent role before applying.
+- Pending applicants must be able to view their own application.
+- Approved agents must access the agent dashboard.
+- Admin-only routes must remain protected.
+- Do not expose another user’s application.
+
+Check:
+
+- Session cookies
+- Supabase access token
+- Production auth middleware
+- Role checks
+- API authorization
+- Row Level Security policies
+- Development versus production environment differences
+
+Return a clear Somali and English error message if the user’s session has expired:
+
+Somali:
+“Fadhigaaga wuu dhacay. Fadlan mar kale gal.”
+
+English:
+“Your session has expired. Please sign in again.”
+
+Do not show the generic word “Unauthorized” to normal users.
+
+==================================================
+2. INTERNATIONAL PHONE NUMBER SUPPORT
+==================================================
+
+Replace the Somaliland-only phone field with an international phone input.
+
+Support initially:
+
+Somaliland:
++252
+
+Denmark:
++45
+
+United Kingdom:
++44
+
+The user must be able to select their country from a dropdown with:
+
+- Flag
+- Country name
+- Dialling code
+
+Examples:
+
+🇸🇴 Somaliland +252
+🇩🇰 Denmark +45
+🇬🇧 United Kingdom +44
+
+Store all phone numbers in E.164 format.
+
+Examples:
+
++252637123456
++4521363836
++447911123456
+
+Do not store spaces, brackets or hyphens in the normalized database value.
+
+Allow the user to type a readable local number, but normalize it before saving.
+
+Validate according to the selected country.
+
+Do not reject a valid Danish or British phone number simply because it is shorter or formatted differently from a Somaliland number.
+
+==================================================
+3. AGENT LOCATION TYPE
+==================================================
+
+Add an agent location type:
+
+- Local Agent
+- Diaspora Agent
+
+Somali:
+
+- Wakiil Gudaha ah
+- Wakiil Qurbo-joog ah
+
+English:
+
+- Local Agent
+- Diaspora Agent
+
+The applicant chooses one.
+
+If “Local Agent” is selected, request:
+
+- Country
+- City
+- District
+- Local ZAAD number
+- eDahab number, optional
+
+If “Diaspora Agent” is selected, request:
+
+- Country of residence
+- City
+- International phone number
+- WhatsApp number
+- Preferred payout method
+- Connection to Somaliland
+- Which Somaliland cities or communities they serve
+- Languages spoken
+
+Do not require a ZAAD number from a diaspora applicant.
+
+ZAAD must be optional for diaspora agents.
+
+==================================================
+4. DIASPORA AGENT PURPOSE
+==================================================
+
+Add explanatory text:
+
+Somali:
+“Wakiilka qurbo-joogga ahi wuxuu caawin karaa qoysaska, saaxiibbada iyo ganacsatada Somaliland inay helaan alaab, fahmaan qiimaha, sameeyaan dalab, ama helaan taageero dibadda ah.”
+
+English:
+“A diaspora agent can help families, friends and businesses in Somaliland find products, understand prices, submit orders and receive international support.”
+
+Diaspora agents may help with:
+
+- Finding products
+- Comparing prices
+- Translating supplier communication
+- Helping customers submit orders
+- Helping customers understand international payments
+- Referring customers
+- Supporting shops or wholesale customers
+- Following orders on behalf of customers with permission
+
+Do not allow agents to hold or redirect customer money unless separately authorized by admin and covered by a specific agreement.
+
+==================================================
+5. COUNTRY AND CITY FIELDS
+==================================================
+
+Replace the current city-only assumption with:
+
+- Country of residence
+- City
+- Somaliland service area
+
+Country options initially:
+
+- Somaliland
+- Denmark
+- United Kingdom
+
+Allow admins to add more countries later without code changes.
+
+Somaliland service areas may include:
+
+- Hargeisa
+- Berbera
+- Burco
+- Borama
+- Gabiley
+- Erigavo
+- Las Anod
+- Other
+
+Diaspora agents may select multiple service areas.
+
+==================================================
+6. PAYOUT METHODS
+==================================================
+
+For local agents, support:
+
+- ZAAD
+- eDahab
+- Bank transfer
+- Cash
+- Other
+
+For diaspora agents, support:
+
+- Danish bank transfer
+- UK bank transfer
+- International bank transfer
+- PayPal, only if later enabled by admin
+- Wise, only if later enabled by admin
+- ZAAD through an approved recipient
+- eDahab through an approved recipient
+- Other
+
+Do not collect unnecessary sensitive bank information during the initial application.
+
+During the application, only ask for:
+
+- Preferred payout method
+- Payout country
+- Account holder name
+
+Collect full payout details only after admin approval using a protected page.
+
+==================================================
+7. ADMIN AGENT MANAGEMENT
+==================================================
+
+In Admin > Agents, show:
+
+- Local or Diaspora badge
+- Country
+- City
+- International phone number
+- WhatsApp
+- Somaliland service areas
+- Preferred payout method
+- Application status
+- Verification status
+- Agreement status
+
+Allow filters:
+
+- Local agents
+- Diaspora agents
+- Somaliland
+- Denmark
+- United Kingdom
+- Pending
+- Approved
+- Suspended
+
+Admin must be able to define different commission agreements for local and diaspora agents.
+
+==================================================
+8. COMMISSION OPTIONS
+==================================================
+
+Support separate commission plans.
+
+Possible diaspora commission examples:
+
+- Fixed referral commission per completed order
+- Percentage of product value
+- Fixed commission per item
+- Commission for wholesale customer referrals
+- Bonus for recurring customers
+- Custom admin agreement
+
+Do not hardcode amounts.
+
+Admin sets each agent’s commission individually.
+
+Commission must only become earned after the configured order milestone is reached.
+
+==================================================
+9. CUSTOMER ASSIGNMENT
+==================================================
+
+A customer may be connected to:
+
+- A local agent
+- A diaspora agent
+- Both, if admin permits it
+
+Example:
+
+A diaspora agent in Denmark finds the customer and helps with product sourcing.
+
+A local agent in Hargeisa helps with delivery and local support.
+
+The system must track their roles separately so commission can be divided correctly.
+
+Add fields:
+
+- referral_agent_id
+- local_support_agent_id
+- diaspora_support_agent_id
+
+Do not automatically pay two full commissions for the same work.
+
+Admin must define how commission is divided.
+
+==================================================
+10. USER INTERFACE
+==================================================
+
+Update the public agent page to say:
+
+Somali:
+“Waxaan soo dhoweynaynaa wakiillo gudaha Somaliland iyo qurbo-joogta.”
+
+English:
+“We welcome agents in Somaliland and across the diaspora.”
+
+Add cards:
+
+- Become a Local Agent
+- Become a Diaspora Agent
+
+Somali:
+
+- Noqo Wakiil Gudaha ah
+- Noqo Wakiil Qurbo-joog ah
+
+Ensure the form works well on iPhone and Android.
+
+==================================================
+11. DATABASE
+==================================================
+
+Safely update the existing agent application and profile structure.
+
+Add fields such as:
+
+- agent_location_type
+- country_code
+- country_name
+- phone_e164
+- whatsapp_e164
+- country_of_residence
+- city
+- service_areas
+- preferred_payout_method
+- connection_to_somaliland
+
+Use safe database migrations.
+
+Do not delete or recreate existing agent applications.
+
+Backfill existing Somaliland applications with:
+
+agent_location_type = local
+
+==================================================
+12. TESTING
+==================================================
+
+Test these production cases:
+
+1. Logged-in Somaliland customer opens agent application
+2. Logged-in Danish customer opens agent application
+3. Logged-in UK customer opens agent application
+4. Danish number beginning with +45 is accepted
+5. UK number beginning with +44 is accepted
+6. Somaliland number beginning with +252 is accepted
+7. Phone numbers are stored in E.164 format
+8. Diaspora applicant is not forced to enter ZAAD
+9. Local applicant can enter ZAAD
+10. Submitted application appears in Admin > Agents
+11. Admin can filter diaspora agents
+12. Admin can approve a diaspora agent
+13. Approved diaspora agent can access the dashboard
+14. Expired session shows a friendly sign-in message, not “Unauthorized”
+15. Existing local agent data remains unchanged
+16. Existing customers, orders, images and admin features still work
+
+Before publishing:
+
+- Show me the authorization fix
+- Show me the phone validation rules
+- Show me the database migration
+- Demonstrate a successful Danish +45 test application
+- Demonstrate a successful UK +44 test application
+- Confirm that no production data was deleted
+- Wait for my approval before republishing

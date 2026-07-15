@@ -28,7 +28,12 @@ const PENDING_OR_AGENT = new Set(['agent_pending', 'agent', 'senior_agent', 'sta
 
 function requireAuth(req: Request, res: Response): boolean {
   if (!req.isAuthenticated()) {
-    res.status(401).json({ error: 'Unauthorized' });
+    res.status(401).json({
+      error: 'Unauthorized',
+      message:
+        'Fadhigaaga wuu dhacay. Fadlan mar kale gal.\n' +
+        'Your session has expired. Please sign in again.',
+    });
     return false;
   }
   return true;
