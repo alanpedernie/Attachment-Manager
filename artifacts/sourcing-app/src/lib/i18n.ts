@@ -30,6 +30,11 @@ const translations: Record<string, BiText> = {
   "nav.adminAccount": { so: "Koontada maamulka", en: "Admin Account" },
   "nav.login":      { so: "Gal",               en: "Log in" },
   "nav.agents":     { so: "Wakiillada",        en: "Agents" },
+  "nav.gallery":    { so: "Ganacsiga",         en: "Gallery" },
+  "admin.products": { so: "Alaabta",           en: "Products" },
+  "admin.discounts":{ so: "Dhimista iyo Kuuban",en: "Discounts" },
+  "admin.rewards":  { so: "Abaalmarinta",      en: "Rewards" },
+  "admin.banners":  { so: "Xayeysiisyada",     en: "Banners" },
 
   // ─── Auth ───────────────────────────────────────────────────────────────────
   "auth.login.heading":     { so: "Ku soo dhowow",    en: "Welcome Back" },

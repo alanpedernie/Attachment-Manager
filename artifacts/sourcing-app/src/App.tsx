@@ -27,6 +27,12 @@ import AdminAgentDetail from '@/pages/admin/agents/detail';
 import AdminMoneyCenter from '@/pages/admin/money-center';
 import AdminSupplierSettlements from '@/pages/admin/supplier-settlements';
 import AdminShippingSettlements from '@/pages/admin/shipping-settlements';
+import AdminProducts from '@/pages/admin/products';
+import AdminDiscounts from '@/pages/admin/discounts';
+import AdminRewards from '@/pages/admin/rewards';
+import AdminBanners from '@/pages/admin/banners';
+import GalleryPage from '@/pages/gallery/index';
+import GalleryProductPage from '@/pages/gallery/product';
 // Agent pages
 import BecomeAgent from '@/pages/become-agent';
 import AgentsPage from '@/pages/agents';
@@ -171,6 +177,26 @@ function Router() {
           <RequireAuth admin><AdminShippingSettlements /></RequireAuth>
         </Layout>
       </Route>
+      <Route path="/admin/products">
+        <Layout>
+          <RequireAuth admin><AdminProducts /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/discounts">
+        <Layout>
+          <RequireAuth admin><AdminDiscounts /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/rewards">
+        <Layout>
+          <RequireAuth admin><AdminRewards /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/banners">
+        <Layout>
+          <RequireAuth admin><AdminBanners /></RequireAuth>
+        </Layout>
+      </Route>
       <Route path="/admin/settings/payment">
         <Layout>
           <RequireAuth admin><AdminPaymentSettings /></RequireAuth>
@@ -180,6 +206,14 @@ function Router() {
         <Layout>
           <RequireAuth admin><AdminBrandingSettings /></RequireAuth>
         </Layout>
+      </Route>
+
+      {/* Public gallery — no auth required */}
+      <Route path="/gallery/:slug">
+        <Layout><GalleryProductPage /></Layout>
+      </Route>
+      <Route path="/gallery">
+        <Layout><GalleryPage /></Layout>
       </Route>
 
       <Route><Layout><NotFound /></Layout></Route>

@@ -1,0 +1,263 @@
+/**
+ * Gallery API
+ * Public: browse products, product detail, track views
+ * Authenticated: save/remove favorites, get recently viewed
+ */
+import { Router, type IRouter, type Request, type Response } from "express";
+import { db } from "@workspace/db";
+import {
+  productsTable, productImagesTable, productFavoritesTable, productViewsTable,
+} from "@workspace/db";
+import { eq, and, desc, asc, ilike, inArray, sql } from "drizzle-orm";
+import { authMiddleware } from "../middlewares/authMiddleware";
+
+const router: IRouter = Router();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/gallery  — browse products (public)
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/gallery", async (req: Request, res: Response) => {
+  const {
+    category, status, tag, featured, q,
+    limit = "40", offset = "0", sort = "display_order",
+  } = req.query as Record<string, string>;
+
+  try {
+    const conditions = [
+      eq(productsTable.isHidden, false),
+      eq(productsTable.isArchived, false),
+    ];
+
+    if (category) conditions.push(eq(productsTable.category, category));
+    if (status)   conditions.push(eq(productsTable.status, status));
+    if (featured === "true") conditions.push(eq(productsTable.isFeatured, true));
+    if (q) conditions.push(ilike(productsTable.name, `%${q}%`));
+
+    const orderCol = sort === "popular"     ? desc(productsTable.viewCount)
+                   : sort === "favorites"   ? desc(productsTable.favoriteCount)
+                   : sort === "newest"      ? desc(productsTable.createdAt)
+                   :                          asc(productsTable.displayOrder);
+
+    const products = await db
+      .select({
+        id: productsTable.id,
+        slug: productsTable.slug,
+        name: productsTable.name,
+        nameSo: productsTable.nameSo,
+        category: productsTable.category,
+        description: productsTable.description,
+        descriptionSo: productsTable.descriptionSo,
+        estimatedChinaPrice: productsTable.estimatedChinaPrice,
+        estimatedSomalilandPrice: productsTable.estimatedSomalilandPrice,
+        estimatedShippingWeight: productsTable.estimatedShippingWeight,
+        estimatedDeliveryDays: productsTable.estimatedDeliveryDays,
+        availableColors: productsTable.availableColors,
+        availableSizes: productsTable.availableSizes,
+        moq: productsTable.moq,
+        status: productsTable.status,
+        tags: productsTable.tags,
+        isFeatured: productsTable.isFeatured,
+        isPinned: productsTable.isPinned,
+        displayOrder: productsTable.displayOrder,
+        viewCount: productsTable.viewCount,
+        favoriteCount: productsTable.favoriteCount,
+        quotationRequestCount: productsTable.quotationRequestCount,
+        createdAt: productsTable.createdAt,
+      })
+      .from(productsTable)
+      .where(and(...conditions))
+      .orderBy(desc(productsTable.isPinned), orderCol)
+      .limit(parseInt(limit))
+      .offset(parseInt(offset));
+
+    // Attach cover image for each product
+    const productIds = products.map(p => p.id);
+    const covers = productIds.length
+      ? await db.select().from(productImagesTable)
+          .where(and(
+            inArray(productImagesTable.productId, productIds),
+            eq(productImagesTable.isCover, true),
+          ))
+      : [];
+
+    const coverMap = new Map(covers.map(c => [c.productId, c.objectPath]));
+
+    // If user is logged in, fetch their favorites for this set
+    let userFavs = new Set<number>();
+    if (req.isAuthenticated && req.isAuthenticated() && (req as any).user) {
+      const uid = (req as any).user.id;
+      const favs = productIds.length
+        ? await db.select({ productId: productFavoritesTable.productId })
+            .from(productFavoritesTable)
+            .where(and(
+              eq(productFavoritesTable.userId, uid),
+              inArray(productFavoritesTable.productId, productIds),
+            ))
+        : [];
+      userFavs = new Set(favs.map(f => f.productId));
+    }
+
+    res.json({
+      products: products.map(p => ({
+        ...p,
+        coverImage: coverMap.get(p.id) ?? null,
+        isFavorited: userFavs.has(p.id),
+        // Never expose supplierName / supplierCost
+      })),
+    });
+  } catch (err) {
+    console.error("Gallery list error:", err);
+    res.status(500).json({ error: "Failed to load gallery" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/gallery/:slug — product detail (public)
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/gallery/:slug", async (req: Request, res: Response) => {
+  try {
+    const [product] = await db
+      .select({
+        id: productsTable.id,
+        slug: productsTable.slug,
+        name: productsTable.name,
+        nameSo: productsTable.nameSo,
+        category: productsTable.category,
+        description: productsTable.description,
+        descriptionSo: productsTable.descriptionSo,
+        estimatedChinaPrice: productsTable.estimatedChinaPrice,
+        estimatedSomalilandPrice: productsTable.estimatedSomalilandPrice,
+        estimatedShippingWeight: productsTable.estimatedShippingWeight,
+        estimatedDeliveryDays: productsTable.estimatedDeliveryDays,
+        availableColors: productsTable.availableColors,
+        availableSizes: productsTable.availableSizes,
+        moq: productsTable.moq,
+        status: productsTable.status,
+        tags: productsTable.tags,
+        isFeatured: productsTable.isFeatured,
+        viewCount: productsTable.viewCount,
+        favoriteCount: productsTable.favoriteCount,
+        quotationRequestCount: productsTable.quotationRequestCount,
+        createdAt: productsTable.createdAt,
+      })
+      .from(productsTable)
+      .where(and(
+        eq(productsTable.slug, req.params.slug),
+        eq(productsTable.isHidden, false),
+        eq(productsTable.isArchived, false),
+      ));
+
+    if (!product) return res.status(404).json({ error: "Product not found" });
+
+    const images = await db.select()
+      .from(productImagesTable)
+      .where(eq(productImagesTable.productId, product.id))
+      .orderBy(desc(productImagesTable.isCover), asc(productImagesTable.displayOrder));
+
+    // Increment view count async (fire and forget)
+    const sessionId = (req as any).sessionID ?? null;
+    const userId = (req as any).user?.id ?? null;
+    db.update(productsTable)
+      .set({ viewCount: sql`${productsTable.viewCount} + 1` })
+      .where(eq(productsTable.id, product.id))
+      .catch(() => {});
+    db.insert(productViewsTable)
+      .values({ productId: product.id, userId, sessionId })
+      .catch(() => {});
+
+    let isFavorited = false;
+    if (userId) {
+      const [fav] = await db.select()
+        .from(productFavoritesTable)
+        .where(and(
+          eq(productFavoritesTable.userId, userId),
+          eq(productFavoritesTable.productId, product.id),
+        ));
+      isFavorited = !!fav;
+    }
+
+    res.json({ product: { ...product, images, isFavorited } });
+  } catch (err) {
+    console.error("Product detail error:", err);
+    res.status(500).json({ error: "Failed to load product" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/gallery/:id/favorite  — save a favorite
+// DELETE /api/gallery/:id/favorite — remove a favorite
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/gallery/:id/favorite", authMiddleware, async (req: Request, res: Response) => {
+  const productId = parseInt(req.params.id);
+  const userId = (req as any).user!.id;
+  try {
+    const [existing] = await db.select()
+      .from(productFavoritesTable)
+      .where(and(
+        eq(productFavoritesTable.userId, userId),
+        eq(productFavoritesTable.productId, productId),
+      ));
+    if (existing) return res.json({ ok: true, action: "already_favorited" });
+
+    await db.insert(productFavoritesTable).values({ userId, productId });
+    await db.update(productsTable)
+      .set({ favoriteCount: sql`${productsTable.favoriteCount} + 1` })
+      .where(eq(productsTable.id, productId));
+
+    res.json({ ok: true, action: "favorited" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to save favorite" });
+  }
+});
+
+router.delete("/gallery/:id/favorite", authMiddleware, async (req: Request, res: Response) => {
+  const productId = parseInt(req.params.id);
+  const userId = (req as any).user!.id;
+  try {
+    await db.delete(productFavoritesTable).where(and(
+      eq(productFavoritesTable.userId, userId),
+      eq(productFavoritesTable.productId, productId),
+    ));
+    await db.update(productsTable)
+      .set({ favoriteCount: sql`GREATEST(${productsTable.favoriteCount} - 1, 0)` })
+      .where(eq(productsTable.id, productId));
+
+    res.json({ ok: true, action: "unfavorited" });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to remove favorite" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/gallery/favorites — authenticated user's saved products
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/gallery-favorites", authMiddleware, async (req: Request, res: Response) => {
+  const userId = (req as any).user!.id;
+  try {
+    const favs = await db
+      .select({
+        id: productsTable.id,
+        slug: productsTable.slug,
+        name: productsTable.name,
+        nameSo: productsTable.nameSo,
+        category: productsTable.category,
+        estimatedChinaPrice: productsTable.estimatedChinaPrice,
+        status: productsTable.status,
+        tags: productsTable.tags,
+      })
+      .from(productFavoritesTable)
+      .innerJoin(productsTable, eq(productFavoritesTable.productId, productsTable.id))
+      .where(and(
+        eq(productFavoritesTable.userId, userId),
+        eq(productsTable.isHidden, false),
+        eq(productsTable.isArchived, false),
+      ))
+      .orderBy(desc(productFavoritesTable.createdAt));
+
+    res.json({ favorites: favs });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to load favorites" });
+  }
+});
+
+export default router;

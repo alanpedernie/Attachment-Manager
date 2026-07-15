@@ -78,6 +78,33 @@ Badge tiers (stored in `agent_profiles.badge`): new_agent → verified → trust
 ## Order Statuses
 pending → confirmed → dispatched → delivered | cancelled
 
+## Money Center (Admin Finance) — 2026-07-15
+- 9 finance tables: payment_allocations, supplier_settlements, shipping_consolidations, shipping_consolidation_orders, platform_revenue, business_expenses, payout_batches, financial_audit_logs, currency_rates
+- payment_allocations now also stores: quotation_id, customer_id, original_amount, original_currency, converted_amount
+- Confirm-allocate endpoint is idempotent: if payment already confirmed AND allocations exist → returns 409 with existing allocations
+- Order finance timeline: GET /api/admin/orders/:id/finance-timeline (merges audit logs, allocations, payments, commissions)
+- Reserved funds (supplier/shipping/delivery/agent commission) must NEVER appear as platform profit
+- Surplus from shipping must not auto-transfer to platform wallet — admin must choose policy
+
+## Product Gallery + Rewards (2026-07-15)
+### New schema files
+- lib/db/src/schema/gallery.ts: products, product_images, product_favorites, product_views
+- lib/db/src/schema/discounts.ts: discount_codes, discount_usage, reward_points_ledger, daily_checkins, promo_banners
+### New API routes
+- gallery.ts: GET /api/gallery, GET /api/gallery/:slug, POST/DELETE /api/gallery/:id/favorite, GET /api/gallery-favorites
+- adminProducts.ts: CRUD /api/admin/products, image management /api/admin/products/:id/images
+- discountsRewards.ts: /api/admin/discount-codes (CRUD), /api/discounts/validate, /api/admin/rewards, /api/admin/rewards/award, /api/checkin/status, /api/checkin
+- banners.ts: GET /api/banners (public), CRUD /api/admin/banners
+### New frontend pages
+- /gallery: category tabs, search, product grid, banners strip, favorites
+- /gallery/:slug: image carousel, trust builders, request quotation CTA
+- /admin/products: full CRUD with image upload, feature/pin/hide/archive
+- /admin/discounts: coupon codes CRUD
+- /admin/rewards: points stats, award points, daily check-in schedule
+- /admin/banners: banner CRUD
+### Daily check-in points: Day 1-2=5, Day 3-4=10, Day 5=15, Day 6=20, Day 7=50 (bonus). Reset on miss.
+### Supplier fields (supplierName, supplierCost) NEVER exposed to customers in gallery API
+
 ## New Routes Added (2026-07-15)
 - GET /agents/leaderboard (public) — topLocal, topDiaspora, highestRated, mostOrders
 - GET /agents/:agentId (public) — active agent public profile

@@ -4,6 +4,7 @@ import {
   PackageSearch, LayoutDashboard, ListOrdered,
   LogOut, Menu, User, ChevronDown, Users, Settings, DollarSign,
   Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2, Star,
+  ShoppingBag, Tag, Gift, Image,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,6 +83,7 @@ export function Layout({ children }: LayoutProps) {
   const customerNav: NavItem[] = [
     { labelKey: "nav.myOrders", href: "/orders",     icon: PackageSearch },
     { labelKey: "nav.newOrder", href: "/orders/new", icon: ListOrdered   },
+    { labelKey: "nav.gallery",  href: "/gallery",    icon: ShoppingBag   },
     { labelKey: "nav.agents",   href: "/agents",     icon: Star          },
   ];
 
@@ -101,6 +103,10 @@ export function Layout({ children }: LayoutProps) {
     { labelKey: "nav.users",        href: "/admin/users",              icon: Users          },
     { labelKey: "admin.agents",     href: "/admin/agents",             icon: Briefcase      },
     { labelKey: "admin.moneyCenter",href: "/admin/money-center",       icon: DollarSign     },
+    { labelKey: "admin.products",   href: "/admin/products",           icon: ShoppingBag    },
+    { labelKey: "admin.discounts",  href: "/admin/discounts",          icon: Tag            },
+    { labelKey: "admin.rewards",    href: "/admin/rewards",            icon: Gift           },
+    { labelKey: "admin.banners",    href: "/admin/banners",            icon: Image          },
     { labelKey: "nav.settings",     href: "/admin/settings/payment",   icon: Settings       },
   ];
 

@@ -1,0 +1,352 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Link } from "wouter";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { motion, AnimatePresence } from "framer-motion";
+import { Heart, ShoppingBag, Search, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { authedFetch } from "@/lib/authed-fetch";
+import { useAuth } from "@/hooks/useAuth";
+
+const CATEGORIES = [
+  { slug: "all", so: "Dhammaan", en: "All" },
+  { slug: "new_arrivals", so: "Cusub", en: "New Arrivals" },
+  { slug: "popular", so: "Caan", en: "Popular" },
+  { slug: "womens_fashion", so: "Xidho Dumar", en: "Women's Fashion" },
+  { slug: "mens_fashion", so: "Xidho Rag", en: "Men's Fashion" },
+  { slug: "shoes", so: "Kabo", en: "Shoes" },
+  { slug: "bags", so: "Boogash", en: "Bags" },
+  { slug: "electronics", so: "Elektiroonig", en: "Electronics" },
+  { slug: "cosmetics", so: "Carfiyo", en: "Cosmetics" },
+  { slug: "wedding", so: "Aroosyada", en: "Wedding" },
+  { slug: "home_kitchen", so: "Guriga", en: "Home & Kitchen" },
+  { slug: "wholesale", so: "Xoolo-ganacsiga", en: "Wholesale" },
+];
+
+const TAG_BADGES: Record<string, { emoji: string; label: string; color: string }> = {
+  trending:      { emoji: "🔥", label: "Trending",      color: "bg-orange-500 text-white" },
+  best_seller:   { emoji: "⭐", label: "Best Seller",   color: "bg-amber-500 text-white" },
+  new_arrival:   { emoji: "🆕", label: "New Arrival",   color: "bg-blue-500 text-white" },
+  premium:       { emoji: "💎", label: "Premium",       color: "bg-purple-600 text-white" },
+  flash_deal:    { emoji: "⚡", label: "Flash Deal",    color: "bg-red-500 text-white" },
+  most_ordered:  { emoji: "❤️", label: "Most Ordered",  color: "bg-pink-500 text-white" },
+  fast_shipping: { emoji: "🚚", label: "Fast Shipping", color: "bg-green-500 text-white" },
+  limited_offer: { emoji: "🎁", label: "Limited Offer", color: "bg-teal-500 text-white" },
+};
+
+interface Banner {
+  id: string;
+  emoji: string;
+  title: string;
+  badgeColor: string;
+  endDate?: string | null;
+  isActive: boolean;
+}
+
+interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  nameSo?: string | null;
+  coverImage?: string | null;
+  estimatedChinaPrice?: number | null;
+  tags?: string[];
+  isFavorited?: boolean;
+}
+
+const imgUrl = (path: string) =>
+  path.startsWith("/objects/")
+    ? `${import.meta.env.BASE_URL}api/storage/objects/${path.slice("/objects/".length)}`
+    : path;
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+  return debounced;
+}
+
+function ProductCardSkeleton() {
+  return (
+    <div className="flex flex-col gap-2">
+      <Skeleton className="w-full aspect-[3/4] rounded-2xl" />
+      <Skeleton className="h-4 w-3/4 rounded" />
+      <Skeleton className="h-3 w-1/2 rounded" />
+      <Skeleton className="h-4 w-1/3 rounded" />
+    </div>
+  );
+}
+
+function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavoriteToggle: (id: string, current: boolean) => void }) {
+  const primaryTag = product.tags?.[0];
+  const badge = primaryTag ? TAG_BADGES[primaryTag] : null;
+
+  return (
+    <motion.div
+      className="relative group cursor-pointer"
+      whileHover={{ scale: 1.02 }}
+      transition={{ duration: 0.2 }}
+    >
+      <div className="relative overflow-hidden rounded-2xl aspect-[3/4] bg-gradient-to-br from-gray-900 to-gray-700">
+        {product.coverImage ? (
+          <Link href={`/gallery/${product.slug}`}>
+            <img
+              src={imgUrl(product.coverImage)}
+              alt={product.name}
+              className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+              loading="lazy"
+            />
+          </Link>
+        ) : (
+          <Link href={`/gallery/${product.slug}`}>
+            <div className="w-full h-full flex items-center justify-center p-4">
+              <span className="text-white font-bold text-center text-sm leading-snug">{product.name}</span>
+            </div>
+          </Link>
+        )}
+
+        {/* Tag badge top-left */}
+        {badge && (
+          <div className={`absolute top-2 left-2 ${badge.color} text-xs font-bold uppercase rounded-full px-2 py-0.5 flex items-center gap-1 pointer-events-none`}>
+            <span>{badge.emoji}</span>
+            <span>{badge.label}</span>
+          </div>
+        )}
+
+        {/* Heart top-right */}
+        <button
+          className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center shadow-sm transition-transform hover:scale-110"
+          onClick={(e) => { e.preventDefault(); onFavoriteToggle(product.id, !!product.isFavorited); }}
+        >
+          <Heart
+            className={`w-4 h-4 ${product.isFavorited ? "fill-red-500 text-red-500" : "text-gray-500"}`}
+          />
+        </button>
+      </div>
+
+      <Link href={`/gallery/${product.slug}`}>
+        <div className="mt-2 px-0.5">
+          <p className="font-semibold text-sm leading-snug line-clamp-1">{product.name}</p>
+          {product.nameSo && (
+            <p className="text-xs text-muted-foreground line-clamp-1">{product.nameSo}</p>
+          )}
+          {product.estimatedChinaPrice != null && (
+            <p className="text-sm font-bold text-amber-600 mt-0.5">${product.estimatedChinaPrice}</p>
+          )}
+        </div>
+      </Link>
+    </motion.div>
+  );
+}
+
+export default function GalleryPage() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [activeCategory, setActiveCategory] = useState("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [allProducts, setAllProducts] = useState<Product[]>([]);
+  const debouncedSearch = useDebounce(searchInput, 300);
+  const categoryRef = useRef<HTMLDivElement>(null);
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setOffset(0);
+    setAllProducts([]);
+  }, [activeCategory, debouncedSearch]);
+
+  // Banners
+  const { data: banners = [] } = useQuery<Banner[]>({
+    queryKey: ["banners"],
+    queryFn: async () => {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/banners`);
+      if (!res.ok) return [];
+      const json = await res.json();
+      return json.banners ?? json ?? [];
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const activeBanners = banners.filter((b) => {
+    if (!b.isActive) return false;
+    if (b.endDate && new Date(b.endDate) < new Date()) return false;
+    return true;
+  });
+
+  // Products
+  const { data: productsData, isLoading, isFetching } = useQuery<{ products: Product[]; total: number }>({
+    queryKey: ["gallery", activeCategory, debouncedSearch, offset],
+    queryFn: async () => {
+      const params = new URLSearchParams({ limit: "40", offset: String(offset) });
+      if (activeCategory !== "all") params.set("category", activeCategory);
+      if (debouncedSearch) params.set("q", debouncedSearch);
+      const res = await fetch(`${import.meta.env.BASE_URL}api/gallery?${params}`);
+      if (!res.ok) throw new Error("Failed to load products");
+      const json = await res.json();
+      return { products: json.products ?? json ?? [], total: json.total ?? 0 };
+    },
+    staleTime: 60 * 1000,
+  });
+
+  useEffect(() => {
+    if (productsData?.products) {
+      if (offset === 0) {
+        setAllProducts(productsData.products);
+      } else {
+        setAllProducts((prev) => [...prev, ...productsData.products]);
+      }
+    }
+  }, [productsData, offset]);
+
+  const favoriteMutation = useMutation({
+    mutationFn: async ({ id, isFavorited }: { id: string; isFavorited: boolean }) => {
+      const method = isFavorited ? "DELETE" : "POST";
+      const res = await authedFetch(`${import.meta.env.BASE_URL}api/gallery/${id}/favorite`, { method });
+      if (!res.ok) throw new Error("Failed");
+      return { id, nowFavorited: !isFavorited };
+    },
+    onSuccess: ({ id, nowFavorited }) => {
+      setAllProducts((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, isFavorited: nowFavorited } : p))
+      );
+      queryClient.invalidateQueries({ queryKey: ["gallery"] });
+    },
+    onError: () => toast.error("Khalad ayaa dhacay / Something went wrong"),
+  });
+
+  const handleFavoriteToggle = useCallback((id: string, current: boolean) => {
+    if (!user) {
+      toast.error("Gal si aad u kaydiso / Log in to save favorites");
+      return;
+    }
+    favoriteMutation.mutate({ id, isFavorited: current });
+  }, [user, favoriteMutation]);
+
+  const hasMore = allProducts.length < (productsData?.total ?? 0);
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      {/* Promo banner strip */}
+      {activeBanners.length > 0 && (
+        <div className="w-full overflow-x-auto scrollbar-hide py-2 px-3 bg-black">
+          <div className="flex gap-2 w-max">
+            {activeBanners.map((b) => (
+              <div
+                key={b.id}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-white text-xs font-semibold whitespace-nowrap flex-shrink-0"
+                style={{ backgroundColor: b.badgeColor || "#d97706" }}
+              >
+                {b.emoji && <span>{b.emoji}</span>}
+                <span>{b.title}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Sticky category tabs + search */}
+      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b">
+        {/* Category tabs */}
+        <div ref={categoryRef} className="overflow-x-auto scrollbar-hide py-2 px-3">
+          <div className="flex gap-2 w-max">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.slug}
+                onClick={() => setActiveCategory(cat.slug)}
+                className={`flex flex-col items-center px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 flex-shrink-0 ${
+                  activeCategory === cat.slug
+                    ? "bg-black text-white"
+                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                }`}
+              >
+                <span className="font-bold">{cat.so}</span>
+                <span className="text-[10px] opacity-70">{cat.en}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Search bar */}
+        <div className="px-3 pb-2">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              className="pl-9 pr-9 rounded-full bg-gray-100 border-0 focus-visible:ring-1 focus-visible:ring-amber-600"
+              placeholder="Raadi alaab… / Search products…"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+            {searchInput && (
+              <button
+                className="absolute right-3 top-1/2 -translate-y-1/2"
+                onClick={() => setSearchInput("")}
+              >
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Product grid */}
+      <div className="px-3 pt-4">
+        {isLoading && offset === 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <ProductCardSkeleton key={i} />
+            ))}
+          </div>
+        ) : allProducts.length === 0 ? (
+          <AnimatePresence>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-col items-center justify-center py-24 gap-4 text-center"
+            >
+              <ShoppingBag className="w-16 h-16 text-gray-300" />
+              <div>
+                <p className="font-bold text-lg text-gray-700">Alaab la heli karo maahan</p>
+                <p className="text-sm text-muted-foreground">No products available</p>
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+              <AnimatePresence>
+                {allProducts.map((product, i) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, delay: Math.min(i * 0.03, 0.3) }}
+                  >
+                    <ProductCard product={product} onFavoriteToggle={handleFavoriteToggle} />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
+
+            {/* Load more */}
+            {hasMore && (
+              <div className="flex justify-center mt-8">
+                <Button
+                  variant="outline"
+                  className="rounded-full px-8 border-2 border-black font-bold"
+                  onClick={() => setOffset((prev) => prev + 40)}
+                  disabled={isFetching}
+                >
+                  {isFetching ? "Soo raraya… / Loading…" : "Wax badan / Load more"}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

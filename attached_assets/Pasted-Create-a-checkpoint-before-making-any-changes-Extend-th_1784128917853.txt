@@ -1,0 +1,509 @@
+Create a checkpoint before making any changes.
+
+Extend the existing Dalbo iyo Faa’iido Money Center with an automatic order fund-allocation system and separate internal wallets.
+
+IMPORTANT:
+- Preserve all existing users, orders, quotations, payments, agents, commissions, images and production data.
+- Do not delete or recreate existing finance tables.
+- Use the current financial ledger and settlement system as the source of truth.
+- This first version is accounting only. Do not automatically transfer real money.
+- All supplier payments, shipping payments and agent payouts remain manual and admin-confirmed.
+- Reserved money must never be displayed as platform profit.
+- Wait for my approval before republishing.
+
+==================================================
+1. AUTOMATIC ORDER FUND ALLOCATION
+==================================================
+
+When a customer payment is confirmed, automatically divide the confirmed amount into these internal accounting wallets:
+
+1. Supplier Wallet
+2. Shipping Wallet
+3. Local Delivery Wallet
+4. Agent Commission Wallet
+5. Platform Wallet
+6. Processing Fee Wallet
+7. Refund / Dispute Reserve
+
+Each allocation must be connected to:
+
+- customer_payment_id
+- order_id
+- quotation_id
+- customer_id
+- currency
+- original amount
+- converted amount
+- allocation type
+- status
+- beneficiary
+- created_at
+- released_at
+- released_by
+- audit log
+
+The total of all allocations must exactly equal the confirmed customer payment.
+
+Do not allow rounding differences to create missing or extra money.
+
+==================================================
+2. ORDER FINANCE EXAMPLE
+==================================================
+
+Support this example:
+
+Product amount:
+$15
+
+International shipping:
+$5
+
+Local delivery:
+$1
+
+Agent commission:
+$1
+
+Platform fee:
+$1
+
+Customer total:
+$23
+
+After payment confirmation, create:
+
+Supplier Wallet:
+$15
+
+Shipping Wallet:
+$5
+
+Local Delivery Wallet:
+$1
+
+Agent Commission Wallet:
+$1
+
+Platform Wallet:
+$1
+
+Total:
+$23
+
+Show an error if the allocations do not equal the confirmed payment.
+
+==================================================
+3. ADMIN WALLET OVERVIEW
+==================================================
+
+Inside:
+
+/admin/money-center
+
+Add wallet cards:
+
+- Supplier Funds Reserved
+- Shipping Funds Reserved
+- Local Delivery Funds Reserved
+- Agent Commission Reserved
+- Platform Revenue Earned
+- Refund / Dispute Reserve
+- Available Operational Balance
+
+Each card must show:
+
+- Current balance
+- Expected incoming amount
+- Reserved amount
+- Released amount
+- Paid amount
+- Disputed amount
+
+Add clear text:
+
+“Reserved funds are not company profit and must not be used for operating expenses.”
+
+==================================================
+4. SHIPPING WALLET
+==================================================
+
+Shipping money from every order must accumulate in the Shipping Wallet.
+
+Example:
+
+100 customers each paid $5 shipping.
+
+Shipping Wallet balance:
+$500
+
+When admin creates a shipping settlement of $470:
+
+- Release $470 from Shipping Wallet
+- Mark the shipping partner settlement as paid after manual confirmation
+- Keep $30 as shipping surplus
+
+The $30 must remain in the Shipping Wallet until admin chooses one of these policies:
+
+- Keep as shipping reserve buffer
+- Apply to next shipment
+- Give affected customers credit
+- Recognize as transparent shipping margin
+- Manual adjustment
+
+Do not automatically move shipping surplus into Platform Wallet.
+
+==================================================
+5. SHIPPING SHORTFALL
+==================================================
+
+If customers paid $500 for shipping but the invoice is $530:
+
+Show:
+
+Shipping collected:
+$500
+
+Actual shipping cost:
+$530
+
+Shortfall:
+$30
+
+Require admin to choose:
+
+- Use existing shipping reserve buffer
+- Request additional payment
+- Platform covers shortfall
+- Agent covers agreed amount
+- Manual adjustment
+
+Do not mark the shipping settlement complete until the shortfall source is recorded.
+
+==================================================
+6. SUPPLIER WALLET
+==================================================
+
+Supplier product funds must remain reserved until admin records payment to the supplier.
+
+Support:
+
+- Alibaba Trade Assurance
+- Alipay
+- Mastercard
+- Bank transfer
+- Other
+
+When admin records supplier payment:
+
+- Reduce Supplier Wallet reserve
+- Link payment proof
+- Save transaction reference
+- Save supplier name
+- Save Alibaba order number, if applicable
+- Mark related orders as partially or fully settled
+
+Do not show supplier funds as platform revenue.
+
+==================================================
+7. AGENT COMMISSION WALLET
+==================================================
+
+Connect the existing agent earnings dashboard to the Agent Commission Wallet.
+
+Commission statuses:
+
+- Estimated
+- Pending Verification
+- Earned
+- Approved for Payout
+- Paid
+- Reversed
+- Disputed
+
+The commission must only become “Available for Payout” after the configured milestone.
+
+Possible milestones:
+
+- Customer payment confirmed
+- Supplier paid
+- Product shipped
+- Product delivered
+- Admin approval
+- Custom milestone
+
+Agents may only see their own commission.
+
+Agents must never see:
+
+- Supplier funds
+- Shipping reserve
+- Platform revenue
+- Platform profit
+- Other agents’ earnings
+- Internal costs
+
+==================================================
+8. PLATFORM WALLET
+==================================================
+
+Only valid platform revenue may enter the Platform Wallet.
+
+Possible sources:
+
+- Platform service fee
+- Supplier commission
+- Shipping partner commission
+- Transparent shipping margin approved by admin
+- Featured product fee
+- Advertising
+- Premium partner service
+- Other approved revenue
+
+Do not use the word “profit” for gross platform revenue.
+
+Show separately:
+
+- Gross platform revenue
+- Direct costs
+- Operating expenses
+- Refunds and losses
+- Estimated net profit
+
+==================================================
+9. ORDER FINANCE TIMELINE
+==================================================
+
+Add an admin-only finance timeline to each order.
+
+Example:
+
+Customer payment submitted
+Customer payment confirmed
+Supplier reserve funded
+Supplier paid
+Shipping reserve funded
+Shipping settlement created
+Shipping partner paid
+Agent commission earned
+Agent commission approved
+Agent commission paid
+Platform revenue recognized
+Order financially settled
+
+Every event must show:
+
+- Date and time
+- User or admin who performed the action
+- Amount
+- Currency
+- Transaction reference
+- Notes
+- Reversal reference, if applicable
+
+==================================================
+10. CUSTOMER VIEW
+==================================================
+
+Customers may see only the transparent quotation breakdown:
+
+- Product
+- Shipping
+- Local delivery
+- Platform fee
+- Other approved charges
+- Discount
+- Total
+
+Customers must not see:
+
+- Internal supplier cost
+- Internal shipping rate
+- Platform margin
+- Agent commission agreement
+- Net profit
+- Other customers’ data
+
+==================================================
+11. MANUAL PAYMENT CONFIRMATION
+==================================================
+
+Customer payment flow:
+
+1. Customer submits payment evidence
+2. Payment status becomes “Under Review”
+3. Authorized admin checks:
+   - recipient name
+   - amount
+   - transaction ID
+   - screenshot
+4. Admin confirms or rejects
+5. Only after confirmation are wallet allocations created
+
+Do not create funded allocations from unconfirmed payments.
+
+==================================================
+12. FINANCIAL SAFETY
+==================================================
+
+Use an append-only financial ledger.
+
+Confirmed financial transactions must not be silently edited.
+
+Corrections must use:
+
+- Reversal transaction
+- Adjustment transaction
+- Refund transaction
+
+Every financial action must have an audit log.
+
+Prevent duplicate allocations if the admin presses confirmation twice.
+
+Use idempotency protection for:
+
+- payment confirmation
+- wallet allocation
+- supplier settlement
+- shipping settlement
+- commission approval
+- payout confirmation
+
+==================================================
+13. ADMIN ACTIONS
+==================================================
+
+Admin must be able to:
+
+- View wallet balances
+- Open every wallet transaction
+- Filter by order
+- Filter by customer
+- Filter by agent
+- Filter by supplier
+- Filter by shipping partner
+- Filter by date
+- Filter by currency
+- Export CSV
+- Upload payment proof
+- Add internal notes
+- Create reversal with mandatory reason
+- Mark manual payout complete
+
+==================================================
+14. MOBILE UI
+==================================================
+
+Make the Money Center fully usable on iPhone and Android.
+
+Use:
+
+- compact wallet cards
+- expandable transaction rows
+- sticky filter button
+- clear amount formatting
+- visible status badges
+- no horizontal overflow
+- confirmation dialogs for sensitive financial actions
+
+==================================================
+15. TESTING
+==================================================
+
+Run these tests:
+
+TEST A — Exact allocation
+
+Confirmed payment:
+$23
+
+Allocations:
+Supplier $15
+Shipping $5
+Local delivery $1
+Agent $1
+Platform $1
+
+Expected:
+Total allocations = $23
+
+TEST B — Shipping surplus
+
+Collected:
+$500
+
+Invoice:
+$470
+
+Expected:
+$30 remains in Shipping Wallet and is not automatically treated as platform revenue.
+
+TEST C — Shipping shortfall
+
+Collected:
+$500
+
+Invoice:
+$530
+
+Expected:
+Settlement cannot close until the $30 shortfall source is recorded.
+
+TEST D — Duplicate confirmation
+
+Confirm the same customer payment twice.
+
+Expected:
+Only one set of wallet allocations is created.
+
+TEST E — Agent privacy
+
+Log in as an agent.
+
+Expected:
+Agent sees only personal commission records.
+
+TEST F — Supplier settlement
+
+Reserve:
+$1,000
+
+Supplier payment:
+$700
+
+Expected:
+Supplier Wallet remaining reserve = $300.
+
+TEST G — Platform revenue
+
+Platform fees:
+$100
+
+Direct costs:
+$20
+
+Operating expenses:
+$30
+
+Expected estimated net profit:
+$50
+
+Also verify:
+
+- Existing orders remain intact
+- Existing customer payments remain intact
+- Existing agent dashboard remains intact
+- Existing commissions remain intact
+- Existing shipping settlement pages remain intact
+- Existing supplier settlement pages remain intact
+- No production data is deleted
+- Production build completes without errors
+
+Before republishing:
+
+- Show me the updated database migration
+- Show me the wallet account structure
+- Show me the allocation formula
+- Show me Test A through Test G results
+- Confirm that reserved funds are never counted as profit
+- Confirm that no existing data was deleted
+- Wait for my approval before republishing

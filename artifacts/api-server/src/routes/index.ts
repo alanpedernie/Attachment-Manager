@@ -8,6 +8,10 @@ import adminAgentsRouter from "./adminAgents";
 import adminFinanceRouter from "./adminFinance";
 import agentsRouter from "./agents";
 import settingsRouter from "./settings";
+import galleryRouter from "./gallery";
+import adminProductsRouter from "./adminProducts";
+import discountsRewardsRouter from "./discountsRewards";
+import bannersRouter from "./banners";
 
 const router: IRouter = Router();
 
@@ -20,5 +24,9 @@ router.use(adminAgentsRouter);
 router.use(adminFinanceRouter);
 router.use(agentsRouter);
 router.use(settingsRouter);
+router.use(galleryRouter);
+router.use(adminProductsRouter);
+router.use(discountsRewardsRouter);
+router.use(bannersRouter);
 
 export default router;

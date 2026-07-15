@@ -11,10 +11,16 @@ export const paymentAllocationsTable = pgTable("payment_allocations", {
   id: serial("id").primaryKey(),
   paymentId: integer("payment_id").notNull(),       // references payments.id
   orderId: integer("order_id").notNull(),            // references orders.id
+  quotationId: integer("quotation_id"),              // references quotations.id
+  customerId: text("customer_id"),                   // references users.id
   // Type of money bucket
   allocationType: text("allocation_type").notNull(), // supplier_reserve | shipping_reserve | local_delivery_reserve | agent_commission | platform_revenue | processing_fee | other_reserve | refund_dispute_reserve
   amount: numeric("amount", { precision: 18, scale: 4 }).notNull(),
   currency: text("currency").notNull().default("USD"),
+  // Multi-currency support
+  originalAmount: numeric("original_amount", { precision: 18, scale: 4 }),   // amount in customer's original currency
+  originalCurrency: text("original_currency"),                                 // e.g. SLS, GBP
+  convertedAmount: numeric("converted_amount", { precision: 18, scale: 4 }), // amount converted to base currency (USD)
   // Lifecycle status
   status: text("status").notNull().default("reserved"), // expected | funded | reserved | partially_released | released | paid | reversed | disputed | refunded
   // Who benefits from this allocation

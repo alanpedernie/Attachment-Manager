@@ -226,8 +226,19 @@ router.post("/admin/payments/:id/confirm-allocate", authMiddleware, requireAdmin
   try {
     const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, paymentId));
     if (!payment) return res.status(404).json({ error: "Payment not found" });
+
+    // ── Idempotency: if already confirmed AND allocations already exist, return them ──
     if (payment.status === "confirmed") {
-      return res.status(409).json({ error: "Payment is already confirmed and allocated" });
+      const existing = await db.select().from(paymentAllocationsTable)
+        .where(eq(paymentAllocationsTable.paymentId, paymentId));
+      if (existing.length > 0) {
+        return res.status(409).json({
+          error: "Payment is already confirmed and allocated",
+          allocations: existing,
+          idempotent: true,
+        });
+      }
+      // Confirmed but no allocations yet — allow re-allocation (edge case recovery)
     }
 
     const totalAllocated = allocations.reduce((sum, a) => sum + a.amount, 0);
@@ -238,6 +249,12 @@ router.post("/admin/payments/:id/confirm-allocate", authMiddleware, requireAdmin
         difference: totalAllocated - amountSent,
       });
     }
+
+    // Fetch the accepted quotation for this order to link quotation_id and customer_id
+    const [quotation] = await db.select().from(quotationsTable)
+      .where(and(eq(quotationsTable.orderId, payment.orderId), eq(quotationsTable.status, "accepted")));
+    const [order] = await db.select({ customerId: ordersTable.customerId })
+      .from(ordersTable).where(eq(ordersTable.id, payment.orderId));
 
     // Confirm payment
     await db.update(paymentsTable).set({
@@ -251,6 +268,8 @@ router.post("/admin/payments/:id/confirm-allocate", authMiddleware, requireAdmin
     const allocationRows = allocations.map(a => ({
       paymentId,
       orderId: payment.orderId,
+      quotationId: quotation?.id ?? null,
+      customerId: order?.customerId ?? null,
       allocationType: a.allocationType,
       amount: a.amount.toString(),
       currency: payment.currency,
@@ -309,6 +328,132 @@ router.get("/admin/orders/:id/allocations", authMiddleware, requireAdmin, async 
     res.json({ allocations, payments, quotation: quotation[0] ?? null });
   } catch (err) {
     res.status(500).json({ error: "Failed to load order financial data" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ORDER FINANCE TIMELINE
+// GET /api/admin/orders/:id/finance-timeline
+// Returns a chronological list of all financial events for an order.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/admin/orders/:id/finance-timeline", authMiddleware, requireAdmin, async (req, res) => {
+  const orderId = parseInt(req.params.id);
+  if (isNaN(orderId)) return res.status(400).json({ error: "Invalid order ID" });
+  try {
+    const [auditLogs, allocations, payments, commissions] = await Promise.all([
+      db.select().from(financialAuditLogsTable)
+        .where(eq(financialAuditLogsTable.entityId, String(orderId)))
+        .orderBy(financialAuditLogsTable.createdAt),
+      db.select().from(paymentAllocationsTable)
+        .where(eq(paymentAllocationsTable.orderId, orderId))
+        .orderBy(paymentAllocationsTable.createdAt),
+      db.select().from(paymentsTable)
+        .where(eq(paymentsTable.orderId, orderId))
+        .orderBy(paymentsTable.createdAt),
+      db.select().from(agentCommissionRecordsTable)
+        .where(eq(agentCommissionRecordsTable.orderId, orderId))
+        .orderBy(agentCommissionRecordsTable.createdAt),
+    ]);
+
+    // Build a unified timeline from all sources
+    const events: Array<{
+      eventType: string;
+      label: string;
+      date: Date | string;
+      amount?: string;
+      currency?: string;
+      actorId?: string | null;
+      status?: string;
+      notes?: string | null;
+      referenceId?: string | number;
+      referenceType?: string;
+    }> = [];
+
+    for (const p of payments) {
+      events.push({
+        eventType: "payment_submitted",
+        label: p.status === "confirmed" ? "Customer payment confirmed" : "Customer payment submitted",
+        date: p.createdAt,
+        amount: p.amountSent ?? undefined,
+        currency: p.currency,
+        status: p.status,
+        referenceId: p.id,
+        referenceType: "payment",
+        actorId: null,
+      });
+    }
+
+    for (const a of allocations) {
+      const labelMap: Record<string, string> = {
+        supplier_reserve:       "Supplier reserve funded",
+        shipping_reserve:       "Shipping reserve funded",
+        local_delivery_reserve: "Local delivery reserve funded",
+        agent_commission:       "Agent commission reserve funded",
+        platform_revenue:       "Platform revenue recognized",
+        processing_fee:         "Processing fee allocated",
+        refund_dispute_reserve: "Refund / dispute reserve funded",
+        other_reserve:          "Other reserve allocated",
+      };
+      events.push({
+        eventType: `allocation_${a.allocationType}`,
+        label: labelMap[a.allocationType] ?? `Allocation: ${a.allocationType}`,
+        date: a.createdAt,
+        amount: a.amount,
+        currency: a.currency,
+        status: a.status,
+        referenceId: a.id,
+        referenceType: "allocation",
+        actorId: a.releasedBy ?? null,
+        notes: a.notes,
+      });
+    }
+
+    for (const c of commissions) {
+      const statusLabels: Record<string, string> = {
+        estimated:            "Agent commission estimated",
+        pending_verification: "Agent commission pending verification",
+        earned:               "Agent commission earned",
+        approved_for_payout:  "Agent commission approved for payout",
+        paid:                 "Agent commission paid",
+        reversed:             "Agent commission reversed",
+        disputed:             "Agent commission disputed",
+      };
+      events.push({
+        eventType: `commission_${c.status}`,
+        label: statusLabels[c.status] ?? `Commission: ${c.status}`,
+        date: c.createdAt,
+        amount: c.commissionAmount,
+        currency: c.currency ?? "USD",
+        status: c.status,
+        referenceId: c.id,
+        referenceType: "commission",
+        actorId: null,
+      });
+    }
+
+    for (const log of auditLogs) {
+      // Avoid duplicating events already captured above
+      if (["confirm_payment_and_allocate"].includes(log.action)) continue;
+      events.push({
+        eventType: `audit_${log.action}`,
+        label: log.action.replace(/_/g, " "),
+        date: log.createdAt,
+        amount: log.amount ?? undefined,
+        currency: log.currency ?? undefined,
+        actorId: log.actorId,
+        notes: log.notes,
+        referenceId: log.id,
+        referenceType: "audit_log",
+      });
+    }
+
+    // Sort chronologically
+    events.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    res.json({ orderId, timeline: events });
+  } catch (err) {
+    console.error("Finance timeline error:", err);
+    res.status(500).json({ error: "Failed to load finance timeline" });
   }
 });
 

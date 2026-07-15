@@ -1,0 +1,266 @@
+Also add a complete Product Gallery and Rewards system inspired by the best parts of SHEIN and Temu, adapted for Dalbo iyo Faa'iido.
+
+IMPORTANT:
+- Do not replace the quotation system.
+- Products in the gallery are examples of items we can source from China.
+- Customers understand that prices and availability may change.
+- Preserve all existing data and wait for my approval before publishing.
+
+==================================================
+1. PRODUCT GALLERY
+==================================================
+
+Create a new page:
+
+/gallery
+
+Only admins can upload products.
+
+Products should support:
+
+- Multiple photos
+- Main cover image
+- Product name
+- Category
+- Short description
+- Estimated China price
+- Estimated Somaliland price (optional)
+- Estimated shipping weight
+- Available colors
+- Available sizes
+- MOQ (if applicable)
+- Supplier name (admin only)
+- Hidden supplier cost (admin only)
+- Status:
+  - Available
+  - Limited
+  - Popular
+  - New Arrival
+  - Coming Soon
+
+Customers can only see public information.
+
+==================================================
+2. PRODUCT TAGS
+==================================================
+
+Support badges like:
+
+🔥 Trending
+⭐ Best Seller
+🆕 New Arrival
+💎 Premium
+⚡ Flash Deal
+❤️ Most Ordered
+🚚 Fast Shipping
+🎁 Limited Offer
+
+==================================================
+3. PRODUCT COLLECTIONS
+==================================================
+
+Home page sections:
+
+- New Arrivals
+- Most Popular
+- Women's Fashion
+- Men's Fashion
+- Shoes
+- Bags
+- Electronics
+- Cosmetics
+- Wedding Collection
+- Home & Kitchen
+- Wholesale Deals
+
+==================================================
+4. ADMIN PRODUCT MANAGEMENT
+==================================================
+
+Admins can:
+
+- Upload images
+- Edit products
+- Hide products
+- Feature products
+- Pin products
+- Set badges
+- Set display order
+- Archive products
+
+==================================================
+5. CUSTOMER FAVORITES
+==================================================
+
+Allow customers to:
+
+- Save Favorites
+- Recently Viewed
+- Share Products
+- Request Quotation
+
+==================================================
+6. DISCOUNT SYSTEM
+==================================================
+
+Create a promotion engine.
+
+Support:
+
+- Percentage discounts
+- Fixed amount discounts
+- Flash Sales
+- Weekend Deals
+- Ramadan Specials
+- Eid Promotions
+- Black Friday
+- New Customer Discount
+
+Support coupon codes.
+
+Examples:
+
+WELCOME10
+SAVE20
+FREESHIP
+RAMADAN25
+
+Coupons may apply to:
+
+- Entire order
+- Selected categories
+- Selected products
+
+==================================================
+7. CUSTOMER REWARD POINTS
+==================================================
+
+Create Dalbo Rewards.
+
+Customers earn points when:
+
+- Completing purchases
+- Daily login
+- Referring friends
+- Leaving reviews
+- First order
+- Large orders
+- Seasonal campaigns
+
+Points can be redeemed for:
+
+- Shipping discounts
+- Coupons
+- Product discounts
+- Priority processing
+
+==================================================
+8. DAILY CHECK-IN
+==================================================
+
+Inspired by SHEIN.
+
+Customers can check in once every day.
+
+Example rewards:
+
+Day 1 = 5 points
+Day 2 = 5 points
+Day 3 = 10 points
+Day 4 = 10 points
+Day 5 = 15 points
+Day 6 = 20 points
+Day 7 = 50 bonus points
+
+Reset streak if a day is missed.
+
+==================================================
+9. DISCOUNT BANNERS
+==================================================
+
+Admins can create homepage banners like:
+
+🔥 20% OFF Electronics
+
+🎁 Buy More Save More
+
+🚚 Reduced Shipping Week
+
+🛍️ New China Arrivals
+
+Support start/end dates.
+
+==================================================
+10. CART DISCOUNTS
+==================================================
+
+Shopping cart should automatically display:
+
+Original total
+
+Discount
+
+Coupon savings
+
+Reward points used
+
+Shipping
+
+Final total
+
+==================================================
+11. TRUST BUILDERS
+==================================================
+
+Every product should show:
+
+✔ Previously sourced by Dalbo iyo Faa'iido
+
+✔ Example photos
+
+✔ Estimated delivery time
+
+✔ Quality checked
+
+✔ Trusted sourcing service
+
+==================================================
+12. ANALYTICS
+==================================================
+
+Admins can see:
+
+Most viewed products
+
+Most requested quotations
+
+Most saved products
+
+Most shared products
+
+Most successful categories
+
+Most used coupons
+
+Reward point statistics
+
+==================================================
+13. MOBILE EXPERIENCE
+==================================================
+
+Design should feel modern like SHEIN:
+
+- Smooth animations
+- Large product images
+- Rounded cards
+- Infinite scrolling
+- Fast loading
+- Mobile-first layout
+
+Do not copy SHEIN directly, but create a premium sourcing marketplace inspired by its best user experience while keeping Dalbo iyo Faa'iido's own branding and identity.
+
+Before publishing:
+
+- Show me the database changes.
+- Confirm all existing products, quotations, orders and users are preserved.
+- Wait for my approval before deploying.
