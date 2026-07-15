@@ -115,8 +115,16 @@ router.post("/admin/products", authMiddleware, requireAdmin, async (req: Request
       availableColors: body.availableColors ?? null,
       availableSizes: body.availableSizes ?? null,
       moq: body.moq ?? null,
+      // Admin-only internal business fields
       supplierName: body.supplierName ?? null,
+      supplierLink: body.supplierLink ?? null,
+      supplierSku: body.supplierSku ?? null,
       supplierCost: body.supplierCost ?? null,
+      actualShippingCost: body.actualShippingCost ?? null,
+      platformProfit: body.platformProfit ?? null,
+      agentCommission: body.agentCommission ?? null,
+      shippingReserve: body.shippingReserve ?? null,
+      internalNotes: body.internalNotes ?? null,
       status: body.status ?? "available",
       tags: body.tags ?? null,
       isFeatured: body.isFeatured ?? false,
@@ -142,7 +150,10 @@ router.patch("/admin/products/:id", authMiddleware, requireAdmin, async (req: Re
   const allowed = [
     "name","nameSo","category","description","descriptionSo",
     "estimatedChinaPrice","estimatedSomalilandPrice","estimatedShippingWeight","estimatedDeliveryDays",
-    "availableColors","availableSizes","moq","supplierName","supplierCost",
+    "availableColors","availableSizes","moq",
+    // Admin-only internal business fields
+    "supplierName","supplierLink","supplierSku","supplierCost",
+    "actualShippingCost","platformProfit","agentCommission","shippingReserve","internalNotes",
     "status","tags","isFeatured","isPinned","isHidden","isArchived","displayOrder",
   ];
   const updates: Record<string, any> = { updatedAt: new Date() };

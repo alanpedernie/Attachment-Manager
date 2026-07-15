@@ -25,9 +25,16 @@ export const productsTable = pgTable("products", {
   availableColors: text("available_colors").array(),
   availableSizes: text("available_sizes").array(),
   moq: integer("moq"),
-  // Admin-only supplier fields (never sent to customers)
+  // Admin-only internal business fields (NEVER sent to customers, agents, or public APIs)
   supplierName: text("supplier_name"),
+  supplierLink: text("supplier_link"),
+  supplierSku: text("supplier_sku"),
   supplierCost: numeric("supplier_cost", { precision: 10, scale: 2 }),
+  actualShippingCost: numeric("actual_shipping_cost", { precision: 10, scale: 2 }),
+  platformProfit: numeric("platform_profit", { precision: 10, scale: 2 }),
+  agentCommission: numeric("agent_commission", { precision: 10, scale: 2 }),
+  shippingReserve: numeric("shipping_reserve", { precision: 10, scale: 2 }),
+  internalNotes: text("internal_notes"),
   // Visibility / merchandising
   status: text("status").notNull().default("available"), // available | limited | popular | new_arrival | coming_soon
   tags: text("tags").array(), // trending | best_seller | new_arrival | premium | flash_deal | most_ordered | fast_shipping | limited_offer

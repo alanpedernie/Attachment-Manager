@@ -53,7 +53,7 @@ interface Product {
   status?: string | null;
   description?: string | null;
   descriptionSo?: string | null;
-  estimatedChinaPrice?: number | null;
+  price?: number | null;
   estimatedSomalilandPrice?: number | null;
   estimatedShippingWeight?: number | null;
   estimatedDeliveryDays?: number | null;
@@ -165,8 +165,8 @@ function RelatedProductCard({ product }: { product: Product }) {
         </div>
         <div className="mt-1.5 px-0.5">
           <p className="text-sm font-semibold line-clamp-1">{product.name}</p>
-          {product.estimatedChinaPrice != null && (
-            <p className="text-sm font-bold text-amber-600">${product.estimatedChinaPrice}</p>
+          {product.price != null && (
+            <p className="text-sm font-bold text-amber-600">${product.price}</p>
           )}
         </div>
       </motion.div>
@@ -339,13 +339,12 @@ export default function GalleryProductPage() {
 
           {/* Price section */}
           <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
-            {product.estimatedChinaPrice != null && (
+            {product.price != null && (
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">
-                  <span className="font-medium">Qiimaha Shiinaha</span>
-                  <span className="block text-xs">China Price</span>
+                  <span className="font-medium">Qiimaha / Dalbo iyo Faa'iido Price ($)</span>
                 </span>
-                <span className="text-xl font-bold text-amber-600">${product.estimatedChinaPrice}</span>
+                <span className="text-xl font-bold text-amber-600">${product.price}</span>
               </div>
             )}
             {product.estimatedSomalilandPrice != null && (

@@ -51,7 +51,7 @@ interface Product {
   name: string;
   nameSo?: string | null;
   coverImage?: string | null;
-  estimatedChinaPrice?: number | null;
+  price?: number | null;
   tags?: string[];
   isFavorited?: boolean;
 }
@@ -134,8 +134,8 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
           {product.nameSo && (
             <p className="text-xs text-muted-foreground line-clamp-1">{product.nameSo}</p>
           )}
-          {product.estimatedChinaPrice != null && (
-            <p className="text-sm font-bold text-amber-600 mt-0.5">${product.estimatedChinaPrice}</p>
+          {product.price != null && (
+            <p className="text-sm font-bold text-amber-600 mt-0.5">${product.price}</p>
           )}
         </div>
       </Link>

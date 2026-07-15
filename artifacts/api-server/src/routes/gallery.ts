@@ -47,7 +47,8 @@ router.get("/gallery", async (req: Request, res: Response) => {
         category: productsTable.category,
         description: productsTable.description,
         descriptionSo: productsTable.descriptionSo,
-        estimatedChinaPrice: productsTable.estimatedChinaPrice,
+        // NOTE: field renamed to "price" — "estimatedChinaPrice" / "China Price" never surfaces to customers
+        price: productsTable.estimatedChinaPrice,
         estimatedSomalilandPrice: productsTable.estimatedSomalilandPrice,
         estimatedShippingWeight: productsTable.estimatedShippingWeight,
         estimatedDeliveryDays: productsTable.estimatedDeliveryDays,
@@ -63,6 +64,8 @@ router.get("/gallery", async (req: Request, res: Response) => {
         favoriteCount: productsTable.favoriteCount,
         quotationRequestCount: productsTable.quotationRequestCount,
         createdAt: productsTable.createdAt,
+        // NEVER include: supplierName, supplierLink, supplierSku, supplierCost,
+        // actualShippingCost, platformProfit, agentCommission, shippingReserve, internalNotes
       })
       .from(productsTable)
       .where(and(...conditions))
@@ -102,7 +105,7 @@ router.get("/gallery", async (req: Request, res: Response) => {
         ...p,
         coverImage: coverMap.get(p.id) ?? null,
         isFavorited: userFavs.has(p.id),
-        // Never expose supplierName / supplierCost
+        // Admin-only fields are NOT selected above — safe to spread
       })),
     });
   } catch (err) {
@@ -125,7 +128,7 @@ router.get("/gallery/:slug", async (req: Request, res: Response) => {
         category: productsTable.category,
         description: productsTable.description,
         descriptionSo: productsTable.descriptionSo,
-        estimatedChinaPrice: productsTable.estimatedChinaPrice,
+        price: productsTable.estimatedChinaPrice,
         estimatedSomalilandPrice: productsTable.estimatedSomalilandPrice,
         estimatedShippingWeight: productsTable.estimatedShippingWeight,
         estimatedDeliveryDays: productsTable.estimatedDeliveryDays,
@@ -139,6 +142,8 @@ router.get("/gallery/:slug", async (req: Request, res: Response) => {
         favoriteCount: productsTable.favoriteCount,
         quotationRequestCount: productsTable.quotationRequestCount,
         createdAt: productsTable.createdAt,
+        // NEVER include: supplierName, supplierLink, supplierSku, supplierCost,
+        // actualShippingCost, platformProfit, agentCommission, shippingReserve, internalNotes
       })
       .from(productsTable)
       .where(and(
@@ -241,9 +246,10 @@ router.get("/gallery-favorites", authMiddleware, async (req: Request, res: Respo
         name: productsTable.name,
         nameSo: productsTable.nameSo,
         category: productsTable.category,
-        estimatedChinaPrice: productsTable.estimatedChinaPrice,
+        price: productsTable.estimatedChinaPrice,
         status: productsTable.status,
         tags: productsTable.tags,
+        // NEVER include admin-only fields here
       })
       .from(productFavoritesTable)
       .innerJoin(productsTable, eq(productFavoritesTable.productId, productsTable.id))

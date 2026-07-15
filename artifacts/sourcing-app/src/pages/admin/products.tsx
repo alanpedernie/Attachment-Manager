@@ -101,8 +101,16 @@ interface Product {
   isHidden?: boolean;
   isArchived?: boolean;
   displayOrder?: number;
+  // Admin-only internal business fields
   supplierName?: string | null;
+  supplierLink?: string | null;
+  supplierSku?: string | null;
   supplierCost?: number | null;
+  actualShippingCost?: number | null;
+  platformProfit?: number | null;
+  agentCommission?: number | null;
+  shippingReserve?: number | null;
+  internalNotes?: string | null;
   views?: number;
   coverImage?: string | null;
   images?: ProductImage[];
@@ -121,8 +129,16 @@ type FormData = {
   availableColors: string;
   availableSizes: string;
   moq: string;
+  // Admin-only internal business fields
   supplierName: string;
+  supplierLink: string;
+  supplierSku: string;
   supplierCost: string;
+  actualShippingCost: string;
+  platformProfit: string;
+  agentCommission: string;
+  shippingReserve: string;
+  internalNotes: string;
   status: string;
   tags: string[];
   isFeatured: boolean;
@@ -136,7 +152,10 @@ const DEFAULT_FORM: FormData = {
   estimatedChinaPrice: "", estimatedSomalilandPrice: "",
   estimatedShippingWeight: "", estimatedDeliveryDays: "",
   availableColors: "", availableSizes: "", moq: "",
-  supplierName: "", supplierCost: "", status: "available",
+  supplierName: "", supplierLink: "", supplierSku: "", supplierCost: "",
+  actualShippingCost: "", platformProfit: "", agentCommission: "",
+  shippingReserve: "", internalNotes: "",
+  status: "available",
   tags: [], isFeatured: false, isPinned: false, isHidden: false, displayOrder: "0",
 };
 
@@ -155,7 +174,14 @@ function productToForm(p: Product): FormData {
     availableSizes: (p.availableSizes ?? []).join(", "),
     moq: p.moq != null ? String(p.moq) : "",
     supplierName: p.supplierName ?? "",
+    supplierLink: p.supplierLink ?? "",
+    supplierSku: p.supplierSku ?? "",
     supplierCost: p.supplierCost != null ? String(p.supplierCost) : "",
+    actualShippingCost: p.actualShippingCost != null ? String(p.actualShippingCost) : "",
+    platformProfit: p.platformProfit != null ? String(p.platformProfit) : "",
+    agentCommission: p.agentCommission != null ? String(p.agentCommission) : "",
+    shippingReserve: p.shippingReserve != null ? String(p.shippingReserve) : "",
+    internalNotes: p.internalNotes ?? "",
     status: p.status ?? "available",
     tags: p.tags ?? [],
     isFeatured: !!p.isFeatured,
@@ -180,7 +206,14 @@ function formToPayload(f: FormData) {
     availableSizes: f.availableSizes ? f.availableSizes.split(",").map((s) => s.trim()).filter(Boolean) : [],
     moq: f.moq ? Number(f.moq) : null,
     supplierName: f.supplierName || null,
+    supplierLink: f.supplierLink || null,
+    supplierSku: f.supplierSku || null,
     supplierCost: f.supplierCost ? Number(f.supplierCost) : null,
+    actualShippingCost: f.actualShippingCost ? Number(f.actualShippingCost) : null,
+    platformProfit: f.platformProfit ? Number(f.platformProfit) : null,
+    agentCommission: f.agentCommission ? Number(f.agentCommission) : null,
+    shippingReserve: f.shippingReserve ? Number(f.shippingReserve) : null,
+    internalNotes: f.internalNotes || null,
     status: f.status,
     tags: f.tags,
     isFeatured: f.isFeatured,
@@ -461,7 +494,7 @@ function ProductDialog({
           {/* Pricing */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Qiimaha Shiinaha / China Price ($)</Label>
+              <Label>Qiimaha / Price ($)</Label>
               <Input type="number" step="0.01" value={form.estimatedChinaPrice} onChange={(e) => set("estimatedChinaPrice", e.target.value)} placeholder="0.00" />
             </div>
             <div className="space-y-1">
@@ -496,18 +529,69 @@ function ProductDialog({
             </div>
           </div>
 
-          {/* Admin-only section */}
-          <div className="border-2 border-amber-300 rounded-xl p-4 space-y-3 bg-amber-50">
-            <p className="text-xs font-bold text-amber-700 uppercase tracking-wide">⚠ Admin Only — Supplier Info</p>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1">
-                <Label>Supplier Name</Label>
-                <Input value={form.supplierName} onChange={(e) => set("supplierName", e.target.value)} placeholder="Supplier name" />
+          {/* Admin Only — Internal Business Information */}
+          <div className="border-2 border-amber-300 rounded-xl p-4 space-y-4 bg-amber-50">
+            <div>
+              <p className="text-xs font-bold text-amber-700 uppercase tracking-wide">⚠ Admin Only — Internal Business Information</p>
+              <p className="text-xs text-amber-600 mt-0.5">Never visible to customers, agents, or public APIs</p>
+            </div>
+
+            {/* Supplier details */}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">Supplier</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-amber-900">Supplier Name</Label>
+                  <Input value={form.supplierName} onChange={(e) => set("supplierName", e.target.value)} placeholder="Supplier name" className="bg-white" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-amber-900">Supplier SKU</Label>
+                  <Input value={form.supplierSku} onChange={(e) => set("supplierSku", e.target.value)} placeholder="SKU / Item no." className="bg-white" />
+                </div>
               </div>
               <div className="space-y-1">
-                <Label>Supplier Cost ($)</Label>
-                <Input type="number" step="0.01" value={form.supplierCost} onChange={(e) => set("supplierCost", e.target.value)} placeholder="0.00" />
+                <Label className="text-amber-900">Supplier Link</Label>
+                <Input value={form.supplierLink} onChange={(e) => set("supplierLink", e.target.value)} placeholder="https://supplier.com/product/..." className="bg-white" />
               </div>
+            </div>
+
+            {/* Financials */}
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide">Financials</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-amber-900">Supplier Cost ($)</Label>
+                  <Input type="number" step="0.01" value={form.supplierCost} onChange={(e) => set("supplierCost", e.target.value)} placeholder="0.00" className="bg-white" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-amber-900">Actual Shipping Cost ($)</Label>
+                  <Input type="number" step="0.01" value={form.actualShippingCost} onChange={(e) => set("actualShippingCost", e.target.value)} placeholder="0.00" className="bg-white" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-amber-900">Platform Profit ($)</Label>
+                  <Input type="number" step="0.01" value={form.platformProfit} onChange={(e) => set("platformProfit", e.target.value)} placeholder="0.00" className="bg-white" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-amber-900">Agent Commission ($)</Label>
+                  <Input type="number" step="0.01" value={form.agentCommission} onChange={(e) => set("agentCommission", e.target.value)} placeholder="0.00" className="bg-white" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-amber-900">Shipping Reserve ($)</Label>
+                  <Input type="number" step="0.01" value={form.shippingReserve} onChange={(e) => set("shippingReserve", e.target.value)} placeholder="0.00" className="bg-white" />
+                </div>
+              </div>
+            </div>
+
+            {/* Internal Notes */}
+            <div className="space-y-1">
+              <Label className="text-amber-900">Internal Notes</Label>
+              <Textarea
+                rows={3}
+                value={form.internalNotes}
+                onChange={(e) => set("internalNotes", e.target.value)}
+                placeholder="Internal notes, sourcing details, quality observations…"
+                className="bg-white"
+              />
             </div>
           </div>
 
