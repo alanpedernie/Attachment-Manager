@@ -16,6 +16,16 @@ last_updated: 2026-07-15
 ## User roles
 `customer` → `agent_pending` → `agent` | `senior_agent` | `staff` | `admin`
 
+## Agent Application & Approval System (built 2026-07-15)
+- Schema: `agent_applications` has `whyAgent`, `edarahabNumber`; `agent_profiles` has `fullName`, `rating` (numeric 3,2)
+- Approve flow copies `fullName` from application → profile row
+- Public `/api/agents` endpoint (no auth): returns active agents with computed `ordersCompleted`
+- Admin `POST /admin/agents/:id/rating` endpoint for admin-controlled ratings
+- National ID upload uses presigned URL flow: POST `/api/storage/uploads/request-url` → PUT to uploadURL → store objectPath
+- Admin detail page (`/admin/agents/:id`) now returns `application` (original approved application) for "Application" tab
+- Frontend: `/agents` public page, updated `/become-agent` form, enhanced admin list with expandable application details, rating dialog on detail page
+- `nav.agents` i18n key added; "Wakiillada" link added to customer nav
+
 ## Agent System (VERIFIED 2026-07-15)
 Full Local Agent / Sales Partner system verified end-to-end in production. All 10 agent tables live in prod DB. 4 new orders columns live in prod.
 

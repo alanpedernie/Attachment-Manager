@@ -50,6 +50,15 @@ router.get('/admin/agents', async (req, res): Promise<void> => {
       userId: agentApplicationsTable.userId,
       fullName: agentApplicationsTable.fullName,
       city: agentApplicationsTable.city,
+      district: agentApplicationsTable.district,
+      mobileNumber: agentApplicationsTable.mobileNumber,
+      zaadNumber: agentApplicationsTable.zaadNumber,
+      edarahabNumber: agentApplicationsTable.edarahabNumber,
+      whyAgent: agentApplicationsTable.whyAgent,
+      experience: agentApplicationsTable.experience,
+      languagesSpoken: agentApplicationsTable.languagesSpoken,
+      idDocumentPath: agentApplicationsTable.idDocumentPath,
+      adminNotes: agentApplicationsTable.adminNotes,
       status: agentApplicationsTable.status,
       createdAt: agentApplicationsTable.createdAt,
       email: usersTable.email,
@@ -78,6 +87,7 @@ router.get('/admin/agents', async (req, res): Promise<void> => {
       firstName: usersTable.firstName,
       lastName: usersTable.lastName,
       role: usersTable.role,
+      rating: agentProfilesTable.rating,
       customerCount: sql<number>`(SELECT COUNT(*) FROM agent_customer_links WHERE agent_profile_id = agent_profiles.id)::int`,
       orderCount: sql<number>`(SELECT COUNT(DISTINCT o.id) FROM orders o INNER JOIN agent_customer_links acl ON acl.customer_id = o.customer_id WHERE acl.agent_profile_id = agent_profiles.id)::int`,
       earnedCommission: sql<string>`COALESCE((SELECT SUM(amount) FROM agent_commission_records WHERE agent_profile_id = agent_profiles.id AND status IN ('earned','approved_for_payout','paid')), 0)::text`,
@@ -104,6 +114,8 @@ router.get('/admin/agents/:id', async (req, res): Promise<void> => {
       status: agentProfilesTable.status,
       city: agentProfilesTable.city,
       territory: agentProfilesTable.territory,
+      fullName: agentProfilesTable.fullName,
+      rating: agentProfilesTable.rating,
       approvedBy: agentProfilesTable.approvedBy,
       approvedAt: agentProfilesTable.approvedAt,
       suspendedAt: agentProfilesTable.suspendedAt,
@@ -145,7 +157,48 @@ router.get('/admin/agents/:id', async (req, res): Promise<void> => {
     .orderBy(desc(auditLogsTable.createdAt)).limit(50);
   const payoutMethods = await db.select().from(agentPayoutMethodsTable).where(eq(agentPayoutMethodsTable.agentProfileId, id));
 
-  res.json({ profile, plan: plan ?? null, agreements, customers, commissionRecords, payouts, auditLogs, payoutMethods });
+  // Fetch the original application for the Application tab
+  const [application] = await db.select({
+    id: agentApplicationsTable.id,
+    fullName: agentApplicationsTable.fullName,
+    mobileNumber: agentApplicationsTable.mobileNumber,
+    zaadNumber: agentApplicationsTable.zaadNumber,
+    edarahabNumber: agentApplicationsTable.edarahabNumber,
+    whatsappNumber: agentApplicationsTable.whatsappNumber,
+    city: agentApplicationsTable.city,
+    district: agentApplicationsTable.district,
+    businessName: agentApplicationsTable.businessName,
+    experience: agentApplicationsTable.experience,
+    whyAgent: agentApplicationsTable.whyAgent,
+    languagesSpoken: agentApplicationsTable.languagesSpoken,
+    productCategories: agentApplicationsTable.productCategories,
+    idDocumentPath: agentApplicationsTable.idDocumentPath,
+    adminNotes: agentApplicationsTable.adminNotes,
+    status: agentApplicationsTable.status,
+    createdAt: agentApplicationsTable.createdAt,
+  }).from(agentApplicationsTable)
+    .where(and(eq(agentApplicationsTable.userId, profileRow.userId ?? ''), eq(agentApplicationsTable.status, 'approved')))
+    .orderBy(desc(agentApplicationsTable.createdAt))
+    .limit(1);
+
+  res.json({ profile, plan: plan ?? null, agreements, customers, commissionRecords, payouts, auditLogs, payoutMethods, application: application ?? null });
+});
+
+// ── POST /admin/agents/:id/rating ─────────────────────────────────────────
+router.post('/admin/agents/:id/rating', async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+  const id = parseInt(req.params['id'] ?? '', 10);
+  if (isNaN(id)) { res.status(400).json({ error: 'Invalid id' }); return; }
+  const { rating } = req.body as { rating: number };
+  if (typeof rating !== 'number' || rating < 0 || rating > 5) {
+    res.status(400).json({ error: 'Rating must be a number between 0 and 5' }); return;
+  }
+  const [profile] = await db.update(agentProfilesTable)
+    .set({ rating: rating.toFixed(2) })
+    .where(eq(agentProfilesTable.id, id))
+    .returning({ id: agentProfilesTable.id, rating: agentProfilesTable.rating });
+  if (!profile) { res.status(404).json({ error: 'Agent not found' }); return; }
+  res.json({ profile });
 });
 
 // ── GET /admin/agents/applications/:id ───────────────────────────────────
@@ -176,11 +229,12 @@ router.post('/admin/agents/applications/:id/approve', async (req, res): Promise<
   const [{ count }] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(agentProfilesTable);
   const agentId = nextAgentId(count);
 
-  // Create agent profile
+  // Create agent profile — copy key fields from the application
   const [profile] = await db.insert(agentProfilesTable).values({
     userId: app.userId,
     agentId,
     referralCode: agentId,
+    fullName: app.fullName,
     city: app.city,
     approvedBy: req.user!.id,
     approvedAt: new Date(),

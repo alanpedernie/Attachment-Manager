@@ -32,7 +32,7 @@ export function RequireAuth({ children, admin = false, agent = false }: RequireA
 
   if (!user) return <Redirect to="/login" />;
   if (admin && user.role !== "admin") return <Redirect to="/orders" />;
-  if (agent && !AGENT_ROLES.has(user.role)) return <Redirect to="/orders" />;
+  if (agent && !AGENT_ROLES.has(user.role ?? "")) return <Redirect to="/orders" />;
 
   return <>{children}</>;
 }

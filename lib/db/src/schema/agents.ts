@@ -36,7 +36,9 @@ export const agentApplicationsTable = pgTable('agent_applications', {
   district: text('district'),
   businessName: text('business_name'),
   idDocumentPath: text('id_document_path'),
+  edarahabNumber: text('edahab_number'),
   experience: text('experience'),
+  whyAgent: text('why_agent'),
   expectedCustomersMonthly: integer('expected_customers_monthly'),
   productCategories: text('product_categories').array(),
   languagesSpoken: text('languages_spoken').array(),
@@ -77,8 +79,10 @@ export const agentProfilesTable = pgTable('agent_profiles', {
   agentId: text('agent_id').notNull().unique(), // DIF-AG-00001
   referralCode: text('referral_code').notNull().unique(), // same as agent_id
   status: text('status').notNull().default('active'), // active | suspended | terminated
+  fullName: text('full_name'),
   city: text('city'),
   territory: text('territory'),
+  rating: numeric('rating', { precision: 3, scale: 2 }).notNull().default('0'),
   approvedBy: text('approved_by').references(() => usersTable.id),
   approvedAt: timestamp('approved_at', { withTimezone: true }),
   suspendedAt: timestamp('suspended_at', { withTimezone: true }),

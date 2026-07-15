@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   PackageSearch, LayoutDashboard, ListOrdered,
   LogOut, Menu, User, ChevronDown, Users, Settings,
-  Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2,
+  Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2, Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,6 +82,7 @@ export function Layout({ children }: LayoutProps) {
   const customerNav: NavItem[] = [
     { labelKey: "nav.myOrders", href: "/orders",     icon: PackageSearch },
     { labelKey: "nav.newOrder", href: "/orders/new", icon: ListOrdered   },
+    { labelKey: "nav.agents",   href: "/agents",     icon: Star          },
   ];
 
   const agentNav: NavItem[] = [

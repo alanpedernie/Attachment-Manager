@@ -12,14 +12,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, ArrowLeft, Users, ShoppingBag, DollarSign, FileText, Shield, TrendingUp, CheckCircle2, Settings } from "lucide-react";
+import { Loader2, ArrowLeft, Users, ShoppingBag, DollarSign, FileText, Shield, TrendingUp, CheckCircle2, Settings, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "wouter";
 
 interface AgentDetailData {
   profile: {
-    agent_profiles: { id: number; userId: string | null; agentId: string; referralCode: string; status: string; city: string | null; approvedAt: string | null; suspendedAt: string | null; suspensionReason: string | null };
-    users: { id: string; email: string | null; firstName: string | null; lastName: string | null; role: string | null } | null;
+    id: number; userId: string | null; agentId: string; referralCode: string; status: string;
+    fullName: string | null; city: string | null; approvedAt: string | null;
+    suspendedAt: string | null; suspensionReason: string | null;
+    rating: string;
+    email: string | null; firstName: string | null; lastName: string | null; role: string | null;
   };
   plan: { id: number; model: string; percentRate: string | null; fixedAmount: string | null; percentBase: string | null; minimumPayout: string; payoutSchedule: string; commissionTrigger: string } | null;
   agreements: Array<{ id: number; title: string; version: string; status: string; createdAt: string; acceptedAt: string | null; acceptedName: string | null }>;
@@ -28,6 +31,13 @@ interface AgentDetailData {
   payouts: Array<{ id: number; amount: string; currency: string; status: string; requestedAt: string; paidAt: string | null; approvedBy: string | null; proofPath: string | null; commissionRecordIds: number[] | null }>;
   auditLogs: Array<{ id: number; actorId: string; action: string; targetType: string; note: string | null; createdAt: string; actorEmail: string | null }>;
   payoutMethods: Array<{ id: number; method: string; accountNumber: string; accountName: string | null; isPrimary: boolean }>;
+  application?: {
+    id: number; fullName: string; mobileNumber: string | null; zaadNumber: string | null;
+    edarahabNumber: string | null; whatsappNumber: string | null; city: string | null;
+    district: string | null; businessName: string | null; experience: string | null;
+    whyAgent: string | null; languagesSpoken: string[] | null; productCategories: string[] | null;
+    idDocumentPath: string | null; adminNotes: string | null; status: string; createdAt: string;
+  };
 }
 
 const COMMISSION_MODELS = ["fixed_per_order", "percent_product", "percent_total", "fixed_per_item", "tiered", "hybrid", "category_based", "volume_bonus"];
@@ -47,6 +57,10 @@ export default function AdminAgentDetail() {
   // Agreement dialog state
   const [agreeOpen, setAgreeOpen] = useState(false);
   const [agreeForm, setAgreeForm] = useState({ title: "Agent Agreement", contentHtml: "", version: "1.0", territory: "Somaliland" });
+
+  // Rating dialog
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const [ratingValue, setRatingValue] = useState("0");
 
   // Suspend dialog
   const [suspendOpen, setSuspendOpen] = useState(false);
@@ -141,13 +155,27 @@ export default function AdminAgentDetail() {
     onSuccess: () => { toast.success("Gunno waa la ansixiyay!"); qc.invalidateQueries({ queryKey: ["admin-agent-detail", agentId] }); },
     onError: (err) => toast.error((err as Error).message),
   });
+  const setRatingMut = useMutation({
+    mutationFn: async () => {
+      const r = await fetch(`/api/admin/agents/${agentId}/rating`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating: parseFloat(ratingValue) }),
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || "Failed");
+      return body;
+    },
+    onSuccess: () => { toast.success("Qiimeynta waa la cusboonaysiiyay!"); setRatingOpen(false); qc.invalidateQueries({ queryKey: ["admin-agent-detail", agentId] }); qc.invalidateQueries({ queryKey: ["admin-agents"] }); },
+    onError: (err) => toast.error((err as Error).message),
+  });
 
   if (isLoading) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
   if (error || !data) return <div className="p-6 text-destructive">Failed to load agent.</div>;
 
-  const p = data.profile.agent_profiles;
-  const u = data.profile.users;
+  const p = data.profile;
   const plan = data.plan;
+  const app = data.application;
+  const displayName = p.fullName ?? (p.firstName ? `${p.firstName} ${p.lastName ?? ""}`.trim() : p.email);
   const statusColor: Record<string, string> = { active: "bg-green-100 text-green-800", suspended: "bg-red-100 text-red-800", inactive: "bg-gray-100 text-gray-700" };
 
   return (
@@ -162,21 +190,30 @@ export default function AdminAgentDetail() {
           <div className="flex items-center gap-3 flex-wrap">
             <span className="font-mono text-2xl font-bold text-primary">{p.agentId}</span>
             <span className={`text-xs px-2 py-0.5 rounded-full ${statusColor[p.status] ?? "bg-gray-100"}`}>{p.status}</span>
-            {u?.role === "senior_agent" && <Badge variant="secondary">Senior Agent</Badge>}
+            {p.role === "senior_agent" && <Badge variant="secondary">Senior Agent</Badge>}
+            {parseFloat(p.rating) > 0 && (
+              <span className="flex items-center gap-1 text-xs text-amber-600 font-medium">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                {parseFloat(p.rating).toFixed(1)}
+              </span>
+            )}
           </div>
-          <p className="text-base font-medium mt-1">{u?.firstName ? `${u.firstName} ${u.lastName ?? ""}`.trim() : u?.email}</p>
-          {u?.firstName && <p className="text-sm text-muted-foreground">{u?.email}</p>}
+          <p className="text-base font-medium mt-1">{displayName}</p>
+          {p.fullName && p.email && <p className="text-sm text-muted-foreground">{p.email}</p>}
           <p className="text-xs text-muted-foreground">{p.city ?? "—"} · Approved: {p.approvedAt ? new Date(p.approvedAt).toLocaleDateString() : "—"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => setPlanOpen(true)}><Settings className="h-3 w-3 mr-1" /><Bil so="Qorshe gunno" en="Commission Plan" size="sm" className="flex-row gap-1" /></Button>
           <Button size="sm" variant="outline" onClick={() => setAgreeOpen(true)}><FileText className="h-3 w-3 mr-1" /><Bil so="Samee heshiis" en="Create Agreement" size="sm" className="flex-row gap-1" /></Button>
+          <Button size="sm" variant="outline" onClick={() => { setRatingValue(p.rating ?? "0"); setRatingOpen(true); }}>
+            <Star className="h-3 w-3 mr-1" />Qiimeyn — Rate
+          </Button>
           {p.status === "active" ? (
             <Button size="sm" variant="destructive" onClick={() => setSuspendOpen(true)}><Bil so="Jooji" en="Suspend" size="sm" className="flex-row gap-1" /></Button>
           ) : (
             <Button size="sm" variant="outline" onClick={() => reactivateMut.mutate(undefined)}>{reactivateMut.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bil so="Soo celi" en="Reactivate" size="sm" className="flex-row gap-1" />}</Button>
           )}
-          {u?.role === "agent" && (
+          {p.role === "agent" && (
             <Button size="sm" variant="outline" onClick={() => upgradeMut.mutate(undefined)}>{upgradeMut.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <Bil so="Kor u qaad" en="Upgrade" size="sm" className="flex-row gap-1" />}</Button>
           )}
         </div>
@@ -214,6 +251,7 @@ export default function AdminAgentDetail() {
           <TabsTrigger value="payouts"><DollarSign className="h-3 w-3 mr-1" />Lacag-bixin ({data.payouts.length})</TabsTrigger>
           <TabsTrigger value="agreements"><FileText className="h-3 w-3 mr-1" />Heshiis ({data.agreements.length})</TabsTrigger>
           <TabsTrigger value="audit"><Shield className="h-3 w-3 mr-1" />Diiwan</TabsTrigger>
+          {app && <TabsTrigger value="application"><FileText className="h-3 w-3 mr-1" />Codsiga — Application</TabsTrigger>}
         </TabsList>
 
         {/* Customers */}
@@ -323,7 +361,85 @@ export default function AdminAgentDetail() {
             </div>
           )}
         </TabsContent>
+
+        {/* Application tab */}
+        {app && (
+          <TabsContent value="application" className="mt-4">
+            <Card>
+              <CardContent className="p-5 space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  <div><p className="text-xs text-muted-foreground font-medium">Magaca buuxa — Full Name</p><p className="font-medium">{app.fullName}</p></div>
+                  {app.mobileNumber && <div><p className="text-xs text-muted-foreground font-medium">Telefoonka — Phone</p><p className="font-mono">{app.mobileNumber}</p></div>}
+                  {app.zaadNumber && <div><p className="text-xs text-muted-foreground font-medium">ZAAD</p><p className="font-mono">{app.zaadNumber}</p></div>}
+                  {app.edarahabNumber && <div><p className="text-xs text-muted-foreground font-medium">E-Dahab</p><p className="font-mono">{app.edarahabNumber}</p></div>}
+                  {app.whatsappNumber && <div><p className="text-xs text-muted-foreground font-medium">WhatsApp</p><p className="font-mono">{app.whatsappNumber}</p></div>}
+                  <div><p className="text-xs text-muted-foreground font-medium">Magaalada — City</p><p>{app.city ?? "—"}{app.district ? `, ${app.district}` : ""}</p></div>
+                  {app.businessName && <div><p className="text-xs text-muted-foreground font-medium">Ganacsiga — Business</p><p>{app.businessName}</p></div>}
+                  {app.languagesSpoken && app.languagesSpoken.length > 0 && (
+                    <div><p className="text-xs text-muted-foreground font-medium">Luqadaha — Languages</p><p>{app.languagesSpoken.join(", ")}</p></div>
+                  )}
+                  {app.productCategories && app.productCategories.length > 0 && (
+                    <div className="sm:col-span-2"><p className="text-xs text-muted-foreground font-medium">Noocyada — Categories</p><p>{app.productCategories.join(", ")}</p></div>
+                  )}
+                  <div><p className="text-xs text-muted-foreground font-medium">Xaaladda — Status</p><p className="capitalize">{app.status.replace(/_/g, " ")}</p></div>
+                  <div><p className="text-xs text-muted-foreground font-medium">Taariikhdii — Applied</p><p>{new Date(app.createdAt).toLocaleDateString()}</p></div>
+                </div>
+                {app.experience && (
+                  <div><p className="text-xs text-muted-foreground font-medium mb-1">Khibradda hore — Experience</p>
+                    <p className="text-sm bg-muted/40 rounded-lg p-3">{app.experience}</p></div>
+                )}
+                {app.whyAgent && (
+                  <div><p className="text-xs text-muted-foreground font-medium mb-1">Maxay uga rabaan — Why agent</p>
+                    <p className="text-sm bg-muted/40 rounded-lg p-3">{app.whyAgent}</p></div>
+                )}
+                {app.idDocumentPath && (
+                  <div><p className="text-xs text-muted-foreground font-medium mb-1">Kaadhka aqoonsiga — ID Document</p>
+                    <a href={`/api/storage/objects${app.idDocumentPath}`} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+                      <FileText className="h-4 w-4" /> View Document
+                    </a>
+                  </div>
+                )}
+                {app.adminNotes && (
+                  <div><p className="text-xs text-muted-foreground font-medium mb-1">Admin Notes</p>
+                    <p className="text-sm bg-amber-50 text-amber-800 rounded-lg p-3 border border-amber-200">{app.adminNotes}</p></div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
+
+      {/* Rating dialog */}
+      <Dialog open={ratingOpen} onOpenChange={setRatingOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle><Bil so="Deji Qiimeynta" en="Set Agent Rating" size="lg" /></DialogTitle></DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">Wakiil: <strong>{displayName}</strong></p>
+            <div className="space-y-1.5">
+              <Label><Bil so="Qiimeynta (0–5)" en="Rating (0–5)" size="sm" /></Label>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range" min="0" max="5" step="0.5"
+                  value={ratingValue}
+                  onChange={e => setRatingValue(e.target.value)}
+                  className="flex-1"
+                />
+                <div className="flex items-center gap-1 w-16">
+                  <Star className="h-4 w-4 fill-amber-400 text-amber-400" />
+                  <span className="font-bold text-lg">{parseFloat(ratingValue).toFixed(1)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRatingOpen(false)}>Ka noqo</Button>
+            <Button disabled={setRatingMut.isPending} onClick={() => setRatingMut.mutate()}>
+              {setRatingMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Keydi — Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Commission plan dialog */}
       <Dialog open={planOpen} onOpenChange={setPlanOpen}>

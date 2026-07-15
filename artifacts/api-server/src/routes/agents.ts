@@ -137,6 +137,30 @@ router.get('/agent/dashboard', async (req, res): Promise<void> => {
   });
 });
 
+// ── GET /agents — Public agent directory (no auth required) ──────────────
+router.get('/agents', async (req, res): Promise<void> => {
+  const agents = await db
+    .select({
+      id: agentProfilesTable.id,
+      agentId: agentProfilesTable.agentId,
+      fullName: agentProfilesTable.fullName,
+      city: agentProfilesTable.city,
+      status: agentProfilesTable.status,
+      rating: agentProfilesTable.rating,
+      approvedAt: agentProfilesTable.approvedAt,
+      ordersCompleted: sql<number>`(
+        SELECT COUNT(*) FROM orders
+        WHERE assisted_by_agent_id = agent_profiles.id
+        AND status IN ('delivered', 'completed', 'payment_confirmed', 'processing', 'shipped')
+      )::int`,
+    })
+    .from(agentProfilesTable)
+    .where(eq(agentProfilesTable.status, 'active'))
+    .orderBy(desc(agentProfilesTable.approvedAt));
+
+  res.json({ agents });
+});
+
 // ── POST /agent/apply ─────────────────────────────────────────────────────
 // Any logged-in customer can apply; sets role to agent_pending
 router.post('/agent/apply', async (req, res): Promise<void> => {

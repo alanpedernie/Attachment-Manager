@@ -29,6 +29,7 @@ const translations: Record<string, BiText> = {
   "nav.logout":     { so: "Ka bax",             en: "Log out" },
   "nav.adminAccount": { so: "Koontada maamulka", en: "Admin Account" },
   "nav.login":      { so: "Gal",               en: "Log in" },
+  "nav.agents":     { so: "Wakiillada",        en: "Agents" },
 
   // ─── Auth ───────────────────────────────────────────────────────────────────
   "auth.login.heading":     { so: "Ku soo dhowow",    en: "Welcome Back" },

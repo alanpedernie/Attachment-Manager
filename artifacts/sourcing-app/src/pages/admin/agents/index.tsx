@@ -2,32 +2,62 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useState } from "react";
 import { Bil } from "@/components/bil";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Loader2, CheckCircle, XCircle, MessageSquare, Users, UserCheck, ChevronRight, Info } from "lucide-react";
+import {
+  Loader2, CheckCircle, XCircle, MessageSquare, Users, UserCheck,
+  ChevronRight, Info, Phone, Globe, FileText, ChevronDown, ChevronUp,
+  Star, ShoppingBag, DollarSign, ExternalLink
+} from "lucide-react";
 import { toast } from "sonner";
 
 interface Application {
-  id: number; userId: string | null; fullName: string; city: string | null;
-  status: string; createdAt: string; email: string | null;
+  id: number;
+  userId: string | null;
+  fullName: string;
+  city: string | null;
+  district: string | null;
+  mobileNumber: string | null;
+  zaadNumber: string | null;
+  edarahabNumber: string | null;
+  whyAgent: string | null;
+  experience: string | null;
+  languagesSpoken: string[] | null;
+  idDocumentPath: string | null;
+  adminNotes: string | null;
+  status: string;
+  createdAt: string;
+  email: string | null;
 }
 interface AgentProfile {
-  id: number; userId: string | null; agentId: string; referralCode: string; status: string;
-  city: string | null; approvedAt: string | null; email: string | null;
-  firstName: string | null; lastName: string | null; role: string | null;
-  customerCount: number; orderCount: number; earnedCommission: string;
+  id: number;
+  userId: string | null;
+  agentId: string;
+  referralCode: string;
+  status: string;
+  fullName: string | null;
+  city: string | null;
+  approvedAt: string | null;
+  email: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  role: string | null;
+  rating: string;
+  customerCount: number;
+  orderCount: number;
+  earnedCommission: string;
 }
 
 const APP_STATUS_COLOR: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  more_info_required: "bg-orange-100 text-orange-800",
-  approved: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
+  pending: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  more_info_required: "bg-orange-100 text-orange-800 border-orange-200",
+  approved: "bg-green-100 text-green-800 border-green-200",
+  rejected: "bg-red-100 text-red-800 border-red-200",
 };
 
 const AGENT_STATUS_COLOR: Record<string, string> = {
@@ -35,6 +65,143 @@ const AGENT_STATUS_COLOR: Record<string, string> = {
   suspended: "bg-red-100 text-red-800",
   inactive: "bg-gray-100 text-gray-700",
 };
+
+function AppCard({
+  app,
+  onApprove,
+  onReject,
+  onMoreInfo,
+  approving,
+}: {
+  app: Application;
+  onApprove: () => void;
+  onReject: () => void;
+  onMoreInfo: () => void;
+  approving: boolean;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const isPending = app.status === "pending" || app.status === "more_info_required";
+
+  return (
+    <Card className="hover:shadow-md transition-shadow">
+      <CardContent className="p-0">
+        {/* Header row */}
+        <div className="p-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="font-semibold text-base">{app.fullName}</p>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full border ${APP_STATUS_COLOR[app.status] ?? "bg-gray-100"}`}>
+                {app.status.replace(/_/g, " ")}
+              </span>
+            </div>
+            <p className="text-sm text-muted-foreground">{app.email}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-muted-foreground">
+              {app.mobileNumber && (
+                <span className="flex items-center gap-1">
+                  <Phone className="h-3 w-3" />{app.mobileNumber}
+                </span>
+              )}
+              <span>{app.city ?? "—"}{app.district ? `, ${app.district}` : ""}</span>
+              <span>· {new Date(app.createdAt).toLocaleDateString()}</span>
+            </div>
+            {/* Why agent preview */}
+            {app.whyAgent && (
+              <p className="text-xs text-muted-foreground mt-1.5 italic line-clamp-2">
+                "{app.whyAgent}"
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2 items-end shrink-0">
+            {isPending && (
+              <div className="flex gap-2 flex-wrap justify-end">
+                <Button size="sm" onClick={onApprove} disabled={approving}>
+                  {approving ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle className="h-3 w-3 mr-1" />}
+                  Ansaxi — Approve
+                </Button>
+                <Button size="sm" variant="outline" onClick={onMoreInfo}>
+                  <Info className="h-3 w-3 mr-1" />More Info
+                </Button>
+                <Button size="sm" variant="destructive" onClick={onReject}>
+                  <XCircle className="h-3 w-3 mr-1" />Diid — Reject
+                </Button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setExpanded(v => !v)}
+              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              {expanded ? "Dhimid" : "Faahfaahin — Details"}
+            </button>
+          </div>
+        </div>
+
+        {/* Expanded details */}
+        {expanded && (
+          <div className="border-t bg-muted/20 px-4 pb-4 pt-3 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              {app.zaadNumber && (
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium">ZAAD Number</p>
+                  <p className="font-mono">{app.zaadNumber}</p>
+                </div>
+              )}
+              {app.edarahabNumber && (
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium">E-Dahab Number</p>
+                  <p className="font-mono">{app.edarahabNumber}</p>
+                </div>
+              )}
+              {app.languagesSpoken && app.languagesSpoken.length > 0 && (
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+                    <Globe className="h-3 w-3" /> Languages
+                  </p>
+                  <p>{app.languagesSpoken.join(", ")}</p>
+                </div>
+              )}
+              {app.idDocumentPath && (
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+                    <FileText className="h-3 w-3" /> National ID
+                  </p>
+                  <a
+                    href={`/api/storage/objects${app.idDocumentPath}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary text-xs flex items-center gap-1 hover:underline"
+                  >
+                    <ExternalLink className="h-3 w-3" /> View Document
+                  </a>
+                </div>
+              )}
+            </div>
+            {app.experience && (
+              <div>
+                <p className="text-xs text-muted-foreground font-medium mb-1">Khibradda hore — Previous Experience</p>
+                <p className="text-sm bg-background rounded-lg p-3 border">{app.experience}</p>
+              </div>
+            )}
+            {app.whyAgent && (
+              <div>
+                <p className="text-xs text-muted-foreground font-medium mb-1">Maxaad uga rabtaa — Why they want to join</p>
+                <p className="text-sm bg-background rounded-lg p-3 border">{app.whyAgent}</p>
+              </div>
+            )}
+            {app.adminNotes && (
+              <div>
+                <p className="text-xs text-muted-foreground font-medium mb-1">Admin Notes</p>
+                <p className="text-sm bg-amber-50 text-amber-800 rounded-lg p-3 border border-amber-200">{app.adminNotes}</p>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function AdminAgents() {
   const qc = useQueryClient();
@@ -109,7 +276,9 @@ export default function AdminAgents() {
             <TabsTrigger value="applications" className="gap-2">
               <MessageSquare className="h-4 w-4" />
               Codsiyada — Applications
-              {pendingApps.length > 0 && <span className="ml-1 bg-destructive text-destructive-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full">{pendingApps.length}</span>}
+              {pendingApps.length > 0 && (
+                <span className="ml-1 bg-destructive text-destructive-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full">{pendingApps.length}</span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="agents" className="gap-2">
               <UserCheck className="h-4 w-4" />
@@ -127,35 +296,14 @@ export default function AdminAgents() {
               </CardContent></Card>
             )}
             {applications.map(app => (
-              <Card key={app.id} className="hover:shadow-md transition-shadow">
-                <CardContent className="p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-semibold">{app.fullName}</p>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full ${APP_STATUS_COLOR[app.status] ?? "bg-gray-100"}`}>{app.status.replace(/_/g, " ")}</span>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{app.email}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {app.city ?? "—"} · {new Date(app.createdAt).toLocaleDateString()}
-                      </p>
-                    </div>
-                    {(app.status === "pending" || app.status === "more_info_required") && (
-                      <div className="flex gap-2 flex-wrap">
-                        <Button size="sm" onClick={() => approveMutation.mutate(app.id)} disabled={approveMutation.isPending}>
-                          <CheckCircle className="h-3 w-3 mr-1" />Ansaxi — Approve
-                        </Button>
-                        <Button size="sm" variant="outline" onClick={() => { setTargetApp(app); setReason(""); setMoreInfoOpen(true); }}>
-                          <Info className="h-3 w-3 mr-1" />Wax badan — More Info
-                        </Button>
-                        <Button size="sm" variant="destructive" onClick={() => { setTargetApp(app); setReason(""); setRejectOpen(true); }}>
-                          <XCircle className="h-3 w-3 mr-1" />Diid — Reject
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+              <AppCard
+                key={app.id}
+                app={app}
+                approving={approveMutation.isPending}
+                onApprove={() => approveMutation.mutate(app.id)}
+                onReject={() => { setTargetApp(app); setReason(""); setRejectOpen(true); }}
+                onMoreInfo={() => { setTargetApp(app); setReason(""); setMoreInfoOpen(true); }}
+              />
             ))}
           </TabsContent>
 
@@ -171,19 +319,45 @@ export default function AdminAgents() {
               <Link key={p.id} href={`/admin/agents/${p.id}`}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer">
                   <CardContent className="p-4 flex items-center gap-4">
+                    {/* Avatar */}
+                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                      {(p.fullName ?? p.firstName ?? p.email ?? "?")[0].toUpperCase()}
+                    </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono font-bold text-sm text-primary">{p.agentId}</span>
                         <span className={`text-[10px] px-2 py-0.5 rounded-full ${AGENT_STATUS_COLOR[p.status] ?? "bg-gray-100"}`}>{p.status}</span>
                         {p.role === "senior_agent" && <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">Senior</span>}
                       </div>
-                      <p className="text-sm">{p.firstName ? `${p.firstName} ${p.lastName ?? ""}`.trim() : p.email}</p>
-                      {p.firstName && <p className="text-xs text-muted-foreground">{p.email}</p>}
+                      <p className="text-sm font-medium">{p.fullName ?? (p.firstName ? `${p.firstName} ${p.lastName ?? ""}`.trim() : p.email)}</p>
+                      {p.fullName && p.email && <p className="text-xs text-muted-foreground">{p.email}</p>}
+                      {p.city && <p className="text-xs text-muted-foreground">{p.city}</p>}
                     </div>
-                    <div className="text-right text-xs text-muted-foreground space-y-0.5 shrink-0">
-                      <p>{p.customerCount} macaamiil</p>
-                      <p>{p.orderCount} dalab</p>
-                      <p className="font-medium text-foreground">${parseFloat(p.earnedCommission).toFixed(2)} gunno</p>
+
+                    {/* Stats */}
+                    <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground shrink-0">
+                      <div className="text-center">
+                        <div className="flex items-center gap-1 mb-0.5"><Users className="h-3 w-3" /></div>
+                        <p className="font-bold text-foreground">{p.customerCount}</p>
+                        <p>macaamiil</p>
+                      </div>
+                      <div className="text-center">
+                        <div className="flex items-center gap-1 mb-0.5"><ShoppingBag className="h-3 w-3" /></div>
+                        <p className="font-bold text-foreground">{p.orderCount}</p>
+                        <p>dalab</p>
+                      </div>
+                      <div className="text-center">
+                        <div className="flex items-center gap-1 mb-0.5"><DollarSign className="h-3 w-3" /></div>
+                        <p className="font-bold text-foreground">${parseFloat(p.earnedCommission).toFixed(2)}</p>
+                        <p>gunno</p>
+                      </div>
+                      {parseFloat(p.rating) > 0 && (
+                        <div className="text-center">
+                          <div className="flex items-center gap-1 mb-0.5"><Star className="h-3 w-3" /></div>
+                          <p className="font-bold text-foreground">{parseFloat(p.rating).toFixed(1)}</p>
+                          <p>qiime</p>
+                        </div>
+                      )}
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                   </CardContent>
