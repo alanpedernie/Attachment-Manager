@@ -3,7 +3,7 @@
  * All routes require role=admin.
  */
 import { Router, type IRouter, type Request, type Response } from 'express';
-import { eq, and, desc, sql, asc } from 'drizzle-orm';
+import { eq, and, desc, sql, asc, inArray } from 'drizzle-orm';
 import { db } from '@workspace/db';
 import {
   usersTable,
@@ -95,12 +95,31 @@ router.get('/admin/agents/:id', async (req, res): Promise<void> => {
   const id = parseInt(req.params['id'] ?? '', 10);
   if (isNaN(id)) { res.status(400).json({ error: 'Invalid id' }); return; }
 
-  const [profile] = await db
-    .select()
+  const [profileRow] = await db
+    .select({
+      id: agentProfilesTable.id,
+      userId: agentProfilesTable.userId,
+      agentId: agentProfilesTable.agentId,
+      referralCode: agentProfilesTable.referralCode,
+      status: agentProfilesTable.status,
+      city: agentProfilesTable.city,
+      territory: agentProfilesTable.territory,
+      approvedBy: agentProfilesTable.approvedBy,
+      approvedAt: agentProfilesTable.approvedAt,
+      suspendedAt: agentProfilesTable.suspendedAt,
+      suspensionReason: agentProfilesTable.suspensionReason,
+      createdAt: agentProfilesTable.createdAt,
+      updatedAt: agentProfilesTable.updatedAt,
+      email: usersTable.email,
+      firstName: usersTable.firstName,
+      lastName: usersTable.lastName,
+      role: usersTable.role,
+    })
     .from(agentProfilesTable)
     .leftJoin(usersTable, eq(usersTable.id, agentProfilesTable.userId))
     .where(eq(agentProfilesTable.id, id));
-  if (!profile) { res.status(404).json({ error: 'Agent not found' }); return; }
+  if (!profileRow) { res.status(404).json({ error: 'Agent not found' }); return; }
+  const profile = profileRow;
 
   const [plan] = await db.select().from(agentCommissionPlansTable)
     .where(and(eq(agentCommissionPlansTable.agentProfileId, id), eq(agentCommissionPlansTable.active, true))).limit(1);
@@ -359,7 +378,7 @@ router.post('/admin/agents/:id/payouts/:payoutId/approve', async (req, res): Pro
   if (payout.commissionRecordIds?.length) {
     await db.update(agentCommissionRecordsTable)
       .set({ status: 'paid', paidAt: new Date() })
-      .where(sql`id = ANY(${payout.commissionRecordIds})`);
+      .where(inArray(agentCommissionRecordsTable.id, payout.commissionRecordIds));
   }
 
   const ip = (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ?? req.socket.remoteAddress ?? undefined;

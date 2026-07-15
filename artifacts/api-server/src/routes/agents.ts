@@ -80,12 +80,12 @@ router.get('/agent/dashboard', async (req, res): Promise<void> => {
 
   const [stats] = await db
     .select({
-      totalCustomers: sql<number>`COUNT(DISTINCT acl.customer_id)::int`,
-      totalOrders: sql<number>`COUNT(DISTINCT o.id)::int`,
-      estimatedCommission: sql<string>`COALESCE(SUM(CASE WHEN cr.status = 'estimated' THEN cr.amount ELSE 0 END), 0)::text`,
-      earnedCommission: sql<string>`COALESCE(SUM(CASE WHEN cr.status IN ('earned','approved_for_payout') THEN cr.amount ELSE 0 END), 0)::text`,
-      availableForPayout: sql<string>`COALESCE(SUM(CASE WHEN cr.status = 'approved_for_payout' THEN cr.amount ELSE 0 END), 0)::text`,
-      totalPaid: sql<string>`COALESCE(SUM(CASE WHEN cr.status = 'paid' THEN cr.amount ELSE 0 END), 0)::text`,
+      totalCustomers: sql<number>`COUNT(DISTINCT agent_customer_links.customer_id)::int`,
+      totalOrders: sql<number>`COUNT(DISTINCT orders.id)::int`,
+      estimatedCommission: sql<string>`COALESCE(SUM(CASE WHEN agent_commission_records.status = 'estimated' THEN agent_commission_records.amount ELSE 0 END), 0)::text`,
+      earnedCommission: sql<string>`COALESCE(SUM(CASE WHEN agent_commission_records.status IN ('earned','approved_for_payout') THEN agent_commission_records.amount ELSE 0 END), 0)::text`,
+      availableForPayout: sql<string>`COALESCE(SUM(CASE WHEN agent_commission_records.status = 'approved_for_payout' THEN agent_commission_records.amount ELSE 0 END), 0)::text`,
+      totalPaid: sql<string>`COALESCE(SUM(CASE WHEN agent_commission_records.status = 'paid' THEN agent_commission_records.amount ELSE 0 END), 0)::text`,
     })
     .from(agentProfilesTable)
     .leftJoin(agentCustomerLinksTable, eq(agentCustomerLinksTable.agentProfileId, agentProfilesTable.id))
@@ -251,7 +251,7 @@ router.post('/agent/orders/assisted', async (req, res): Promise<void> => {
   if (!profile) { res.status(404).json({ error: 'Agent profile not found' }); return; }
   if (profile.status !== 'active') { res.status(403).json({ error: 'Agent account is not active' }); return; }
 
-  const { customerId, platform, productName, quantity, color, size, model: productModel, customerNotes, sourcingMarket } = req.body as Record<string, unknown>;
+  const { customerId, platform, productName, quantity, color, size, model: productModel, customerNotes, sourcingMarket, agentSuggestedPrice } = req.body as Record<string, unknown>;
 
   if (!customerId || !platform) {
     res.status(400).json({ error: 'customerId and platform are required' });
@@ -282,6 +282,7 @@ router.post('/agent/orders/assisted', async (req, res): Promise<void> => {
       isAssisted: true,
       assistedByAgentId: profile.id,
       sourcingMarket: sourcingMarket ? String(sourcingMarket) : null,
+      agentSuggestedPrice: agentSuggestedPrice ? String(agentSuggestedPrice) : null,
     })
     .returning();
 

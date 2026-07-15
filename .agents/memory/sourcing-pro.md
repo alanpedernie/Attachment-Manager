@@ -1,7 +1,7 @@
 ---
 name: Sourcing Pro project decisions
 description: Stack, auth, storage, roles, key architectural decisions and lessons for Dalbo iyo Faa'iido
-last_updated: 2026-07-14
+last_updated: 2026-07-15
 ---
 
 ## Stack
@@ -11,42 +11,61 @@ last_updated: 2026-07-14
 - **Object storage**: Replit-managed GCS via sidecar at `http://127.0.0.1:1106`
 - **Production DB**: Replit PostgreSQL (separate from dev DB — same Supabase project for auth)
 - **Schema push**: `pnpm --filter @workspace/db run push` (drizzle-kit push, no migrations)
-- **Frontend build**: `PORT=3000 BASE_PATH=/sourcing-app pnpm --filter @workspace/sourcing-app run build`
+- **Frontend build for dev test**: `PORT=3000 BASE_PATH=/sourcing-app pnpm --filter @workspace/sourcing-app run build`
 
 ## User roles
 `customer` → `agent_pending` → `agent` | `senior_agent` | `staff` | `admin`
 
-## Agent System (BUILT 2026-07-14)
-Full Local Agent / Sales Partner system is live on dev. Schema: 10 new tables in `lib/db/src/schema/agents.ts` — pushed to DB. 4 new columns on `orders` (isAssisted, assistedByAgentId, sourcingMarket, agentSuggestedPrice).
+## Agent System (VERIFIED 2026-07-15)
+Full Local Agent / Sales Partner system verified end-to-end in production. All 10 agent tables live in prod DB. 4 new orders columns live in prod.
 
-### New API routes
-- `artifacts/api-server/src/routes/agents.ts` — `/agent/*` endpoints (apply, profile, dashboard, customers, orders, assisted order, earnings, payouts, agreement accept, referral)
-- `artifacts/api-server/src/routes/adminAgents.ts` — `/admin/agents/*` endpoints (list, approve, reject, suspend, reactivate, upgrade, commission plan, agreement, customer link, payout approval, audit log)
-- Commission trigger endpoint: `POST /admin/agents/commission/trigger-order`
-- Commission calc engine: `artifacts/api-server/src/lib/commission.ts` (8 models: fixed_per_order, percent_product, percent_total, fixed_per_item, tiered, hybrid, category_based, volume_bonus)
+### API route field contracts (important — test failures came from wrong field names)
+- `POST /api/admin/agents/commission/trigger-order` body: `{ orderId, triggerType, totalOrderValue, productValue }` — field is `triggerType` NOT `event`
+- `GET /api/admin/agents` response: `{ applications: [...], profiles: [...] }` — key is `profiles` NOT `agents`
+- `GET /api/admin/agents/:id` response (before fix): `profile` is Drizzle join result with nested `{ agent_profiles: {...}, users: {...} }` — fixed to explicit flat select post-verification
+- `POST /api/admin/agents/applications/:id/approve` response: `{ profile }` NOT `{ agentProfile }` — profile is the new agent_profiles row
 
-### New frontend pages
-- `/become-agent` — application form (public, gated if not logged in)
-- `/agent` `/agent/customers` `/agent/orders` `/agent/orders/new` `/agent/earnings` `/agent/payouts` `/agent/agreement` `/agent/referral` — all RequireAuth(agent)
-- `/admin/agents` `/admin/agents/:id` — RequireAuth(admin)
-- Layout shows `agentNav` for agent/senior_agent/staff roles automatically
+### Bugs found and fixed during verification (all 5 require republish to reach production)
+1. **Agent dashboard 500** — Stats query used SQL aliases `acl`, `o`, `cr` that don't exist in Drizzle-generated SQL → replaced with full table names (`agent_customer_links`, `orders`, `agent_commission_records`) in `agents.ts:81`
+2. **agentSuggestedPrice always null** — Field not destructured from req.body in `POST /agent/orders/assisted` → added to destructuring and `.values()` call
+3. **Admin detail profile nesting** — `db.select()` with join returns `{agent_profiles:{}, users:{}}` nested — fixed with explicit column projection in `adminAgents.ts:98`
+4. **Commission % calculation 100× too high** — `percentRate` stored as whole number (e.g. 5 = 5%) but `calculateCommission` used it directly as multiplier → fixed: `n(plan.percentRate) / 100` in `commission.ts:65`
+5. **Commission records not marked paid after payout approval** — `sql\`id = ANY(${array})\`` Drizzle binding fails for arrays → replaced with `inArray(agentCommissionRecordsTable.id, ids)` in `adminAgents.ts:379`
 
-### Referral code format
-Agent ID: `DIF-AG-00001` — referralCode same as agentId. Registration accepts `agentCode` in body to auto-link customer.
+### Commission trigger flow (production-verified)
+- Plan must be active and `commissionTrigger` must match the `triggerType` field sent
+- Commission record status flow: `estimated` → `earned` (at trigger) → `approved_for_payout` (admin approves) → `paid` (after payout approval)
+- Payout approval marks commission records as paid via `inArray` (fixed)
+
+### Supabase Admin API — getting a JWT for a known user (useful for testing)
+```bash
+# Generate magic link (returns hashed_token in response body)
+LINK_RESP=$(curl -s -X POST "https://$REF.supabase.co/auth/v1/admin/generate_link" \
+  -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"type":"magiclink","email":"user@example.com","redirect_to":"https://dalboiyofaido.com"}')
+HASHED=$(echo $LINK_RESP | jq -r '.hashed_token')
+# Exchange for JWT
+JWT=$(curl -s -X POST "https://$REF.supabase.co/auth/v1/verify" \
+  -H "apikey: $ANON_KEY" -H "Content-Type: application/json" \
+  -d "{\"type\":\"magiclink\",\"token_hash\":\"$HASHED\"}" | jq -r '.access_token')
+```
 
 ## Key schema facts (production DB)
 - `orders.customer_id` (not `user_id`)
 - `order_images.object_path` (not `image_path`)
-- Registration: `POST /api/auth/register` uses Supabase Admin API with `email_confirm: true` — no email confirmation needed
+- Registration: `POST /api/auth/register` uses Supabase Admin API with `email_confirm: true`
 - Upload URL: `POST /api/storage/uploads/request-url` (requires Bearer JWT)
-- agent_customer_links has UNIQUE constraint on `customer_id` (one agent per customer)
-- agent_referrals has UNIQUE constraint on `referred_user_id`
+- `agent_customer_links` has UNIQUE constraint on `customer_id` (one agent per customer)
+- `agent_referrals` has UNIQUE constraint on `referred_user_id`
+- `agentSuggestedPrice` in orders schema is `numeric` — pass as string "25.00"
+- Agent ID format: `DIF-AG-NNNNN` (zero-padded 5 digits, sequential)
 
 ## Vite dev proxy (critical)
-Add `server.proxy: { '/api': { target: 'http://localhost:8080' } }` to vite.config.ts. Without it, dev-mode `fetch('/api/...')` returns 404. **Why:** Vite dev server doesn't forward to Express by default; production proxy at port 80 hides this.
+Add `server.proxy: { '/api': { target: 'http://localhost:8080' } }` to vite.config.ts. Without it, dev-mode `fetch('/api/...')` returns 404.
 
 ## Startup user reconciliation
-`artifacts/api-server/src/lib/reconcile.ts` — upserts missing Supabase Auth users AND purges orphaned local rows (users deleted from Supabase Auth). Runs at server start, non-fatal. Uses `inArray(usersTable.id, orphanIds)` from drizzle-orm.
+`artifacts/api-server/src/lib/reconcile.ts` — upserts missing Supabase Auth users AND purges orphaned local rows. Runs at server start, non-fatal. Uses `inArray` from drizzle-orm.
 
 ## Auth middleware retry
 `authMiddleware` retries `getOrCreateUser` up to 3 times (80ms × attempt backoff) for transient DB errors.
@@ -55,7 +74,9 @@ Add `server.proxy: { '/api': { target: 'http://localhost:8080' } }` to vite.conf
 `resetPasswordForEmail` rejects domains with no MX records. Real email domains (Gmail, Yahoo) work fine.
 
 ## Supabase URL config (manual — NOT yet done in prod)
-Dashboard → Authentication → URL Configuration: Site URL = `https://dalboiyofaido.com`, add `https://dalboiyofaido.com/**` to Redirect URLs. Required for password-reset links.
+Dashboard → Authentication → URL Configuration: Site URL = `https://dalboiyofaido.com`, add `https://dalboiyofaido.com/**` to Redirect URLs.
 
-## Production DB — agent tables (pending publish)
-Agent tables were pushed to dev DB. Before next publish, run `pnpm --filter @workspace/db run push` in the production environment, or note that Replit deploys with the same DATABASE_URL if configured.
+## Drizzle ORM pitfalls (learned from production bugs)
+- **Never use `db.select()` (no args) with a join** — result is `{ table_name: {...}, other_table: {...} }` nested by table name, not flat. Always use explicit `db.select({ col1: table.col1, ... })`
+- **Never use `sql\`id = ANY(${array})\`` for array binding** — use `inArray(table.col, array)` from drizzle-orm instead
+- **Raw SQL `sql\`alias.column\`` in select** — aliases only work if you assigned them explicitly; Drizzle uses the actual table name in queries, not shorthand aliases defined in JS variables

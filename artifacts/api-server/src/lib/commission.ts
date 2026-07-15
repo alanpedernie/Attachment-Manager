@@ -62,7 +62,7 @@ export function calculateCommission(plan: CommissionInput): CommissionResult {
   const productVal = Math.max(0, plan.productValue);
   const totalVal = Math.max(0, plan.totalOrderValue);
   const fixed = n(plan.fixedAmount);
-  const rate = n(plan.percentRate);
+  const rate = n(plan.percentRate) / 100; // percentRate is stored as a whole number (e.g. 5 = 5%), divide by 100 for calculations
 
   switch (plan.model) {
     case 'fixed_per_order': {
