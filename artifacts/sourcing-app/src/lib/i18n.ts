@@ -239,6 +239,7 @@ const translations: Record<string, BiText> = {
 
   // ─── Admin agent management ────────────────────────────────────────────────
   "admin.agents":             { so: "Wakiillada",               en: "Agents" },
+  "admin.moneyCenter":        { so: "Xarunta Lacagta",           en: "Money Center" },
   "admin.agentApplications":  { so: "Codsiyada Wakiillada",     en: "Agent Applications" },
   "admin.approveAgent":       { so: "Ansaxi wakiilka",          en: "Approve Agent" },
   "admin.rejectAgent":        { so: "Diid codsiga",             en: "Reject Application" },

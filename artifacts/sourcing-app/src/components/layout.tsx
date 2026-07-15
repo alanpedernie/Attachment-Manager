@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import {
   PackageSearch, LayoutDashboard, ListOrdered,
-  LogOut, Menu, User, ChevronDown, Users, Settings,
+  LogOut, Menu, User, ChevronDown, Users, Settings, DollarSign,
   Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2, Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -96,11 +96,12 @@ export function Layout({ children }: LayoutProps) {
   ];
 
   const adminNav: NavItem[] = [
-    { labelKey: "nav.dashboard", href: "/admin",                  icon: LayoutDashboard, exactMatch: true },
-    { labelKey: "nav.allOrders", href: "/admin/orders",           icon: PackageSearch  },
-    { labelKey: "nav.users",     href: "/admin/users",            icon: Users          },
-    { labelKey: "admin.agents",  href: "/admin/agents",           icon: Briefcase      },
-    { labelKey: "nav.settings",  href: "/admin/settings/payment", icon: Settings       },
+    { labelKey: "nav.dashboard",    href: "/admin",                    icon: LayoutDashboard, exactMatch: true },
+    { labelKey: "nav.allOrders",    href: "/admin/orders",             icon: PackageSearch  },
+    { labelKey: "nav.users",        href: "/admin/users",              icon: Users          },
+    { labelKey: "admin.agents",     href: "/admin/agents",             icon: Briefcase      },
+    { labelKey: "admin.moneyCenter",href: "/admin/money-center",       icon: DollarSign     },
+    { labelKey: "nav.settings",     href: "/admin/settings/payment",   icon: Settings       },
   ];
 
   const navItems = isAdmin ? adminNav : isAgent ? agentNav : customerNav;

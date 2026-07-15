@@ -5,6 +5,7 @@ import storageRouter from "./storage";
 import ordersRouter from "./orders";
 import adminRouter from "./admin";
 import adminAgentsRouter from "./adminAgents";
+import adminFinanceRouter from "./adminFinance";
 import agentsRouter from "./agents";
 import settingsRouter from "./settings";
 
@@ -16,6 +17,7 @@ router.use(storageRouter);
 router.use(ordersRouter);
 router.use(adminRouter);
 router.use(adminAgentsRouter);
+router.use(adminFinanceRouter);
 router.use(agentsRouter);
 router.use(settingsRouter);
 

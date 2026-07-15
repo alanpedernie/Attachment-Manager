@@ -24,6 +24,9 @@ import AdminPaymentSettings from '@/pages/admin/settings/payment';
 import AdminBrandingSettings from '@/pages/admin/settings/branding';
 import AdminAgents from '@/pages/admin/agents/index';
 import AdminAgentDetail from '@/pages/admin/agents/detail';
+import AdminMoneyCenter from '@/pages/admin/money-center';
+import AdminSupplierSettlements from '@/pages/admin/supplier-settlements';
+import AdminShippingSettlements from '@/pages/admin/shipping-settlements';
 // Agent pages
 import BecomeAgent from '@/pages/become-agent';
 import AgentsPage from '@/pages/agents';
@@ -151,6 +154,21 @@ function Router() {
       <Route path="/admin/agents">
         <Layout>
           <RequireAuth admin><AdminAgents /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/money-center">
+        <Layout>
+          <RequireAuth admin><AdminMoneyCenter /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/supplier-settlements">
+        <Layout>
+          <RequireAuth admin><AdminSupplierSettlements /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/shipping-settlements">
+        <Layout>
+          <RequireAuth admin><AdminShippingSettlements /></RequireAuth>
         </Layout>
       </Route>
       <Route path="/admin/settings/payment">

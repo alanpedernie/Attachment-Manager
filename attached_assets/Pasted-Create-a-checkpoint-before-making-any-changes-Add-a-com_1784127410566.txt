@@ -1,0 +1,739 @@
+Create a checkpoint before making any changes.
+
+Add a complete Admin Money Center, shipping reserve, platform revenue and commission ledger to the existing Dalbo iyo Faa’iido application.
+
+PURPOSE:
+Every customer order may contain several different amounts:
+
+- Product payment
+- International shipping contribution
+- Local delivery charge
+- Agent commission
+- Dalbo iyo Faa’iido platform fee
+- Other approved charges
+
+The system must clearly separate money belonging to suppliers, shipping partners, agents and the platform.
+
+IMPORTANT:
+- Preserve all existing users, orders, quotations, payments, agents, commissions and production data.
+- Do not treat customer shipping payments as platform profit.
+- Do not treat money reserved for suppliers or agents as available company money.
+- This first version is an accounting and settlement ledger.
+- Do not automatically transfer real money.
+- All real payouts remain manual and admin-confirmed.
+- Only admins can see platform-wide financial information.
+- Agents can only see their own commissions.
+- Use Somali first and English underneath where customer-facing.
+- Wait for my approval before republishing.
+
+==================================================
+1. ADMIN MONEY CENTER
+==================================================
+
+Create:
+
+/admin/money-center
+
+Add it to the admin navigation as:
+
+Xarunta Lacagta
+Money Center
+
+Show these summary cards:
+
+- Total Customer Payments Recorded
+- Supplier Funds Reserved
+- Shipping Funds Reserved
+- Local Delivery Funds Reserved
+- Agent Commission Pending
+- Agent Commission Earned
+- Agent Commission Paid
+- Platform Revenue Earned
+- Platform Revenue Received
+- Outstanding Customer Balance
+- Outstanding Supplier Payments
+- Outstanding Shipping Payments
+- Available Operational Balance
+
+IMPORTANT:
+“Available Operational Balance” must exclude:
+
+- Supplier reserves
+- Shipping reserves
+- Local delivery reserves
+- Unpaid agent commission
+- Refund or dispute reserves
+
+Add a clear warning:
+
+“Reserved funds are not company profit.”
+
+==================================================
+2. ORDER FINANCIAL BREAKDOWN
+==================================================
+
+Every quotation and order must support these separate fields:
+
+- product_amount
+- international_shipping_amount
+- local_delivery_amount
+- agent_commission_amount
+- platform_fee_amount
+- payment_processing_fee
+- other_charges_amount
+- discount_amount
+- customer_total_amount
+
+Calculation:
+
+customer_total_amount =
+product_amount
++ international_shipping_amount
++ local_delivery_amount
++ platform_fee_amount
++ payment_processing_fee
++ other_charges_amount
+- discount_amount
+
+Agent commission may either:
+
+A. Be included inside the platform fee, or
+B. Be shown as a separate customer charge
+
+Admin chooses this per commission plan.
+
+Do not double-charge the customer.
+
+==================================================
+3. INTERNAL MONEY ALLOCATION
+==================================================
+
+When an admin confirms a customer payment, create ledger allocations:
+
+- Supplier Reserve
+- Shipping Reserve
+- Local Delivery Reserve
+- Agent Commission Reserve
+- Platform Revenue
+- Processing Fee
+- Other Reserve
+- Refund or Dispute Reserve
+
+Each allocation must record:
+
+- order_id
+- payment_id
+- allocation_type
+- amount
+- currency
+- status
+- beneficiary_type
+- beneficiary_id, if applicable
+- created_at
+- released_at
+- released_by
+- notes
+- audit log
+
+Statuses:
+
+- Expected
+- Funded
+- Reserved
+- Partially Released
+- Released
+- Paid
+- Reversed
+- Disputed
+- Refunded
+
+==================================================
+4. SHIPPING RESERVE
+==================================================
+
+Create a dedicated accounting section:
+
+Shipping Reserve
+Kaydka Kharashka Rarista
+
+Every order’s international shipping contribution must be added to the shipping reserve after payment confirmation.
+
+Example:
+
+100 customers each contribute $5 shipping.
+
+Shipping reserve:
+100 × $5 = $500
+
+When the shipping partner issues an invoice, admin creates a shipping settlement.
+
+Shipping settlement fields:
+
+- Shipping partner
+- Warehouse
+- Route
+- Shipment or consolidation ID
+- Total weight
+- Chargeable weight
+- Rate per kg
+- Additional charges
+- Invoice total
+- Currency
+- Invoice document
+- Due date
+- Payment status
+- Transaction reference
+- Notes
+
+The admin can allocate shipping reserve funds from many orders to one consolidated shipment.
+
+==================================================
+5. CONSOLIDATED SHIPMENT ACCOUNTING
+==================================================
+
+Create:
+
+/admin/shipping-settlements
+
+A single shipment may contain many customer orders.
+
+Admin must be able to:
+
+1. Create consolidation
+2. Select included orders
+3. Enter package weight for each order
+4. Enter total shipment weight
+5. Enter actual shipping invoice
+6. Allocate the actual cost between orders
+7. Compare:
+   - Customer shipping collected
+   - Actual shipping cost
+   - Difference
+8. Approve settlement
+9. Mark shipping partner as paid
+10. Upload payment proof
+
+Support shipping cost allocation methods:
+
+- Exact actual weight
+- Chargeable weight
+- Equal split
+- Fixed amount per order
+- Manual allocation
+- Custom formula
+
+Default should be proportional to chargeable weight.
+
+==================================================
+6. SHIPPING SURPLUS AND SHORTFALL
+==================================================
+
+After shipment settlement, calculate:
+
+shipping_difference =
+shipping_amount_collected
+-
+actual_shipping_cost
+
+Possible result:
+
+- Surplus
+- Exact
+- Shortfall
+
+Admin must choose how a surplus is handled:
+
+- Keep as shipping reserve buffer
+- Apply as customer credit
+- Apply to next shipment
+- Recognize as transparent shipping margin
+- Manual decision
+
+Admin must choose how a shortfall is handled:
+
+- Use shipping reserve buffer
+- Request additional payment from affected customers
+- Platform covers shortfall
+- Agent covers agreed amount
+- Manual adjustment
+
+Do not automatically treat surplus as platform profit.
+
+A shipping surplus can only become platform revenue after admin explicitly records the policy and approves the transfer.
+
+==================================================
+7. PLATFORM REVENUE
+==================================================
+
+Create a separate Platform Revenue ledger.
+
+Possible platform revenue sources:
+
+- Platform fee
+- Supplier commission
+- Shipping partner commission
+- Transparent shipping margin
+- Premium agent subscription
+- Advertising
+- Featured product fee
+- Other approved service fee
+
+For each revenue record, save:
+
+- revenue_type
+- related_order_id
+- related_partner_id
+- gross_amount
+- tax_amount, optional
+- processing_cost
+- net_amount
+- currency
+- status
+- recognized_at
+- received_at
+- notes
+
+Statuses:
+
+- Expected
+- Earned
+- Invoiced
+- Received
+- Reversed
+- Refunded
+
+Do not show “profit” when it is only revenue.
+
+==================================================
+8. PROFIT CALCULATION
+==================================================
+
+Create separate definitions:
+
+Revenue:
+Money earned by Dalbo iyo Faa’iido.
+
+Direct Costs:
+Costs directly connected to platform revenue.
+
+Operating Expenses:
+Replit, hosting, marketing, salaries, support, legal fees and other business expenses.
+
+Net Profit:
+Platform Revenue
+- Direct Costs
+- Operating Expenses
+- Refunds
+- Losses
+- Taxes, where entered
+
+Show:
+
+- Gross Platform Revenue
+- Direct Costs
+- Gross Profit
+- Operating Expenses
+- Estimated Net Profit
+
+Label figures as “Estimated” unless all expenses and taxes are entered.
+
+==================================================
+9. AGENT COMMISSION
+==================================================
+
+The existing agent earnings dashboard must connect to the same financial ledger.
+
+Agent commission statuses:
+
+- Estimated
+- Pending Verification
+- Earned
+- Approved for Payout
+- Paid
+- Reversed
+- Disputed
+
+Agent commission must not become available for payout simply because the customer created an order.
+
+Admin-configurable commission trigger:
+
+- Payment Confirmed
+- Product Purchased
+- Shipped
+- Delivered
+- Custom milestone
+
+Agent sees only:
+
+- Their orders
+- Their pending commission
+- Their earned commission
+- Their available payout
+- Their paid commission
+
+Agent must never see:
+
+- Supplier reserve
+- Shipping reserve total
+- Platform revenue
+- Platform profit
+- Other agents’ earnings
+- Confidential shipping rates
+
+==================================================
+10. SUPPLIER SETTLEMENTS
+==================================================
+
+Create:
+
+/admin/supplier-settlements
+
+Admin can record:
+
+- Supplier or sourcing agent
+- Related orders
+- Product amount due
+- Currency
+- Payment method
+- Alibaba order number
+- Alipay recipient
+- Trade Assurance reference
+- Mastercard transaction reference
+- Payment proof
+- Paid amount
+- Remaining balance
+- Payment date
+- Status
+
+Statuses:
+
+- Not Due
+- Awaiting Customer Payment
+- Ready to Pay
+- Partially Paid
+- Paid
+- Disputed
+- Refunded
+
+Product money reserved for a supplier must remain unavailable to the platform until settled or formally reversed.
+
+==================================================
+11. CUSTOMER PAYMENT RECORDING
+==================================================
+
+Support customer payment methods:
+
+- ZAAD
+- eDahab
+- Bank Transfer
+- Card
+- Cash
+- Other
+
+For each customer payment, save:
+
+- customer
+- order
+- sender name
+- sender number
+- recipient name
+- recipient account
+- amount
+- currency
+- exchange rate, if applicable
+- payment method
+- transaction ID
+- screenshot
+- date and time
+- verification status
+- verified by
+- verification notes
+
+Statuses:
+
+- Submitted
+- Under Review
+- Confirmed
+- Partial
+- Rejected
+- Reversed
+- Refunded
+
+Only after confirmation should the payment fund the internal allocations.
+
+==================================================
+12. CURRENCY AND EXCHANGE RATES
+==================================================
+
+Support at minimum:
+
+- USD
+- DKK
+- GBP
+- CNY
+- AED
+- TRY
+- Somaliland Shilling
+
+Store:
+
+- original amount
+- original currency
+- exchange rate
+- converted amount
+- accounting currency
+- rate source or admin note
+- rate timestamp
+
+Do not silently change historical exchange rates.
+
+Use USD as the default reporting currency unless admin changes it.
+
+==================================================
+13. ADMIN DASHBOARD REPORTS
+==================================================
+
+Add filters:
+
+- Today
+- This Week
+- This Month
+- Custom Dates
+- Currency
+- Agent
+- Supplier
+- Shipping Partner
+- Shipment
+- Order status
+- Payment status
+
+Reports:
+
+- Customer payments report
+- Supplier reserve report
+- Shipping reserve report
+- Shipping settlement report
+- Agent commission report
+- Platform revenue report
+- Outstanding balances report
+- Profit estimate report
+- Refund and dispute report
+
+Allow export as CSV.
+
+==================================================
+14. ORDER PAGE DISPLAY
+==================================================
+
+On the admin order page, show a financial breakdown:
+
+Customer total:
+$23.00
+
+Product reserve:
+$15.00
+
+Shipping reserve:
+$5.00
+
+Local delivery reserve:
+$1.00
+
+Agent commission:
+$1.00
+
+Platform fee:
+$1.00
+
+Payment status:
+Confirmed
+
+Settlement status:
+Partially settled
+
+Customers should only see the transparent quoted price breakdown.
+
+They must not see:
+
+- Internal supplier cost
+- Internal shipping rate
+- Platform margin
+- Agent payout agreement
+- Profit calculation
+
+==================================================
+15. ACCOUNTING RULES
+==================================================
+
+Implement double-entry-style ledger logic or an append-only financial ledger.
+
+Never calculate financial history only from editable order fields.
+
+Financial records must have:
+
+- immutable transaction ID
+- debit account
+- credit account
+- amount
+- currency
+- timestamp
+- related entity
+- reversal reference
+- created_by
+- audit log
+
+Corrections must use reversal or adjustment entries.
+
+Do not silently edit confirmed historical transactions.
+
+==================================================
+16. DATABASE
+==================================================
+
+Add safe migrations for tables such as:
+
+- financial_accounts
+- financial_transactions
+- payment_allocations
+- customer_payments
+- supplier_settlements
+- shipping_consolidations
+- shipping_consolidation_orders
+- shipping_settlements
+- platform_revenue
+- business_expenses
+- commission_records
+- payout_batches
+- financial_audit_logs
+
+Do not delete, truncate or recreate existing production tables.
+
+Backfill existing confirmed payments only after showing me the proposed backfill logic.
+
+==================================================
+17. SECURITY
+==================================================
+
+Use server-side authorization and Row Level Security.
+
+Only admins and explicitly authorized finance staff may:
+
+- View Money Center
+- Confirm payments
+- Release supplier reserves
+- Release shipping reserves
+- Approve agent payouts
+- Record platform revenue
+- Enter business expenses
+- Export financial reports
+
+Agents may only see their own commission and payout records.
+
+Customers may only see their own quotations, payments and transparent price breakdown.
+
+Never expose:
+
+- Supabase service role key
+- Other customers’ payments
+- Internal profit
+- Confidential supplier costs
+- Confidential shipping contracts
+- Private payout details
+
+==================================================
+18. TESTING
+==================================================
+
+Test these examples:
+
+TEST A — SMALL ORDER
+
+Product:
+$15
+
+Shipping:
+$5
+
+Local delivery:
+$1
+
+Agent commission:
+$1
+
+Platform fee:
+$1
+
+Customer total:
+$23
+
+Confirm that allocations total exactly $23.
+
+TEST B — CONSOLIDATED SHIPPING
+
+100 orders each contributed $5 shipping.
+
+Total shipping reserve:
+$500
+
+Actual shipping invoice:
+$470
+
+Difference:
+$30 surplus
+
+Confirm that the $30 remains shipping surplus until admin selects a policy.
+
+TEST C — SHIPPING SHORTFALL
+
+Shipping collected:
+$500
+
+Actual invoice:
+$530
+
+Shortfall:
+$30
+
+Confirm that the shipment cannot be falsely marked fully settled without recording how the shortfall was covered.
+
+TEST D — AGENT COMMISSION
+
+Agent earns $20 only after the configured milestone.
+
+Confirm it is not available for payout before approval.
+
+TEST E — PLATFORM REVENUE
+
+Platform fees:
+$100
+
+Direct costs:
+$20
+
+Operating expenses:
+$30
+
+Estimated net profit:
+$50
+
+Confirm reserved supplier and shipping funds are excluded.
+
+Also verify:
+
+- Existing users remain intact
+- Existing orders remain intact
+- Existing images remain intact
+- Existing agent dashboard still works
+- Existing commissions remain intact
+- Mobile admin layout works
+- Production build completes without errors
+
+Before republishing:
+
+- Show me the database migration
+- Show me the ledger account structure
+- Show me all calculation formulas
+- Show me Test A through Test E results
+- Confirm that reserved funds are never counted as profit
+- Confirm that no existing production data was deleted
+- Wait for my approval before republishing

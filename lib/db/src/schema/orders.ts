@@ -81,6 +81,10 @@ export const quotationsTable = pgTable("quotations", {
   serviceFee: numeric("service_fee", { precision: 10, scale: 2 }).notNull(),
   otherCharges: numeric("other_charges", { precision: 10, scale: 2 }),
   totalPrice: numeric("total_price", { precision: 10, scale: 2 }).notNull(),
+  // Financial breakdown fields (v2)
+  agentCommissionAmount: numeric("agent_commission_amount", { precision: 10, scale: 2 }),
+  paymentProcessingFee: numeric("payment_processing_fee", { precision: 10, scale: 2 }),
+  discountAmount: numeric("discount_amount", { precision: 10, scale: 2 }),
   notes: text("notes"),
   status: text("status").notNull().default("pending"), // pending | accepted | rejected
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
