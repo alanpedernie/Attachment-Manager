@@ -8,7 +8,7 @@ import { db } from "@workspace/db";
 import {
   productsTable, productImagesTable, productViewsTable, productFavoritesTable,
 } from "@workspace/db";
-import { eq, and, desc, asc, ilike, sql } from "drizzle-orm";
+import { eq, and, desc, asc, ilike, inArray } from "drizzle-orm";
 import { authMiddleware } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
@@ -54,7 +54,7 @@ router.get("/admin/products", authMiddleware, requireAdmin, async (req: Request,
       const covers = await db.select()
         .from(productImagesTable)
         .where(and(
-          sql`${productImagesTable.productId} = ANY(${JSON.stringify(ids)}::int[])`,
+          inArray(productImagesTable.productId, ids),
           eq(productImagesTable.isCover, true),
         ));
       const coverMap = new Map(covers.map(c => [c.productId, c.objectPath]));
