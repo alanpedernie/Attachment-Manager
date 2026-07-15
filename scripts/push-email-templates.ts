@@ -82,7 +82,7 @@ if (smtpConfigured) {
   payload.smtp_sender_name  = smtpSenderName;
   payload.smtp_admin_email  = smtpAdminEmail ?? 'support@dalboiyofaido.com';
   payload.smtp_host         = smtpHost!;
-  payload.smtp_port         = smtpPort ? parseInt(smtpPort, 10) : 587;
+  payload.smtp_port         = smtpPort ?? '587';
   payload.smtp_user         = smtpUser!;
   payload.smtp_pass         = smtpPass!;
   payload.smtp_max_frequency = 60; // max 1 email per minute per address

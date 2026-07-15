@@ -23,6 +23,11 @@ timeoutMs = 20000
 
 [userenv.shared]
 SUPABASE_URL = "https://ejmjrlmgbjbtcgsmdywp.supabase.co/rest/v1/"
+SMTP_ADMIN_EMAIL = "support@dalboiyofaido.com"
+SMTP_HOST = "mail.privateemail.com"
+SMTP_PORT = "587"
+SMTP_SENDER_NAME = "Dalbo iyo Faa'iido"
+SMTP_USER = "support@dalboiyofaido.com"
 
 [nix]
 channel = "stable-25_05"
