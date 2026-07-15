@@ -1,0 +1,496 @@
+Create a checkpoint before making any changes.
+
+Add a complete admin-managed Product Showcase / Inspiration Catalog to the existing Dalbo iyo Faa’iido application.
+
+PURPOSE:
+The catalog is not a normal inventory shop yet. It is primarily used to show customers examples of products that Dalbo iyo Faa’iido has already sourced, shipped, sold, tested or can potentially source again.
+
+IMPORTANT:
+- Only admins can create, edit, publish, unpublish or delete showcase products.
+- Customers, local agents and diaspora agents can only view published products.
+- Do not allow customers or agents to upload catalog products.
+- Preserve all existing users, orders, screenshots, agent applications and production data.
+- Use Somali first and English underneath.
+- Test everything in production before republishing.
+
+==================================================
+1. PUBLIC PRODUCT SHOWCASE
+==================================================
+
+Create a public page:
+
+/products
+
+Somali title:
+Alaabooyinka
+
+English title:
+Products
+
+Intro text:
+
+Somali:
+“Halkan waxaad ka arki kartaa tusaalooyin alaabo ah oo Dalbo iyo Faa’iido hore u keentay, u dirtay, u tijaabisay ama kaa caawin karto inaad hesho.”
+
+English:
+“Browse examples of products Dalbo iyo Faa’iido has previously sourced, shipped, tested or may be able to source again.”
+
+Display products in a mobile-first image grid similar to modern shopping apps.
+
+Each card should show:
+
+- Main image
+- Product name
+- Category
+- Origin country
+- Starting price or example price, optional
+- Availability label
+- Verified / Previously Sourced badge, if enabled
+- Save / Wishlist button
+- View Details button
+
+==================================================
+2. PRODUCT STATUS LABELS
+==================================================
+
+Support these customer-visible labels:
+
+- Available to Source
+- Previously Sourced
+- Ready in Somaliland
+- Limited Availability
+- Out of Stock
+- Example Only
+- Coming Soon
+
+Somali:
+
+- Waa la heli karaa
+- Hore ayaa loo keenay
+- Somaliland ayuu yaallaa
+- Tiro kooban
+- Hadda lama hayo
+- Tusaale keliya
+- Dhawaan
+
+Admin selects the status for each product.
+
+“Previously Sourced” must not automatically mean the exact item is currently available.
+
+Add a clear note:
+
+Somali:
+“Sawirradani waa tusaalooyin. Qiimaha, midabka, cabbirka iyo helitaanku way is beddeli karaan.”
+
+English:
+“These images are examples. Price, colour, size and availability may change.”
+
+==================================================
+3. ADMIN PRODUCT MANAGEMENT
+==================================================
+
+Create:
+
+Admin > Products
+
+Only admins may access this page.
+
+Admin can:
+
+- Create new product
+- Upload up to 12 images
+- Select a main image
+- Reorder images
+- Add optional short video
+- Edit product
+- Duplicate product
+- Publish
+- Unpublish
+- Archive
+- Delete with confirmation
+- Preview customer view
+- See how many people viewed or saved the product
+
+Product fields:
+
+- Product name in Somali
+- Product name in English
+- Short description in Somali
+- Short description in English
+- Detailed description
+- Category
+- Subcategory
+- Origin country
+- Origin city, optional
+- Supplier name, internal only
+- Product link, internal only
+- Example product cost, internal only
+- Customer example price, optional
+- Currency
+- Minimum quantity, optional
+- Available colours
+- Available sizes
+- Material
+- Estimated weight
+- Estimated sourcing time
+- Estimated shipping time
+- Product status
+- Featured product toggle
+- Trending toggle
+- Previously sourced toggle
+- Ready in Somaliland toggle
+- Publish date
+- Search keywords
+- Admin notes
+
+Never expose:
+
+- Internal supplier cost
+- Supplier contact
+- Private product link
+- Admin profit
+- Confidential shipping rate
+- Admin notes
+
+==================================================
+4. PRODUCT DETAIL PAGE
+==================================================
+
+Create:
+
+/products/:slug
+
+Show:
+
+- Large image gallery
+- Swipe on mobile
+- Zoom
+- Product name
+- Category
+- Origin
+- Status
+- Description
+- Colours
+- Sizes
+- Material
+- Example price, if enabled
+- Estimated sourcing time
+- Estimated shipping time
+- Trust badge
+- Related products
+- More from this category
+
+Add buttons:
+
+Somali:
+Dalbo Alaabtan
+Weydii Qiime
+La hadal Wakiil
+Kaydi
+
+English:
+Request This Product
+Ask for a Quote
+Talk to an Agent
+Save
+
+==================================================
+5. CONVERT SHOWCASE PRODUCT INTO ORDER REQUEST
+==================================================
+
+When a customer clicks “Request This Product”:
+
+- Require login
+- Open the existing order request flow
+- Automatically attach the selected product ID
+- Copy the product name
+- Copy the product images as reference images
+- Copy category and origin
+- Let the customer choose:
+  - Quantity
+  - Colour
+  - Size
+  - Notes
+  - Preferred sourcing country
+- Create a normal order request for admin review
+
+Do not treat the displayed example price as guaranteed.
+
+Show:
+
+Somali:
+“Qiimaha ugu dambeeya waxaa la xaqiijin doonaa ka hor intaadan bixin lacag.”
+
+English:
+“The final price will be confirmed before payment.”
+
+==================================================
+6. CATEGORIES
+==================================================
+
+Add customer-facing categories:
+
+- Women’s Bags
+- Men’s Bags
+- Women’s Shoes
+- Men’s Shoes
+- Clothing
+- Bridal Dresses
+- Cosmetics
+- Electronics
+- Home Products
+- Furniture
+- Machinery
+- Wholesale
+- Children
+- Other
+
+Somali translations should appear first.
+
+Admin can create, edit, reorder and hide categories later without code changes.
+
+==================================================
+7. SHOPPING-STYLE HOMEPAGE SECTIONS
+==================================================
+
+Add optional homepage sections:
+
+- Featured Products
+- New Arrivals
+- Previously Sourced
+- Available in Somaliland
+- Trending Now
+- Wholesale Opportunities
+- Shop by Country
+- Shop by Category
+
+Shop by Country initially:
+
+- China
+- Turkey
+- Dubai / UAE
+- Somaliland
+- Other
+
+Only published products should appear.
+
+==================================================
+8. SEARCH AND FILTERS
+==================================================
+
+Customers can search by:
+
+- Product name
+- Category
+- Country
+- Colour
+- Size
+- Material
+- Keyword
+
+Filters:
+
+- Category
+- Origin country
+- Status
+- Example price range
+- Ready in Somaliland
+- Previously sourced
+- Wholesale
+- Newest
+- Most viewed
+- Most saved
+
+==================================================
+9. WISHLIST
+==================================================
+
+Logged-in customers may save products.
+
+Create:
+
+/wishlist
+
+Customers can:
+
+- Save a product
+- Remove a product
+- Request a quote from wishlist
+- Share product link
+
+Admin can see total save count, but not unnecessarily expose private customer data.
+
+==================================================
+10. IMAGE MANAGEMENT
+==================================================
+
+Use the existing secure storage system.
+
+Requirements:
+
+- Admin can upload JPEG, PNG and WebP
+- Maximum configurable file size
+- Automatically generate thumbnails
+- Compress large images while preserving quality
+- Keep original image where appropriate
+- Use stable production URLs
+- Prevent broken image links
+- Add alt text
+- Allow image deletion and replacement
+- Show upload progress
+- Show clear error messages
+
+Only authenticated admins may upload product catalog images.
+
+==================================================
+11. PRODUCT TRUST INFORMATION
+==================================================
+
+Allow admin to mark:
+
+- Product previously sourced
+- Product physically inspected
+- Product currently in Somaliland
+- Supplier verified
+- Example image only
+
+Display only badges supported by admin records.
+
+Do not write:
+
+- Guaranteed quality
+- Guaranteed availability
+- Guaranteed delivery
+
+unless separately configured and legally supported.
+
+==================================================
+12. AGENT USE
+==================================================
+
+Approved local and diaspora agents may:
+
+- Browse the catalog
+- Share product links
+- Add their referral code to shared links
+- Start an assisted order from a product
+- See customer-visible information only
+
+Agents must not:
+
+- Upload products
+- Change prices
+- Edit descriptions
+- Publish products
+- See internal supplier data
+
+Track which agent referred the customer or assisted the order.
+
+==================================================
+13. DATABASE
+==================================================
+
+Add safe migrations for:
+
+- product_categories
+- showcase_products
+- showcase_product_images
+- showcase_product_variants
+- showcase_product_views
+- customer_wishlist
+- product_referrals
+- product_activity_logs
+
+Suggested product fields:
+
+- id
+- slug
+- name_so
+- name_en
+- description_so
+- description_en
+- category_id
+- origin_country
+- example_price
+- currency
+- status
+- is_featured
+- is_trending
+- is_previously_sourced
+- is_ready_in_somaliland
+- is_published
+- created_by
+- created_at
+- updated_at
+
+Do not delete or recreate existing tables.
+
+==================================================
+14. SECURITY
+==================================================
+
+Use server-side authorization and Row Level Security.
+
+Public users may:
+
+- View published products
+- View published images
+
+Logged-in customers may:
+
+- Save products
+- Create order requests
+
+Agents may:
+
+- Share published products
+- Create assisted order requests
+
+Only admins may:
+
+- Create
+- Edit
+- Upload images
+- Publish
+- Unpublish
+- Archive
+- Delete
+
+Prevent role manipulation and direct API access by non-admins.
+
+==================================================
+15. TESTING
+==================================================
+
+Test:
+
+1. Admin creates a product
+2. Admin uploads multiple images
+3. Admin selects main image
+4. Product remains hidden before publication
+5. Admin publishes product
+6. Public customer sees product
+7. Public customer cannot edit product
+8. Agent cannot upload product
+9. Customer saves product
+10. Customer requests product
+11. Order request contains correct product reference
+12. Internal supplier cost is hidden
+13. Unpublished product is not public
+14. Archived product disappears from the catalog
+15. Product images load correctly after refresh
+16. Search and filters work
+17. Mobile gallery works on iPhone and Android
+18. Existing users, orders, screenshots and agent features still work
+19. Production build completes without errors
+
+Before republishing:
+
+- Show me the database migration
+- Show me the Admin > Products page
+- Show me one sample published product
+- Show me the customer product detail page
+- Confirm that only admins can upload and publish
+- Confirm that internal supplier data is hidden
+- Confirm that no existing production data was deleted
+- Wait for my approval before republishing

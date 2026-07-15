@@ -60,6 +60,7 @@ router.get('/admin/agents', async (req, res): Promise<void> => {
       idDocumentPath: agentApplicationsTable.idDocumentPath,
       adminNotes: agentApplicationsTable.adminNotes,
       status: agentApplicationsTable.status,
+      applicationStage: agentApplicationsTable.applicationStage,
       createdAt: agentApplicationsTable.createdAt,
       email: usersTable.email,
     })
@@ -533,6 +534,50 @@ router.post('/admin/agents/commission/trigger-order', async (req, res): Promise<
   }).onConflictDoNothing().returning();
 
   res.json({ ok: true, record: record ?? null, calculation: result });
+});
+
+// ── PATCH /admin/agents/applications/:id/stage ───────────────────────────
+router.patch('/admin/agents/applications/:id/stage', async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+  const id = parseInt(req.params['id'] ?? '', 10);
+  if (isNaN(id)) { res.status(400).json({ error: 'Invalid id' }); return; }
+
+  const VALID_STAGES = ['submitted', 'under_review', 'identity_verification', 'interview', 'approved', 'active'];
+  const { stage } = req.body as { stage: string };
+  if (!VALID_STAGES.includes(stage)) {
+    res.status(400).json({ error: `stage must be one of: ${VALID_STAGES.join(', ')}` }); return;
+  }
+
+  const [app] = await db
+    .update(agentApplicationsTable)
+    .set({ applicationStage: stage })
+    .where(eq(agentApplicationsTable.id, id))
+    .returning({ id: agentApplicationsTable.id, applicationStage: agentApplicationsTable.applicationStage });
+
+  if (!app) { res.status(404).json({ error: 'Application not found' }); return; }
+  res.json({ application: app });
+});
+
+// ── PATCH /admin/agents/:id/badge ─────────────────────────────────────────
+router.patch('/admin/agents/:id/badge', async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+  const id = parseInt(req.params['id'] ?? '', 10);
+  if (isNaN(id)) { res.status(400).json({ error: 'Invalid id' }); return; }
+
+  const VALID_BADGES = ['new_agent', 'verified', 'trusted', 'gold', 'platinum'];
+  const { badge } = req.body as { badge: string };
+  if (!VALID_BADGES.includes(badge)) {
+    res.status(400).json({ error: `badge must be one of: ${VALID_BADGES.join(', ')}` }); return;
+  }
+
+  const [profile] = await db
+    .update(agentProfilesTable)
+    .set({ badge })
+    .where(eq(agentProfilesTable.id, id))
+    .returning({ id: agentProfilesTable.id, badge: agentProfilesTable.badge });
+
+  if (!profile) { res.status(404).json({ error: 'Agent not found' }); return; }
+  res.json({ profile });
 });
 
 // ── GET /admin/agents/audit-logs ──────────────────────────────────────────

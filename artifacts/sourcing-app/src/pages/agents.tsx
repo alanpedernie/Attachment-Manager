@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { motion } from "framer-motion";
 import { Layout } from "@/components/layout";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AgentBadge } from "@/components/agent-badge";
 import {
   Loader2, MapPin, Star, ShoppingBag, Calendar, Users,
-  ArrowRight, Globe, Home,
+  ArrowRight, Globe, Home, Trophy, Shield,
 } from "lucide-react";
 
 interface PublicAgent {
@@ -16,10 +17,15 @@ interface PublicAgent {
   city: string | null;
   status: string;
   rating: string;
-  approvedAt: string | null;
+  badge: string;
   ordersCompleted: number;
+  customersHelped: number;
+  approvedAt: string | null;
   agentLocationType?: string | null;
+  countryCode?: string | null;
   countryName?: string | null;
+  serviceAreas?: string[] | null;
+  liveOrdersCompleted?: number;
 }
 
 function StarRating({ rating }: { rating: number }) {
@@ -35,20 +41,20 @@ function StarRating({ rating }: { rating: number }) {
               ? "fill-amber-400 text-amber-400"
               : i === full && half
               ? "fill-amber-200 text-amber-400"
-              : "text-muted-foreground/30"
+              : "text-muted-foreground/20"
           }`}
         />
       ))}
       {rating > 0 && (
-        <span className="ml-1 text-xs text-muted-foreground">
-          {parseFloat(String(rating)).toFixed(1)}
+        <span className="ml-1 text-xs font-semibold text-amber-600">
+          {rating.toFixed(1)}
         </span>
       )}
     </span>
   );
 }
 
-function AgentCard({ agent }: { agent: PublicAgent }) {
+function AgentCard({ agent, index }: { agent: PublicAgent; index: number }) {
   const initials = agent.fullName
     ? agent.fullName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()
     : agent.agentId.slice(-2);
@@ -63,72 +69,96 @@ function AgentCard({ agent }: { agent: PublicAgent }) {
     ? [agent.countryName, agent.city].filter(Boolean).join(", ") || "Diaspora"
     : agent.city ?? "Somaliland";
 
+  const orders = agent.liveOrdersCompleted ?? agent.ordersCompleted;
+
   return (
-    <Card className="group hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 border border-border/60">
-      <CardContent className="p-5 space-y-4">
-        {/* Avatar + header */}
-        <div className="flex items-start gap-4">
-          <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/10 flex items-center justify-center text-primary font-bold text-lg shrink-0 border border-primary/20">
-            {initials}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="font-semibold text-base leading-tight truncate">
-              {agent.fullName ?? agent.agentId}
-            </p>
-            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-              <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] px-2 py-0.5 font-medium">
-                ✓ Wakiil Xaqiijisan — Verified
-              </Badge>
-              {isDiaspora ? (
-                <Badge className="bg-purple-100 text-purple-800 border-purple-200 text-[10px] px-2 py-0.5">
-                  <Globe className="h-2.5 w-2.5 mr-0.5 inline" />Diaspora
-                </Badge>
-              ) : (
-                <Badge className="bg-primary/10 text-primary border-primary/20 text-[10px] px-2 py-0.5">
-                  <Home className="h-2.5 w-2.5 mr-0.5 inline" />Local
-                </Badge>
-              )}
-              <span className="font-mono text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                {agent.agentId}
-              </span>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.06, duration: 0.35 }}
+    >
+      <Link href={`/agents/${agent.agentId}`}>
+        <Card className="group hover:shadow-lg hover:-translate-y-1 transition-all duration-200 border border-border/60 cursor-pointer overflow-hidden">
+          {/* Top accent */}
+          <div className={`h-1 w-full ${isDiaspora
+            ? 'bg-gradient-to-r from-violet-400 to-purple-500'
+            : 'bg-gradient-to-r from-primary/60 to-primary'
+          }`} />
+          <CardContent className="p-5 space-y-4">
+            {/* Avatar + header */}
+            <div className="flex items-start gap-4">
+              <div className={`h-14 w-14 rounded-2xl flex items-center justify-center text-lg font-bold shrink-0 border-2 shadow-sm ${
+                isDiaspora
+                  ? 'bg-gradient-to-br from-violet-100 to-purple-100 text-violet-700 border-violet-200'
+                  : 'bg-gradient-to-br from-primary/20 to-primary/10 text-primary border-primary/20'
+              }`}>
+                {initials}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-base leading-tight truncate">
+                  {agent.fullName ?? agent.agentId}
+                </p>
+                <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                  <AgentBadge badge={agent.badge} size="sm" />
+                  {isDiaspora ? (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] bg-purple-100 text-purple-800 border border-purple-200 px-1.5 py-0.5 rounded-full">
+                      <Globe className="h-2.5 w-2.5" />Diaspora
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] bg-primary/10 text-primary border border-primary/20 px-1.5 py-0.5 rounded-full">
+                      <Home className="h-2.5 w-2.5" />Local
+                    </span>
+                  )}
+                  <span className="font-mono text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                    {agent.agentId}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="bg-muted/40 rounded-xl p-2.5">
-            <ShoppingBag className="h-3 w-3 mx-auto text-muted-foreground mb-0.5" />
-            <p className="text-lg font-bold leading-tight">{agent.ordersCompleted}</p>
-            <p className="text-[10px] text-muted-foreground">Dalabyo</p>
-          </div>
-          <div className="bg-muted/40 rounded-xl p-2.5">
-            <Star className="h-3 w-3 mx-auto text-muted-foreground mb-0.5" />
-            <p className="text-lg font-bold leading-tight">
-              {parseFloat(agent.rating) > 0 ? parseFloat(agent.rating).toFixed(1) : "—"}
-            </p>
-            <p className="text-[10px] text-muted-foreground">Qiimeyn</p>
-          </div>
-          <div className="bg-muted/40 rounded-xl p-2.5">
-            <Calendar className="h-3 w-3 mx-auto text-muted-foreground mb-0.5" />
-            <p className="text-lg font-bold leading-tight">{joinYear ?? "—"}</p>
-            <p className="text-[10px] text-muted-foreground">Sanad</p>
-          </div>
-        </div>
+            {/* Stats */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="bg-muted/40 rounded-xl p-2.5">
+                <ShoppingBag className="h-3 w-3 mx-auto text-muted-foreground mb-0.5" />
+                <p className="text-lg font-bold leading-tight">{orders}</p>
+                <p className="text-[10px] text-muted-foreground">Dalabyo</p>
+              </div>
+              <div className="bg-muted/40 rounded-xl p-2.5">
+                <Star className={`h-3 w-3 mx-auto mb-0.5 ${parseFloat(agent.rating) > 0 ? 'text-amber-400' : 'text-muted-foreground'}`} />
+                <p className="text-lg font-bold leading-tight">
+                  {parseFloat(agent.rating) > 0 ? parseFloat(agent.rating).toFixed(1) : "—"}
+                </p>
+                <p className="text-[10px] text-muted-foreground">Qiimeyn</p>
+              </div>
+              <div className="bg-muted/40 rounded-xl p-2.5">
+                <Calendar className="h-3 w-3 mx-auto text-muted-foreground mb-0.5" />
+                <p className="text-lg font-bold leading-tight">{joinYear ?? "—"}</p>
+                <p className="text-[10px] text-muted-foreground">Sanad</p>
+              </div>
+            </div>
 
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-1 border-t border-border/40">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <MapPin className="h-3 w-3 shrink-0" />
-            <span className="truncate">{location}</span>
-            {joinDate && (
-              <span className="text-muted-foreground/50 hidden sm:inline">· {joinDate}</span>
-            )}
-          </div>
-          {parseFloat(agent.rating) > 0 && <StarRating rating={parseFloat(agent.rating)} />}
-        </div>
-      </CardContent>
-    </Card>
+            {/* Footer */}
+            <div className="flex items-center justify-between pt-1 border-t border-border/40">
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <MapPin className="h-3 w-3 shrink-0" />
+                <span className="truncate">{location}</span>
+                {joinDate && (
+                  <span className="text-muted-foreground/50 hidden sm:inline">· {joinDate}</span>
+                )}
+              </div>
+              {parseFloat(agent.rating) > 0
+                ? <StarRating rating={parseFloat(agent.rating)} />
+                : (
+                  <span className="text-xs text-muted-foreground/60 group-hover:text-primary transition-colors flex items-center gap-1">
+                    Arag — View <ArrowRight className="h-3 w-3" />
+                  </span>
+                )
+              }
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
+    </motion.div>
   );
 }
 
@@ -144,13 +174,20 @@ export default function AgentsPage() {
   });
 
   const agents = data?.agents ?? [];
+  const local = agents.filter(a => a.agentLocationType !== "diaspora");
+  const diaspora = agents.filter(a => a.agentLocationType === "diaspora");
 
   return (
     <Layout>
       <div className="max-w-5xl mx-auto px-4 py-8 space-y-8">
 
         {/* Hero */}
-        <div className="text-center space-y-3 py-4">
+        <motion.div
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="text-center space-y-3 py-4"
+        >
           <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-medium mb-2">
             <Users className="h-3.5 w-3.5" />
             <span>Dalbo iyo Faa'iido Network</span>
@@ -164,7 +201,21 @@ export default function AgentsPage() {
           <p className="text-muted-foreground max-w-xl mx-auto text-sm leading-relaxed">
             We welcome agents in Somaliland and across the diaspora.
           </p>
-        </div>
+          <div className="flex justify-center gap-3 pt-2">
+            <Link href="/agents/leaderboard">
+              <Button variant="outline" size="sm" className="gap-2">
+                <Trophy className="h-3.5 w-3.5 text-amber-500" />
+                Isbaaraha — Leaderboard
+              </Button>
+            </Link>
+            <Link href="/trust-safety">
+              <Button variant="outline" size="sm" className="gap-2">
+                <Shield className="h-3.5 w-3.5 text-emerald-600" />
+                Amaan — Trust & Safety
+              </Button>
+            </Link>
+          </div>
+        </motion.div>
 
         {/* Loading */}
         {isLoading && (
@@ -188,21 +239,42 @@ export default function AgentsPage() {
           </Card>
         )}
 
-        {/* Grid */}
-        {agents.length > 0 && (
-          <>
-            <div className="flex items-center gap-4">
-              <p className="text-sm text-muted-foreground">
-                <span className="font-semibold text-foreground">{agents.length}</span>{" "}
-                wakiil firfircoon — active agent{agents.length !== 1 ? "s" : ""}
-              </p>
+        {/* Local agents */}
+        {local.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Home className="h-4 w-4 text-primary" />
+                <p className="font-semibold">Wakiillada Gudaha — Local Agents</p>
+              </div>
+              <div className="h-px flex-1 bg-border/50" />
+              <span className="text-xs text-muted-foreground">{local.length} agent{local.length !== 1 ? "s" : ""}</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {agents.map(agent => (
-                <AgentCard key={agent.id} agent={agent} />
+              {local.map((agent, i) => (
+                <AgentCard key={agent.id} agent={agent} index={i} />
               ))}
             </div>
-          </>
+          </div>
+        )}
+
+        {/* Diaspora agents */}
+        {diaspora.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Globe className="h-4 w-4 text-violet-600" />
+                <p className="font-semibold">Wakiillada Qurbo-joogta — Diaspora Agents</p>
+              </div>
+              <div className="h-px flex-1 bg-border/50" />
+              <span className="text-xs text-muted-foreground">{diaspora.length} agent{diaspora.length !== 1 ? "s" : ""}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {diaspora.map((agent, i) => (
+                <AgentCard key={agent.id} agent={agent} index={i} />
+              ))}
+            </div>
+          </div>
         )}
 
         {/* Dual CTA */}

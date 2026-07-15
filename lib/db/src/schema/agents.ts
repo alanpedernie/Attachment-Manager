@@ -62,6 +62,11 @@ export const agentApplicationsTable = pgTable('agent_applications', {
   payoutAccountHolder: text('payout_account_holder'),
   // Admin-managed
   status: text('status').notNull().default('pending'), // pending | approved | rejected | more_info_required
+  /**
+   * Fine-grained review stage shown to the applicant.
+   * submitted → under_review → identity_verification → interview → approved → active
+   */
+  applicationStage: text('application_stage').notNull().default('submitted'),
   adminNotes: text('admin_notes'),
   reviewedBy: text('reviewed_by').references(() => usersTable.id),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
@@ -99,6 +104,15 @@ export const agentProfilesTable = pgTable('agent_profiles', {
   city: text('city'),
   territory: text('territory'),
   rating: numeric('rating', { precision: 3, scale: 2 }).notNull().default('0'),
+  /**
+   * Badge tier — computed by admin or auto-assigned based on performance.
+   * new_agent | verified | trusted | gold | platinum
+   */
+  badge: text('badge').notNull().default('new_agent'),
+  /** Cached count of completed orders (updated on order completion). */
+  ordersCompleted: integer('orders_completed').notNull().default(0),
+  /** Cached count of unique customers helped. */
+  customersHelped: integer('customers_helped').notNull().default(0),
   /** 'local' | 'diaspora' */
   agentLocationType: text('agent_location_type').default('local'),
   countryCode: text('country_code'),

@@ -1,7 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Bil } from "@/components/bil";
+import { AgentBadge } from "@/components/agent-badge";
+import { ApplicationProgress } from "@/components/application-progress";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Loader2, CheckCircle, XCircle, MessageSquare, Users, UserCheck,
   ChevronRight, Info, Phone, Globe, FileText, ChevronDown, ChevronUp,
@@ -32,6 +36,7 @@ interface Application {
   idDocumentPath: string | null;
   adminNotes: string | null;
   status: string;
+  applicationStage: string;
   createdAt: string;
   email: string | null;
   // International fields
@@ -46,6 +51,7 @@ interface Application {
   payoutCountry: string | null;
   payoutAccountHolder: string | null;
 }
+
 interface AgentProfile {
   id: number;
   userId: string | null;
@@ -60,6 +66,7 @@ interface AgentProfile {
   lastName: string | null;
   role: string | null;
   rating: string;
+  badge: string;
   customerCount: number;
   orderCount: number;
   earnedCommission: string;
@@ -78,24 +85,35 @@ const AGENT_STATUS_COLOR: Record<string, string> = {
   inactive: "bg-gray-100 text-gray-700",
 };
 
+const APPLICATION_STAGES = [
+  { value: "submitted",             label: "Submitted — La Gudbiyay" },
+  { value: "under_review",          label: "Under Review — La Eegayaa" },
+  { value: "identity_verification", label: "Identity Verification — Xaqiijinta Aqoonsiga" },
+  { value: "interview",             label: "Interview — Wareysiga (optional)" },
+  { value: "approved",              label: "Approved — La Ansixiyay" },
+  { value: "active",                label: "Active — Firfircoon" },
+];
+
 function AppCard({
   app,
   onApprove,
   onReject,
   onMoreInfo,
+  onStageChange,
   approving,
 }: {
   app: Application;
   onApprove: () => void;
   onReject: () => void;
   onMoreInfo: () => void;
+  onStageChange: (stage: string) => void;
   approving: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const isPending = app.status === "pending" || app.status === "more_info_required";
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="hover:shadow-md transition-shadow border-border/60">
       <CardContent className="p-0">
         {/* Header row */}
         <div className="p-4 flex flex-wrap items-start justify-between gap-3">
@@ -131,7 +149,6 @@ function AppCard({
               </span>
               <span>· {new Date(app.createdAt).toLocaleDateString()}</span>
             </div>
-            {/* Why agent preview */}
             {app.whyAgent && (
               <p className="text-xs text-muted-foreground mt-1.5 italic line-clamp-2">
                 "{app.whyAgent}"
@@ -165,9 +182,44 @@ function AppCard({
           </div>
         </div>
 
-        {/* Expanded details */}
+        {/* Expanded */}
         {expanded && (
-          <div className="border-t bg-muted/20 px-4 pb-4 pt-3 space-y-3">
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="border-t bg-muted/20 px-4 pb-4 pt-3 space-y-4"
+          >
+            {/* Progress tracker */}
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Marxaladda Codsiga — Application Stage
+              </p>
+              <ApplicationProgress stage={app.applicationStage} status={app.status} />
+              {isPending && (
+                <div className="flex items-center gap-2 mt-3">
+                  <Select
+                    value={app.applicationStage}
+                    onValueChange={onStageChange}
+                  >
+                    <SelectTrigger className="h-8 text-xs w-auto min-w-[220px]">
+                      <SelectValue placeholder="Set stage..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {APPLICATION_STAGES.map(s => (
+                        <SelectItem key={s.value} value={s.value} className="text-xs">
+                          {s.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <span className="text-xs text-muted-foreground">← update applicant's progress view</span>
+                </div>
+              )}
+            </div>
+
+            {/* Fields grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               {app.zaadNumber && (
                 <div>
@@ -217,7 +269,6 @@ function AppCard({
                 <p className="text-sm bg-background rounded-lg p-3 border">{app.whyAgent}</p>
               </div>
             )}
-            {/* Diaspora-specific details */}
             {app.agentLocationType === "diaspora" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm border-t pt-3">
                 {app.serviceAreas && app.serviceAreas.length > 0 && (
@@ -262,7 +313,7 @@ function AppCard({
                 <p className="text-sm bg-amber-50 text-amber-800 rounded-lg p-3 border border-amber-200">{app.adminNotes}</p>
               </div>
             )}
-          </div>
+          </motion.div>
         )}
       </CardContent>
     </Card>
@@ -322,6 +373,19 @@ export default function AdminAgents() {
     onError: (err) => toast.error((err as Error).message),
   });
 
+  const stageMutation = useMutation({
+    mutationFn: async ({ id, stage }: { id: number; stage: string }) => {
+      const r = await authedFetch(`/api/admin/agents/applications/${id}/stage`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stage }),
+      });
+      const body = await r.json() as { error?: string };
+      if (!r.ok) throw new Error(body.error ?? "Stage update failed");
+      return body;
+    },
+    onSuccess: () => { toast.success("Stage updated."); qc.invalidateQueries({ queryKey: ["admin-agents"] }); },
+    onError: (err) => toast.error((err as Error).message),
+  });
+
   const { applications = [], profiles = [] } = data ?? {};
   const pendingApps = applications.filter(a => a.status === "pending" || a.status === "more_info_required");
 
@@ -330,12 +394,16 @@ export default function AdminAgents() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <Bil so="Wakiillada" en="Agents" size="2xl" />
         {pendingApps.length > 0 && (
-          <Badge className="bg-amber-500 text-white animate-pulse">{pendingApps.length} codsiyad sugayaa — pending</Badge>
+          <Badge className="bg-amber-500 text-white animate-pulse">
+            {pendingApps.length} codsiyad sugayaa — pending
+          </Badge>
         )}
       </div>
 
       {isLoading ? (
-        <div className="flex h-48 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
+        <div className="flex h-48 items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
       ) : (
         <Tabs defaultValue={pendingApps.length > 0 ? "applications" : "agents"}>
           <TabsList>
@@ -343,7 +411,9 @@ export default function AdminAgents() {
               <MessageSquare className="h-4 w-4" />
               Codsiyada — Applications
               {pendingApps.length > 0 && (
-                <span className="ml-1 bg-destructive text-destructive-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full">{pendingApps.length}</span>
+                <span className="ml-1 bg-destructive text-destructive-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  {pendingApps.length}
+                </span>
               )}
             </TabsTrigger>
             <TabsTrigger value="agents" className="gap-2">
@@ -356,10 +426,12 @@ export default function AdminAgents() {
           {/* ── Applications tab ── */}
           <TabsContent value="applications" className="space-y-3 mt-4">
             {applications.length === 0 && (
-              <Card><CardContent className="py-12 text-center text-muted-foreground">
-                <MessageSquare className="h-10 w-10 mx-auto mb-2 opacity-30" />
-                <p>Wali codsi ma jiro. No applications yet.</p>
-              </CardContent></Card>
+              <Card>
+                <CardContent className="py-12 text-center text-muted-foreground">
+                  <MessageSquare className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                  <p>Wali codsi ma jiro. No applications yet.</p>
+                </CardContent>
+              </Card>
             )}
             {applications.map(app => (
               <AppCard
@@ -369,6 +441,7 @@ export default function AdminAgents() {
                 onApprove={() => approveMutation.mutate(app.id)}
                 onReject={() => { setTargetApp(app); setReason(""); setRejectOpen(true); }}
                 onMoreInfo={() => { setTargetApp(app); setReason(""); setMoreInfoOpen(true); }}
+                onStageChange={(stage) => stageMutation.mutate({ id: app.id, stage })}
               />
             ))}
           </TabsContent>
@@ -376,59 +449,71 @@ export default function AdminAgents() {
           {/* ── Agents tab ── */}
           <TabsContent value="agents" className="space-y-3 mt-4">
             {profiles.length === 0 && (
-              <Card><CardContent className="py-12 text-center text-muted-foreground">
-                <Users className="h-10 w-10 mx-auto mb-2 opacity-30" />
-                <p>Wali wakiil la ansixin. No approved agents yet.</p>
-              </CardContent></Card>
+              <Card>
+                <CardContent className="py-12 text-center text-muted-foreground">
+                  <Users className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                  <p>Wali wakiil la ansixin. No approved agents yet.</p>
+                </CardContent>
+              </Card>
             )}
             {profiles.map(p => (
-              <Link key={p.id} href={`/admin/agents/${p.id}`}>
-                <Card className="hover:shadow-md transition-shadow cursor-pointer">
-                  <CardContent className="p-4 flex items-center gap-4">
-                    {/* Avatar */}
-                    <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
-                      {(p.fullName ?? p.firstName ?? p.email ?? "?")[0].toUpperCase()}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-mono font-bold text-sm text-primary">{p.agentId}</span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full ${AGENT_STATUS_COLOR[p.status] ?? "bg-gray-100"}`}>{p.status}</span>
-                        {p.role === "senior_agent" && <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">Senior</span>}
+              <motion.div
+                key={p.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.25 }}
+              >
+                <Link href={`/admin/agents/${p.id}`}>
+                  <Card className="hover:shadow-md transition-shadow cursor-pointer border-border/60">
+                    <CardContent className="p-4 flex items-center gap-4">
+                      <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary font-bold text-sm shrink-0">
+                        {(p.fullName ?? p.firstName ?? p.email ?? "?")[0].toUpperCase()}
                       </div>
-                      <p className="text-sm font-medium">{p.fullName ?? (p.firstName ? `${p.firstName} ${p.lastName ?? ""}`.trim() : p.email)}</p>
-                      {p.fullName && p.email && <p className="text-xs text-muted-foreground">{p.email}</p>}
-                      {p.city && <p className="text-xs text-muted-foreground">{p.city}</p>}
-                    </div>
-
-                    {/* Stats */}
-                    <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground shrink-0">
-                      <div className="text-center">
-                        <div className="flex items-center gap-1 mb-0.5"><Users className="h-3 w-3" /></div>
-                        <p className="font-bold text-foreground">{p.customerCount}</p>
-                        <p>macaamiil</p>
-                      </div>
-                      <div className="text-center">
-                        <div className="flex items-center gap-1 mb-0.5"><ShoppingBag className="h-3 w-3" /></div>
-                        <p className="font-bold text-foreground">{p.orderCount}</p>
-                        <p>dalab</p>
-                      </div>
-                      <div className="text-center">
-                        <div className="flex items-center gap-1 mb-0.5"><DollarSign className="h-3 w-3" /></div>
-                        <p className="font-bold text-foreground">${parseFloat(p.earnedCommission).toFixed(2)}</p>
-                        <p>gunno</p>
-                      </div>
-                      {parseFloat(p.rating) > 0 && (
-                        <div className="text-center">
-                          <div className="flex items-center gap-1 mb-0.5"><Star className="h-3 w-3" /></div>
-                          <p className="font-bold text-foreground">{parseFloat(p.rating).toFixed(1)}</p>
-                          <p>qiime</p>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-sm text-primary">{p.agentId}</span>
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full ${AGENT_STATUS_COLOR[p.status] ?? "bg-gray-100"}`}>
+                            {p.status}
+                          </span>
+                          {p.role === "senior_agent" && (
+                            <span className="text-[10px] bg-purple-100 text-purple-700 px-2 py-0.5 rounded-full">Senior</span>
+                          )}
+                          <AgentBadge badge={p.badge ?? "new_agent"} size="sm" />
                         </div>
-                      )}
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                  </CardContent>
-                </Card>
-              </Link>
+                        <p className="text-sm font-medium">{p.fullName ?? (p.firstName ? `${p.firstName} ${p.lastName ?? ""}`.trim() : p.email)}</p>
+                        {p.fullName && p.email && <p className="text-xs text-muted-foreground">{p.email}</p>}
+                        {p.city && <p className="text-xs text-muted-foreground">{p.city}</p>}
+                      </div>
+
+                      <div className="hidden sm:flex items-center gap-4 text-xs text-muted-foreground shrink-0">
+                        <div className="text-center">
+                          <Users className="h-3 w-3 mx-auto mb-0.5" />
+                          <p className="font-bold text-foreground">{p.customerCount}</p>
+                          <p>macaamiil</p>
+                        </div>
+                        <div className="text-center">
+                          <ShoppingBag className="h-3 w-3 mx-auto mb-0.5" />
+                          <p className="font-bold text-foreground">{p.orderCount}</p>
+                          <p>dalab</p>
+                        </div>
+                        <div className="text-center">
+                          <DollarSign className="h-3 w-3 mx-auto mb-0.5" />
+                          <p className="font-bold text-foreground">${parseFloat(p.earnedCommission).toFixed(2)}</p>
+                          <p>gunno</p>
+                        </div>
+                        {parseFloat(p.rating) > 0 && (
+                          <div className="text-center">
+                            <Star className="h-3 w-3 mx-auto mb-0.5" />
+                            <p className="font-bold text-foreground">{parseFloat(p.rating).toFixed(1)}</p>
+                            <p>qiime</p>
+                          </div>
+                        )}
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                    </CardContent>
+                  </Card>
+                </Link>
+              </motion.div>
             ))}
           </TabsContent>
         </Tabs>

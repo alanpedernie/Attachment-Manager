@@ -152,8 +152,15 @@ router.get('/agents', async (req, res): Promise<void> => {
       city: agentProfilesTable.city,
       status: agentProfilesTable.status,
       rating: agentProfilesTable.rating,
+      badge: agentProfilesTable.badge,
+      ordersCompleted: agentProfilesTable.ordersCompleted,
+      customersHelped: agentProfilesTable.customersHelped,
       approvedAt: agentProfilesTable.approvedAt,
-      ordersCompleted: sql<number>`(
+      agentLocationType: agentProfilesTable.agentLocationType,
+      countryCode: agentProfilesTable.countryCode,
+      countryName: agentProfilesTable.countryName,
+      serviceAreas: agentProfilesTable.serviceAreas,
+      liveOrdersCompleted: sql<number>`(
         SELECT COUNT(*) FROM orders
         WHERE assisted_by_agent_id = agent_profiles.id
         AND status IN ('delivered', 'completed', 'payment_confirmed', 'processing', 'shipped')
@@ -486,6 +493,80 @@ router.get('/agent/referral', async (req, res): Promise<void> => {
     referralLink: `${baseUrl}/register?agent=${profile.referralCode}`,
     referrals,
   });
+});
+
+// ── GET /agents/leaderboard — Public ─────────────────────────────────────
+router.get('/agents/leaderboard', async (req, res): Promise<void> => {
+  const base = db
+    .select({
+      id: agentProfilesTable.id,
+      agentId: agentProfilesTable.agentId,
+      fullName: agentProfilesTable.fullName,
+      city: agentProfilesTable.city,
+      rating: agentProfilesTable.rating,
+      badge: agentProfilesTable.badge,
+      ordersCompleted: agentProfilesTable.ordersCompleted,
+      customersHelped: agentProfilesTable.customersHelped,
+      approvedAt: agentProfilesTable.approvedAt,
+      agentLocationType: agentProfilesTable.agentLocationType,
+      countryCode: agentProfilesTable.countryCode,
+      countryName: agentProfilesTable.countryName,
+      serviceAreas: agentProfilesTable.serviceAreas,
+      // live order count for leaderboard accuracy
+      liveOrdersCompleted: sql<number>`(
+        SELECT COUNT(*) FROM orders
+        WHERE assisted_by_agent_id = agent_profiles.id
+        AND status IN ('delivered','completed','payment_confirmed','processing','shipped')
+      )::int`,
+    })
+    .from(agentProfilesTable)
+    .where(eq(agentProfilesTable.status, 'active'));
+
+  const all = await base.orderBy(desc(agentProfilesTable.ordersCompleted));
+
+  const topLocal = all.filter(a => a.agentLocationType !== 'diaspora').slice(0, 10);
+  const topDiaspora = all.filter(a => a.agentLocationType === 'diaspora').slice(0, 10);
+  const highestRated = [...all]
+    .filter(a => parseFloat(a.rating) > 0)
+    .sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating))
+    .slice(0, 10);
+  const mostOrders = [...all]
+    .sort((a, b) => (b.liveOrdersCompleted ?? 0) - (a.liveOrdersCompleted ?? 0))
+    .slice(0, 10);
+
+  res.json({ topLocal, topDiaspora, highestRated, mostOrders });
+});
+
+// ── GET /agents/:agentId — Public agent profile ────────────────────────────
+router.get('/agents/:agentId', async (req, res): Promise<void> => {
+  const agentId = req.params['agentId'] ?? '';
+  const [agent] = await db
+    .select({
+      id: agentProfilesTable.id,
+      agentId: agentProfilesTable.agentId,
+      fullName: agentProfilesTable.fullName,
+      city: agentProfilesTable.city,
+      status: agentProfilesTable.status,
+      rating: agentProfilesTable.rating,
+      badge: agentProfilesTable.badge,
+      ordersCompleted: agentProfilesTable.ordersCompleted,
+      customersHelped: agentProfilesTable.customersHelped,
+      approvedAt: agentProfilesTable.approvedAt,
+      agentLocationType: agentProfilesTable.agentLocationType,
+      countryCode: agentProfilesTable.countryCode,
+      countryName: agentProfilesTable.countryName,
+      serviceAreas: agentProfilesTable.serviceAreas,
+      liveOrdersCompleted: sql<number>`(
+        SELECT COUNT(*) FROM orders
+        WHERE assisted_by_agent_id = agent_profiles.id
+        AND status IN ('delivered','completed','payment_confirmed','processing','shipped')
+      )::int`,
+    })
+    .from(agentProfilesTable)
+    .where(and(eq(agentProfilesTable.agentId, agentId), eq(agentProfilesTable.status, 'active')));
+
+  if (!agent) { res.status(404).json({ error: 'Agent not found' }); return; }
+  res.json({ agent });
 });
 
 // ── GET /agent/customers/search ───────────────────────────────────────────

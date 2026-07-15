@@ -27,6 +27,9 @@ import AdminAgentDetail from '@/pages/admin/agents/detail';
 // Agent pages
 import BecomeAgent from '@/pages/become-agent';
 import AgentsPage from '@/pages/agents';
+import AgentLeaderboard from '@/pages/agents/leaderboard';
+import AgentPublicProfile from '@/pages/agents/profile';
+import TrustSafety from '@/pages/trust-safety';
 import AgentDashboard from '@/pages/agent/dashboard';
 import AgentCustomers from '@/pages/agent/customers';
 import AgentOrders from '@/pages/agent/orders/index';
@@ -55,6 +58,9 @@ function Router() {
       <Route path="/forgot-password" component={ForgotPassword} />
       <Route path="/reset-password" component={ResetPassword} />
       <Route path="/become-agent" component={BecomeAgent} />
+      <Route path="/trust-safety" component={TrustSafety} />
+      <Route path="/agents/leaderboard" component={AgentLeaderboard} />
+      <Route path="/agents/:agentId" component={AgentPublicProfile} />
       <Route path="/agents" component={AgentsPage} />
 
       {/* Customer-authenticated routes */}
