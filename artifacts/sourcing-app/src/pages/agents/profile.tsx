@@ -68,7 +68,8 @@ export default function AgentProfile() {
     queryKey: ['agent-public-profile', agentId],
     queryFn: async () => {
       const r = await fetch(`/api/agents/${agentId}`);
-      if (!r.ok) throw new Error('Agent not found');
+      if (r.status === 404) throw new Error('not_found');
+      if (!r.ok) throw new Error(`server_error_${r.status}`);
       return r.json() as Promise<{ agent: PublicAgentProfile }>;
     },
     enabled: !!agentId,
@@ -107,11 +108,23 @@ export default function AgentProfile() {
     </Layout>
   );
 
+  const isNotFound = !agent && (error as Error | null)?.message === 'not_found';
+  const isServerError = !agent && (error as Error | null)?.message?.startsWith('server_error');
+
   if (error || !agent) return (
     <Layout>
       <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-4">
-        <p className="text-2xl font-bold">Agent not found</p>
-        <p className="text-muted-foreground">This agent profile does not exist or may have been removed.</p>
+        {isServerError ? (
+          <>
+            <p className="text-2xl font-bold">Something went wrong</p>
+            <p className="text-muted-foreground">We couldn't load this agent profile. Please try again in a moment.</p>
+          </>
+        ) : isNotFound || !agent ? (
+          <>
+            <p className="text-2xl font-bold">Agent not found</p>
+            <p className="text-muted-foreground">This agent profile does not exist or may have been removed.</p>
+          </>
+        ) : null}
         <Link href="/agents">
           <Button variant="outline" className="gap-2">
             <ArrowLeft className="h-4 w-4" />Back to agents

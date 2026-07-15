@@ -1,3 +1,4 @@
+import { authedFetch } from "@/lib/authed-fetch";
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -28,7 +29,7 @@ export default function NewAssistedOrder() {
   const { data: searchData, isLoading: searching } = useQuery<{ customers: Customer[] }>({
     queryKey: ["agent-customer-search", search],
     queryFn: async () => {
-      const r = await fetch(`/api/agent/customers/search?q=${encodeURIComponent(search)}`);
+      const r = await authedFetch(`/api/agent/customers/search?q=${encodeURIComponent(search)}`);
       if (!r.ok) throw new Error("Search failed");
       return r.json();
     },
@@ -39,7 +40,7 @@ export default function NewAssistedOrder() {
     mutationFn: async () => {
       if (!selectedCustomer) throw new Error("Select a customer first");
       if (!form.platform) throw new Error("Select a platform");
-      const r = await fetch("/api/agent/orders/assisted", {
+      const r = await authedFetch("/api/agent/orders/assisted", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ customerId: selectedCustomer.id, ...form, quantity: parseInt(form.quantity) || 1 }),

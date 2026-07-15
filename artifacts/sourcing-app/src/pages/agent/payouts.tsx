@@ -1,3 +1,4 @@
+import { authedFetch } from "@/lib/authed-fetch";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bil } from "@/components/bil";
@@ -38,7 +39,7 @@ export default function AgentPayouts() {
   const { data, isLoading } = useQuery<{ payouts: Payout[]; methods: PayoutMethod[] }>({
     queryKey: ["agent-payouts"],
     queryFn: async () => {
-      const r = await fetch("/api/agent/payouts");
+      const r = await authedFetch("/api/agent/payouts");
       if (!r.ok) throw new Error("Failed to load");
       return r.json();
     },
@@ -46,7 +47,7 @@ export default function AgentPayouts() {
 
   const mutation = useMutation({
     mutationFn: async () => {
-      const r = await fetch("/api/agent/payouts/request", {
+      const r = await authedFetch("/api/agent/payouts/request", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ payoutMethodId: selectedMethod ? parseInt(selectedMethod) : undefined, note: note || undefined }),

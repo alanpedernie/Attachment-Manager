@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRoute, useLocation } from "wouter";
+import { authedFetch } from "@/lib/authed-fetch";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bil } from "@/components/bil";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -73,7 +74,7 @@ export default function AdminAgentDetail() {
   const { data, isLoading, error } = useQuery<AgentDetailData>({
     queryKey: ["admin-agent-detail", agentId],
     queryFn: async () => {
-      const r = await fetch(`/api/admin/agents/${agentId}`);
+      const r = await authedFetch(`/api/admin/agents/${agentId}`);
       if (!r.ok) throw new Error("Failed to load");
       return r.json();
     },
@@ -83,7 +84,7 @@ export default function AdminAgentDetail() {
   function useAction(url: string, method = "POST", successMsg?: string) {
     return useMutation({
       mutationFn: async (body?: Record<string, unknown>) => {
-        const r = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+        const r = await authedFetch(url, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
         const res = await r.json();
         if (!r.ok) throw new Error(res.error || "Action failed");
         return res;
@@ -98,7 +99,7 @@ export default function AdminAgentDetail() {
   const upgradeMut = useAction(`/api/admin/agents/${agentId}/upgrade`, "POST", "Wakiilka waa kor loo qaaday!");
   const setPlanMut = useMutation({
     mutationFn: async () => {
-      const r = await fetch(`/api/admin/agents/${agentId}/commission-plan`, {
+      const r = await authedFetch(`/api/admin/agents/${agentId}/commission-plan`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...planForm, percentRate: planForm.percentRate || null, fixedAmount: planForm.fixedAmount || null }),
       });
@@ -111,7 +112,7 @@ export default function AdminAgentDetail() {
   });
   const createAgreeMut = useMutation({
     mutationFn: async () => {
-      const r = await fetch(`/api/admin/agents/${agentId}/agreement`, {
+      const r = await authedFetch(`/api/admin/agents/${agentId}/agreement`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(agreeForm),
       });
       const body = await r.json();
@@ -123,7 +124,7 @@ export default function AdminAgentDetail() {
   });
   const linkCustomerMut = useMutation({
     mutationFn: async () => {
-      const r = await fetch(`/api/admin/agents/${agentId}/customers/link`, {
+      const r = await authedFetch(`/api/admin/agents/${agentId}/customers/link`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: customerIdToLink }),
       });
       const body = await r.json();
@@ -135,7 +136,7 @@ export default function AdminAgentDetail() {
   });
   const approvePayoutMut = useMutation({
     mutationFn: async (payoutId: number) => {
-      const r = await fetch(`/api/admin/agents/${agentId}/payouts/${payoutId}/approve`, {
+      const r = await authedFetch(`/api/admin/agents/${agentId}/payouts/${payoutId}/approve`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}),
       });
       const body = await r.json();
@@ -147,7 +148,7 @@ export default function AdminAgentDetail() {
   });
   const approveCommMut = useMutation({
     mutationFn: async (recordId: number) => {
-      const r = await fetch(`/api/admin/agents/commission/approve/${recordId}`, { method: "POST" });
+      const r = await authedFetch(`/api/admin/agents/commission/approve/${recordId}`, { method: "POST" });
       const body = await r.json();
       if (!r.ok) throw new Error(body.error || "Failed");
       return body;
@@ -157,7 +158,7 @@ export default function AdminAgentDetail() {
   });
   const setRatingMut = useMutation({
     mutationFn: async () => {
-      const r = await fetch(`/api/admin/agents/${agentId}/rating`, {
+      const r = await authedFetch(`/api/admin/agents/${agentId}/rating`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rating: parseFloat(ratingValue) }),
       });

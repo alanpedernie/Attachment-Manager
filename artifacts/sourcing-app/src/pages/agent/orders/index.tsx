@@ -1,3 +1,4 @@
+import { authedFetch } from "@/lib/authed-fetch";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Bil } from "@/components/bil";
@@ -41,7 +42,7 @@ export default function AgentOrders() {
   const { data, isLoading } = useQuery<{ orders: AgentOrder[] }>({
     queryKey: ["agent-orders"],
     queryFn: async () => {
-      const r = await fetch("/api/agent/orders");
+      const r = await authedFetch("/api/agent/orders");
       if (!r.ok) throw new Error("Failed to load");
       return r.json();
     },

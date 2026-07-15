@@ -1,3 +1,4 @@
+import { authedFetch } from "@/lib/authed-fetch";
 import { useQuery } from "@tanstack/react-query";
 import { Bil } from "@/components/bil";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +20,7 @@ export default function AgentReferral() {
   const { data, isLoading } = useQuery<ReferralData>({
     queryKey: ["agent-referral"],
     queryFn: async () => {
-      const r = await fetch("/api/agent/referral");
+      const r = await authedFetch("/api/agent/referral");
       if (!r.ok) throw new Error("Failed to load");
       return r.json();
     },

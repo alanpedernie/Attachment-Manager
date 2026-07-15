@@ -1,3 +1,4 @@
+import { authedFetch } from "@/lib/authed-fetch";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bil } from "@/components/bil";
@@ -33,7 +34,7 @@ export default function AgentAgreement() {
   const { data, isLoading } = useQuery<{ agreement: Agreement | null }>({
     queryKey: ["agent-agreement"],
     queryFn: async () => {
-      const r = await fetch("/api/agent/agreement");
+      const r = await authedFetch("/api/agent/agreement");
       if (!r.ok) throw new Error("Failed to load");
       return r.json();
     },
@@ -42,7 +43,7 @@ export default function AgentAgreement() {
   const mutation = useMutation({
     mutationFn: async () => {
       if (!acceptedName.trim()) throw new Error("Please enter your full name.");
-      const r = await fetch(`/api/agent/agreement/${data?.agreement?.id}/accept`, {
+      const r = await authedFetch(`/api/agent/agreement/${data?.agreement?.id}/accept`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ acceptedName: acceptedName.trim() }),
