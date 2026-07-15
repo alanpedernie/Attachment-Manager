@@ -20,6 +20,7 @@ import {
   orderImagesTable,
 } from '@workspace/db';
 import { insertAgentApplicationSchema } from '@workspace/db';
+import { sendMail } from '../lib/mailer.js';
 
 const router: IRouter = Router();
 
@@ -210,6 +211,33 @@ router.post('/agent/apply', async (req, res): Promise<void> => {
 
   // Promote to agent_pending
   await db.update(usersTable).set({ role: 'agent_pending' }).where(eq(usersTable.id, userId));
+
+  // Notify admin — fire-and-forget, never blocks the response
+  const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmail) {
+    const applicantName = parsed.data.fullName || 'Unknown';
+    const agentType = parsed.data.agentLocationType ?? 'N/A';
+    const country = parsed.data.countryName ?? 'N/A';
+    const city = parsed.data.city || 'N/A';
+    const dashboardUrl = `${process.env.APP_ORIGIN ?? 'https://dalboiyofaido.com'}/admin/applications`;
+
+    sendMail({
+      to: adminEmail,
+      subject: `New agent application from ${applicantName}`,
+      html: `
+        <h2>New Agent Application</h2>
+        <table cellpadding="6" cellspacing="0">
+          <tr><td><strong>Name</strong></td><td>${applicantName}</td></tr>
+          <tr><td><strong>Agent type</strong></td><td>${agentType}</td></tr>
+          <tr><td><strong>Country</strong></td><td>${country}</td></tr>
+          <tr><td><strong>City</strong></td><td>${city}</td></tr>
+        </table>
+        <p><a href="${dashboardUrl}">Review applications in the admin dashboard →</a></p>
+      `.trim(),
+    }).catch((err: unknown) => {
+      console.error('[agent/apply] Failed to send admin notification email:', err);
+    });
+  }
 
   res.status(201).json({ application: app });
 });
