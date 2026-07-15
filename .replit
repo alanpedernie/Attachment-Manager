@@ -29,5 +29,8 @@ SMTP_PORT = "587"
 SMTP_SENDER_NAME = "Dalbo iyo Faa'iido"
 SMTP_USER = "support@dalboiyofaido.com"
 
+[userenv.production]
+SEED_SECRET = "DIF_2026_9Yk3!QmP#74xLzAa8BnC5"
+
 [nix]
 channel = "stable-25_05"

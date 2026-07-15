@@ -1,0 +1,257 @@
+{
+  "products": [
+    {
+      "product": {
+        "slug": "luxury-golden-envelope-clutch-jewelry-set",
+        "name": "Luxury Golden Envelope Clutch & Jewelry Set",
+        "name_so": "Boorsada Habeenka iyo Set Burkaato oo Dahabi ah",
+        "category": "bags",
+        "description": "A complete luxury evening set featuring an elegant bag, necklace, earrings and bracelet with sparkling decorative stones. Designed for weddings, engagements, parties and other special occasions. Stylish, coordinated and ready to complete an elegant look.",
+        "description_so": "Set habeen oo dhammeystiran kana kooban boorso qurux badan, kabtan, luugo iyo gacan-gashi dhalaalaya. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah. Naqshad isku dhafan oo haweeneyda siinaysa muuqaal xarrago leh.",
+        "available_colors": [
+          "Golden"
+        ],
+        "moq": 1,
+        "status": "limited",
+        "tags": [
+          "new_arrival",
+          "premium",
+          "limited_offer",
+          "trending"
+        ],
+        "supplier_cost": "8.00",
+        "internal_notes": "Supplier cost USD 8 per complete bag + jewelry set. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/32de4116-2dc3-438a-9215-2219ca3b2522",
+          "isCover": true,
+          "displayOrder": 0
+        }
+      ]
+    },
+    {
+      "product": {
+        "slug": "luxury-golden-bow-handbag-jewelry-set",
+        "name": "Luxury Golden Bow-Handle Handbag & Jewelry Set",
+        "name_so": "Boorsada Habeenka iyo Set Burkaato oo Cirro Dahabi ah",
+        "category": "bags",
+        "description": "A complete luxury evening set featuring an elegant bag, necklace, earrings and bracelet with sparkling decorative stones. Designed for weddings, engagements, parties and other special occasions. Stylish, coordinated and ready to complete an elegant look.",
+        "description_so": "Set habeen oo dhammeystiran kana kooban boorso qurux badan, kabtan, luugo iyo gacan-gashi dhalaalaya. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah. Naqshad isku dhafan oo haweeneyda siinaysa muuqaal xarrago leh.",
+        "available_colors": [
+          "Golden"
+        ],
+        "moq": 1,
+        "status": "limited",
+        "tags": [
+          "new_arrival",
+          "premium",
+          "limited_offer",
+          "trending"
+        ],
+        "supplier_cost": "8.00",
+        "internal_notes": "Supplier cost USD 8 per complete bag + jewelry set. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/aacbbe97-f548-4280-8dff-9995391bb744",
+          "isCover": true,
+          "displayOrder": 0
+        }
+      ]
+    },
+    {
+      "product": {
+        "slug": "luxury-silver-crystal-envelope-clutch-jewelry-set",
+        "name": "Luxury Silver Crystal Envelope Clutch & Jewelry Set",
+        "name_so": "Boorsada Habeenka iyo Set Burkaato oo Lacag Dhalaalaya ah",
+        "category": "bags",
+        "description": "A complete luxury evening set featuring an elegant bag, necklace, earrings and bracelet with sparkling decorative stones. Designed for weddings, engagements, parties and other special occasions. Stylish, coordinated and ready to complete an elegant look.",
+        "description_so": "Set habeen oo dhammeystiran kana kooban boorso qurux badan, kabtan, luugo iyo gacan-gashi dhalaalaya. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah. Naqshad isku dhafan oo haweeneyda siinaysa muuqaal xarrago leh.",
+        "available_colors": [
+          "Silver"
+        ],
+        "moq": 1,
+        "status": "limited",
+        "tags": [
+          "new_arrival",
+          "premium",
+          "limited_offer",
+          "trending"
+        ],
+        "supplier_cost": "8.00",
+        "internal_notes": "Supplier cost USD 8 per complete bag + jewelry set. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/b1a5eba7-9cdb-4065-be44-77242cbb2948",
+          "isCover": true,
+          "displayOrder": 0
+        },
+        {
+          "objectPath": "/objects/products/be582796-6ce9-4aa2-b54e-be1a29f815f4",
+          "isCover": false,
+          "displayOrder": 1
+        }
+      ]
+    },
+    {
+      "product": {
+        "slug": "luxury-light-gold-textured-clutch-jewelry-set",
+        "name": "Luxury Light Gold Textured Clutch & Jewelry Set",
+        "name_so": "Boorsada Habeenka iyo Set Burkaato oo Dahab Fudud ah",
+        "category": "bags",
+        "description": "A complete luxury evening set featuring an elegant bag, necklace, earrings and bracelet with sparkling decorative stones. Designed for weddings, engagements, parties and other special occasions. Stylish, coordinated and ready to complete an elegant look.",
+        "description_so": "Set habeen oo dhammeystiran kana kooban boorso qurux badan, kabtan, luugo iyo gacan-gashi dhalaalaya. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah. Naqshad isku dhafan oo haweeneyda siinaysa muuqaal xarrago leh.",
+        "available_colors": [
+          "Light Gold"
+        ],
+        "moq": 1,
+        "status": "limited",
+        "tags": [
+          "new_arrival",
+          "premium",
+          "limited_offer",
+          "trending"
+        ],
+        "supplier_cost": "8.00",
+        "internal_notes": "Supplier cost USD 8 per complete bag + jewelry set. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/4b257fa4-3bc4-479f-9549-65c73bde1fd0",
+          "isCover": true,
+          "displayOrder": 0
+        }
+      ]
+    },
+    {
+      "product": {
+        "slug": "luxury-silver-glitter-clutch-jewelry-set",
+        "name": "Luxury Silver Glitter Clutch & Jewelry Set",
+        "name_so": "Boorsada Habeenka iyo Set Burkaato oo Lacagaha Dhalaalaya ah",
+        "category": "bags",
+        "description": "A complete luxury evening set featuring an elegant bag, necklace, earrings and bracelet with sparkling decorative stones. Designed for weddings, engagements, parties and other special occasions. Stylish, coordinated and ready to complete an elegant look.",
+        "description_so": "Set habeen oo dhammeystiran kana kooban boorso qurux badan, kabtan, luugo iyo gacan-gashi dhalaalaya. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah. Naqshad isku dhafan oo haweeneyda siinaysa muuqaal xarrago leh.",
+        "available_colors": [
+          "Silver"
+        ],
+        "moq": 1,
+        "status": "limited",
+        "tags": [
+          "new_arrival",
+          "premium",
+          "limited_offer",
+          "trending"
+        ],
+        "supplier_cost": "8.00",
+        "internal_notes": "Supplier cost USD 8 per complete bag + jewelry set. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/461c3729-e98b-4bf6-865b-dbab2dab0066",
+          "isCover": true,
+          "displayOrder": 0
+        }
+      ]
+    },
+    {
+      "product": {
+        "slug": "xariir-premium-evening-dress-white",
+        "name": "Xariir Premium Long-Sleeve Evening Dress – White",
+        "name_so": "Dharka Xariirta Dheer ee Dumarka – Cad",
+        "category": "womens_fashion",
+        "description": "An elegant full-length women's evening dress with long sleeves, a flowing skirt and a flattering gathered waist. Designed in Denmark and professionally sewn. Suitable for weddings, engagements, celebrations and other special occasions.",
+        "description_so": "Dhar dumar oo dheer, gacmo dhaadheer leh, dhexda si qurux badan looga habeeyey, goonnaduna si jilicsan u fidsan tahay. Naqshadda waxaa lagu sameeyey Denmark, waxaana loo tolay si xirfad leh. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah.",
+        "available_colors": [
+          "White"
+        ],
+        "moq": 1,
+        "status": "available",
+        "tags": [
+          "premium",
+          "new_arrival",
+          "special_occasion",
+          "designed_in_denmark"
+        ],
+        "supplier_cost": "60.00",
+        "internal_notes": "Production cost USD 50–70 per dress depending on size and sewing. Designed in Denmark. Material: silk-look premium flowing fabric. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/dd48f6da-103d-4147-a82c-7f8f77363af1",
+          "isCover": true,
+          "displayOrder": 0
+        }
+      ]
+    },
+    {
+      "product": {
+        "slug": "xariir-premium-evening-dress-sage-green",
+        "name": "Xariir Premium Long-Sleeve Evening Dress – Sage Green",
+        "name_so": "Dharka Xariirta Dheer ee Dumarka – Cagaar",
+        "category": "womens_fashion",
+        "description": "An elegant full-length women's evening dress with long sleeves, a flowing skirt and a flattering gathered waist. Designed in Denmark and professionally sewn. Suitable for weddings, engagements, celebrations and other special occasions.",
+        "description_so": "Dhar dumar oo dheer, gacmo dhaadheer leh, dhexda si qurux badan looga habeeyey, goonnaduna si jilicsan u fidsan tahay. Naqshadda waxaa lagu sameeyey Denmark, waxaana loo tolay si xirfad leh. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah.",
+        "available_colors": [
+          "Sage Green"
+        ],
+        "moq": 1,
+        "status": "available",
+        "tags": [
+          "premium",
+          "new_arrival",
+          "special_occasion",
+          "designed_in_denmark"
+        ],
+        "supplier_cost": "60.00",
+        "internal_notes": "Production cost USD 50–70 per dress depending on size and sewing. Designed in Denmark. Material: silk-look premium flowing fabric. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/5af11ede-88d0-4141-9a87-e43a23a1e3bb",
+          "isCover": true,
+          "displayOrder": 0
+        }
+      ]
+    },
+    {
+      "product": {
+        "slug": "xariir-premium-evening-dress-pink",
+        "name": "Xariir Premium Long-Sleeve Evening Dress – Pink",
+        "name_so": "Dharka Xariirta Dheer ee Dumarka – Guduud Dheg",
+        "category": "womens_fashion",
+        "description": "An elegant full-length women's evening dress with long sleeves, a flowing skirt and a flattering gathered waist. Designed in Denmark and professionally sewn. Suitable for weddings, engagements, celebrations and other special occasions.",
+        "description_so": "Dhar dumar oo dheer, gacmo dhaadheer leh, dhexda si qurux badan looga habeeyey, goonnaduna si jilicsan u fidsan tahay. Naqshadda waxaa lagu sameeyey Denmark, waxaana loo tolay si xirfad leh. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah.",
+        "available_colors": [
+          "Pink"
+        ],
+        "moq": 1,
+        "status": "available",
+        "tags": [
+          "premium",
+          "new_arrival",
+          "special_occasion",
+          "designed_in_denmark"
+        ],
+        "supplier_cost": "60.00",
+        "internal_notes": "Production cost USD 50–70 per dress depending on size and sewing. Designed in Denmark. Material: silk-look premium flowing fabric. Admin-only — do not show publicly.",
+        "is_hidden": true
+      },
+      "images": [
+        {
+          "objectPath": "/objects/products/03d0f7d7-6155-4548-b93d-a1cb0c214f00",
+          "isCover": true,
+          "displayOrder": 0
+        }
+      ]
+    }
+  ]
+}
