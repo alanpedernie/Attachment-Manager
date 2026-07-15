@@ -99,11 +99,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email,
       password,
     });
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Supabase returns "Email not confirmed" for unconfirmed accounts.
+      // Give the user an actionable message pointing to password reset,
+      // which also serves as an email verification step.
+      if (
+        error.message.toLowerCase().includes('not confirmed') ||
+        error.message.toLowerCase().includes('email confirmation')
+      ) {
+        throw new Error(
+          'Your email address has not been confirmed. Use "Forgot password?" to send a reset link — clicking it will also verify your account.',
+        );
+      }
+      throw new Error(error.message);
+    }
     if (!data.session) {
       throw new Error(
         'Sign-in succeeded but no session was created. ' +
-          'Your email address may not be confirmed yet.',
+          'Your email address may not be confirmed yet — use "Forgot password?" to verify.',
       );
     }
     // Populate the context before returning so RequireAuth sees a valid user

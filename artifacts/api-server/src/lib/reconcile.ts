@@ -19,6 +19,7 @@ interface SupabaseAuthUser {
   id: string;
   email?: string;
   email_confirmed_at?: string | null;
+  confirmed_at?: string | null;
 }
 
 async function fetchAllSupabaseUsers(serviceKey: string): Promise<SupabaseAuthUser[]> {
@@ -73,6 +74,38 @@ export async function reconcileUsersFromSupabase(): Promise<void> {
   }
 
   const authIdSet = new Set(authUsers.map((u) => u.id));
+
+  // 0. Auto-confirm any unconfirmed users (they registered but confirmation email
+  //    was never clicked, or account was created via an older flow without
+  //    email_confirm:true). This keeps the auth state self-healing on every deploy.
+  const unconfirmed = authUsers.filter(u => !u.email_confirmed_at && !u.confirmed_at);
+  if (unconfirmed.length > 0) {
+    logger.info({ count: unconfirmed.length }, 'Reconciliation: confirming unconfirmed auth accounts');
+    for (const u of unconfirmed) {
+      try {
+        const patchRes = await fetch(
+          `https://${SUPABASE_PROJECT_REF}.supabase.co/auth/v1/admin/users/${u.id}`,
+          {
+            method: 'PUT',
+            headers: {
+              Authorization: `Bearer ${serviceKey}`,
+              apikey: serviceKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ email_confirm: true }),
+          },
+        );
+        if (patchRes.ok) {
+          logger.info({ userId: u.id, email: u.email }, 'Reconciliation: confirmed unconfirmed auth user');
+        } else {
+          const errText = await patchRes.text().catch(() => '');
+          logger.warn({ userId: u.id, status: patchRes.status, body: errText.slice(0, 200) }, 'Reconciliation: failed to confirm auth user');
+        }
+      } catch (err) {
+        logger.warn({ userId: u.id, err }, 'Reconciliation: error confirming auth user');
+      }
+    }
+  }
 
   // 1. Upsert missing rows
   let created = 0;
