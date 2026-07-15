@@ -1,0 +1,166 @@
+I am uploading 10 product images now. Use the exact uploaded images as the product images.
+
+Create 7 separate product drafts:
+
+PRODUCTS 1–5: LUXURY BAG + JEWELRY SETS
+Each image represents one separate complete evening set sold together.
+
+The complete set includes:
+- Evening bag / clutch
+- Necklace
+- Earrings
+- Bracelet
+
+Create these as 5 separate products based on the visible bag and color:
+
+1. Golden envelope clutch with jewelry set
+2. Golden bow-handle handbag with jewelry set
+3. Silver glitter envelope clutch with jewelry set
+4. Light-gold textured clutch with jewelry set
+5. Silver glitter clutch with jewelry set
+
+Important:
+- Some uploaded images may show the same product in different promotional layouts.
+- Detect duplicates carefully.
+- Do not create two products for the same bag design.
+- Use the clearest and cleanest image as the main product image.
+- Additional images of the same product may be added to that product’s image gallery.
+
+Category:
+Women’s Fashion → Bags & Jewelry Sets
+
+Suggested English naming format:
+“Luxury [Color/Design] Evening Bag & Jewelry Set”
+
+Suggested Somali naming format:
+“Boorsada Habeenka iyo Set Burkaato oo [Midab/Naqshad] ah”
+
+Use natural Somali and professional English.
+
+English description:
+A complete luxury evening set featuring an elegant bag, necklace, earrings and bracelet with sparkling decorative stones. Designed for weddings, engagements, parties and other special occasions. Stylish, coordinated and ready to complete an elegant look.
+
+Somali description:
+Set habeen oo dhammeystiran kana kooban boorso qurux badan, kabtan, luugo iyo gacan-gashi dhalaalaya. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah. Naqshad isku dhafan oo haweeneyda siinaysa muuqaal xarrago leh.
+
+Colors:
+Use only the clearly visible color:
+- Golden
+- Light Gold
+- Silver
+
+MOQ:
+1
+
+Estimated product cost:
+Approximately USD 8 per complete bag and jewelry set.
+
+Important pricing rule:
+- Store USD 8 only as the private admin supplier/product cost.
+- Never show the supplier cost to customers.
+- Leave the public Dalbo iyo Faa’iido selling price blank until I approve it.
+- Do not calculate profit automatically yet.
+
+Weight:
+Leave blank unless I provide it.
+
+Delivery:
+Leave blank unless I provide it.
+
+Stock:
+Mark as Limited Stock, but do not invent an exact quantity.
+
+Tags:
+- New Arrival
+- Premium
+- Limited Stock
+- Trending
+
+PRODUCTS 6–7: WOMEN’S LONG SILK EVENING DRESSES
+
+The dress images show the same long-sleeved full-length design in three colors:
+- White
+- Sage Green
+- Pink
+
+Create one product with three color variants if the system supports product variants.
+If variants are not supported correctly, create three separate draft products.
+
+English product name:
+“Xariir Premium Long-Sleeve Evening Dress”
+
+Somali product name:
+“Dharka Xariirta Dheer ee Dumarka”
+
+Category:
+Women’s Fashion → Dresses / Evening Dresses
+
+English description:
+An elegant full-length women’s evening dress with long sleeves, a flowing skirt and a flattering gathered waist. Designed in Denmark and professionally sewn. Suitable for weddings, engagements, celebrations and other special occasions.
+
+Somali description:
+Dhar dumar oo dheer, gacmo dhaadheer leh, dhexda si qurux badan looga habeeyey, goonnaduna si jilicsan u fidsan tahay. Naqshadda waxaa lagu sameeyey Denmark, waxaana loo tolay si xirfad leh. Ku habboon aroosyada, meherka, xafladaha iyo munaasabadaha gaarka ah.
+
+Colors:
+- White
+- Sage Green
+- Pink
+
+Estimated production cost:
+USD 50–70 depending on the exact dress and sewing cost.
+
+Important cost rule:
+- Keep USD 50–70 in admin-only internal fields.
+- Do not show this production cost publicly.
+- Leave the customer selling price blank for my approval.
+
+Material:
+The promotional image says silk, but do not state “100% silk” as a confirmed fact unless I confirm the exact material.
+For now write:
+“Silk-look premium flowing fabric”
+Somali:
+“Maro tayo sare leh oo muuqaal xariir leh”
+
+Sizes:
+Leave blank unless I provide them.
+
+Weight:
+Leave blank.
+
+Delivery:
+Leave blank.
+
+MOQ:
+1
+
+Tags:
+- Premium
+- New Arrival
+- Designed in Denmark
+- Special Occasion
+
+IMPORTANT WORKFLOW RULES:
+
+1. Save every product as DRAFT or HIDDEN.
+2. Do not publish anything.
+3. Do not replace or delete existing real products.
+4. Do not insert demo or test data.
+5. Attach the correct image to the correct product.
+6. Do not use the WhatsApp number or Instagram handle printed inside the promotional image as database contact fields unless those are already the official business contacts.
+7. Do not copy promotional claims such as “TikTok Favorite,” “Limited Stock,” “100% silk,” or “Made in Denmark” as verified technical facts unless clearly approved.
+8. “Designed in Denmark” is allowed for the dresses.
+9. Do not describe the dresses as bridal dresses. They are women’s long evening or special-occasion dresses unless I later confirm otherwise.
+10. Do not publicly display supplier cost, production cost, internal margin, or private notes.
+
+After creating the drafts, show me a review table containing:
+- Main image thumbnail
+- English product name
+- Somali product name
+- Category
+- Color
+- Admin-only cost
+- Public price status
+- Missing information
+- Draft status
+
+Do not publish until I explicitly approve every product.
