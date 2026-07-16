@@ -1,0 +1,84 @@
+Redesign the public homepage of dalboiyofaido.com so it feels premium, trustworthy, modern and welcoming instead of empty or plain.
+
+Start with a strong homepage introduction section directly below the navigation.
+
+IMPORTANT:
+Do not change the admin dashboard, agent system, authentication, database or existing business logic. Only improve the public homepage layout and content.
+
+HOMEPAGE INTRODUCTION:
+
+Create a premium hero section for “Dalbo iyo Faa’iido”.
+
+Main Somali headline:
+“Dunida Ka Dalbo — Si Fudud, Ammaan ah oo Lagu Kalsoonaan Karo”
+
+English headline underneath:
+“Order from around the world — simply, safely and reliably.”
+
+Somali introduction:
+“Dalbo iyo Faa’iido waa adeeg kuu fududeynaya inaad alaab tayo leh ka dalbato Shiinaha, Dubai, Turkiga iyo suuqyada caalamka. Waxaan kaa caawinnaa helitaanka alaabta, la xiriirka iibiyaha, hubinta dalabka, lacag-bixinta iyo gaarsiinta Somaliland.”
+
+English introduction:
+“Dalbo iyo Faa’iido helps customers source and order quality products from China, Dubai, Turkey and international markets. We assist with product sourcing, supplier communication, order verification, payment and reliable delivery to Somaliland.”
+
+Add two main buttons:
+1. “Alaabta Daawo — Browse Products”
+2. “Codso Alaab — Request a Product”
+
+The second button should take the customer to the existing product request/order flow.
+
+Add a small trust line below the buttons:
+“Qiime cad • Kharash qarsoon ma jiro • Taageero dhab ah”
+“Transparent pricing • No hidden costs • Real customer support”
+
+DESIGN:
+- Mobile-first layout
+- Premium navy, white and warm gold/amber brand colours
+- Large readable typography
+- Soft rounded cards and buttons
+- Professional spacing
+- Subtle background gradient or decorative world/shipping elements
+- Do not make it overcrowded
+- Use the existing Dalbo iyo Faa’iido logo
+- Make all Somali and English text readable and correctly aligned
+- Avoid a generic template appearance
+
+BELOW THE HERO:
+
+Add a short section titled:
+“Waxaan Kuu Qabannaa — What We Do”
+
+Use four attractive cards:
+
+1. “Alaab Raadinta — Product Sourcing”
+   “Waxaan kaa caawinnaa helitaanka alaabta saxda ah iyo iibiyeyaasha lagu kalsoon yahay.”
+
+2. “Hubinta Dalabka — Order Verification”
+   “Waxaan xaqiijinnaa faahfaahinta, qiimaha iyo iibiyaha ka hor lacag-bixinta.”
+
+3. “Lacag-bixin Ammaan ah — Secure Payment”
+   “Waxaan kuu fududeynaa nidaam lacag-bixin oo cad oo ammaan ah.”
+
+4. “Gaarsiin Lagu Kalsoonaan Karo — Reliable Delivery”
+   “Waxaan isku dubbaridnaa raridda iyo gaarsiinta alaabtaada Somaliland.”
+
+Add another section:
+“Sida Ay U Shaqeyso — How It Works”
+
+Show three clear steps:
+1. “Soo dir sawirka ama faahfaahinta alaabta.”
+2. “Hel qiimaha guud iyo dalabka.”
+3. “Oggolow, bixi lacagta, kadibna nala soco gaarsiinta.”
+
+Add a final trust section:
+“Maxaad Noogu Dooranaysaa? — Why Choose Us?”
+
+Mention:
+- Transparent pricing
+- Verified suppliers
+- Somali and English support
+- Order tracking
+- Local agents
+- Customer assistance from request to delivery
+
+Do not publish automatically until the homepage has been tested on mobile and desktop. Show me a preview first.
