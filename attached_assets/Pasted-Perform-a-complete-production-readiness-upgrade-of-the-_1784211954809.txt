@@ -1,0 +1,691 @@
+Perform a complete production-readiness upgrade of the Dalbo iyo Faa’iido platform.
+
+This is one coordinated full-platform task. First create a complete checkpoint and audit the existing application before making changes.
+
+IMPORTANT:
+- Do not delete or break working authentication, email, Supabase data, domain configuration, existing real users, real agent applications or existing products.
+- Do not create fake public agents, fake customers, fake orders, fake ratings or visible test data.
+- Work from the current production database.
+- Preserve the current navy, white and warm gold/amber brand identity, but significantly improve the layout and user experience.
+- Mobile-first is essential.
+- Do not publish automatically until all role-based access, routes and core functions have been tested.
+- Show a preview and a detailed test report first.
+- After approval, publish once and verify the live production domain.
+
+==================================================
+PHASE 1 — SECURITY, PRIVACY AND ROLE ACCESS
+==================================================
+
+Audit all routes, API endpoints, database queries and frontend components for the following four roles:
+
+1. Public visitor
+2. Customer
+3. Agent
+4. Admin
+
+Create and enforce a strict role-permission matrix on both the frontend and backend.
+
+PUBLIC VISITORS may only see:
+- Public homepage
+- Public products that are published and visible
+- Final customer selling price
+- Public product descriptions and product images
+- Public agent verification profiles for approved and active agents only
+- About Us information
+- Customer information
+- Agent programme information
+- FAQ
+- Contact information
+- Login and registration
+
+CUSTOMERS may see:
+- Their own profile
+- Their own product requests
+- Their own quotations
+- Their own orders
+- Their own payments and payment status
+- Their own tracking timeline
+- Their own messages and support conversations
+- Public products and final customer prices
+- Their assigned agent, if applicable
+
+Customers must never see:
+- Another customer’s data
+- Supplier cost
+- Internal shipping cost calculations
+- Profit or margin
+- Agent commission
+- Admin notes
+- Internal discounts
+- Supplier details unless explicitly shared by admin
+- Other agents’ private information
+- Admin controls
+
+AGENTS may see:
+- Their own agent profile
+- Their own application status
+- Their own agent ID and QR verification page
+- Customers directly linked to their agent account
+- Orders belonging to their linked customers
+- Their own earned commission/profit records
+- Their own performance statistics
+- Their own agreement
+- Public products and the final selling price
+- Information needed to assist their customers
+
+Agents must never see:
+- Other agents’ customers
+- Other agents’ commissions
+- Global company revenue
+- Internal supplier cost
+- Company profit margin
+- Admin-only discounts
+- Full user database
+- Admin notes
+- System configuration
+- Admin controls
+- Private data unrelated to their own customers
+
+ADMIN ONLY:
+- Full product management
+- Create, edit, publish, hide and archive products
+- Set the final customer selling price
+- View and edit supplier cost
+- View and edit shipping cost
+- View and edit profit margin
+- Create and control discounts
+- View and configure agent commission
+- View all customers, agents, applications, orders and payments
+- Approve, reject, suspend and reactivate agents
+- Link customers to agents
+- View private admin notes
+- View system logs and email failures
+- Manage platform settings
+
+Do not rely only on hidden buttons. Protect all admin data and actions at API and database level.
+
+Create a temporary role-testing account for each role only if necessary, but:
+- Never show test accounts publicly
+- Clearly label them as temporary
+- Delete them automatically after tests
+- Never include test agents in public agent listings
+- Never include test orders, ratings or customers in production statistics
+
+==================================================
+PHASE 2 — FIX PRODUCT FUNCTIONALITY
+==================================================
+
+Products currently appear in admin, but product cards cannot be opened.
+
+Fix this completely:
+
+- Every public product card must be clickable.
+- Every admin product card must be clickable for admin preview.
+- Create a proper product details route using the product slug or ID.
+- Product cards must open the correct product details page.
+- The product detail page must show:
+  - Cover image
+  - Product image gallery
+  - Somali and English product name
+  - Somali and English description
+  - Final customer selling price
+  - Stock or availability status
+  - Category
+  - Product tags
+  - Shipping information
+  - Estimated delivery information when available
+  - Request/order button
+  - WhatsApp or support button
+  - Related products
+
+Product visibility:
+- Draft and hidden products must appear in admin only.
+- Published products must appear publicly.
+- Archived products must not appear publicly or in the standard admin list unless “Show archived” is enabled.
+- Admin must be able to preview a draft without publishing it.
+- Customers and agents must not be able to access a hidden product by manually changing the URL.
+
+Internal product fields visible only to admin:
+- Supplier purchase price
+- Internal shipping estimate
+- Total internal cost
+- Profit margin
+- Agent commission
+- Internal discount
+- Supplier link
+- Supplier notes
+- Admin notes
+
+Public product pages show only:
+- Final selling price
+- Customer-facing discount, if admin activates one
+- Relevant shipping and delivery information
+
+Do not upload or replace product images during this task. Keep the existing images and image-upload functionality ready for later.
+
+==================================================
+PHASE 3 — FIX AGENT APPLICATIONS AND PROFILES
+==================================================
+
+Audit the complete agent application flow from start to finish.
+
+Current problems include:
+- Test agent data has appeared
+- An approved agent may not appear correctly
+- Admin may not know whether a real application was saved
+- Public and private agent views may be mixed
+
+Fix the complete flow:
+
+1. A person submits a real agent application.
+2. The application is saved to the production database.
+3. Admin receives an email notification.
+4. The application appears immediately in the admin dashboard.
+5. The applicant can see the correct application status.
+6. Admin can:
+   - Review
+   - Request more information
+   - Verify identity
+   - Approve
+   - Reject
+   - Suspend
+   - Reactivate
+7. After approval, generate a unique permanent agent ID.
+8. Create an official QR verification page.
+9. Only approved and active agents may appear publicly.
+10. Suspended, rejected, draft and test agents must never appear publicly.
+11. Agent profile information must use the applicant’s real submitted:
+   - Name
+   - Email
+   - Phone number
+   - ZAAD number
+   - Location
+   - Languages
+12. Never replace real information with generated test details.
+13. Admin must be able to correct an agent’s details.
+14. Public agent profile must show only safe public information:
+   - Agent display name
+   - Agent ID
+   - City/location
+   - Active verification status
+   - Member since
+   - Public rating when real ratings exist
+   - QR verification
+15. Do not publicly display:
+   - Private email
+   - Private phone number unless the agent/admin chooses to publish it
+   - ZAAD number
+   - Identity documents
+   - Application answers
+   - Commission
+   - Private admin notes
+
+Create separate:
+- Public agent verification profile
+- Agent’s private dashboard
+- Admin agent management view
+
+==================================================
+PHASE 4 — REDESIGN THE PUBLIC WEBSITE
+==================================================
+
+Redesign the public-facing layout so it looks like a premium, trustworthy international sourcing and shipping platform rather than a plain template.
+
+Use:
+- Navy
+- White
+- Warm gold/amber
+- Existing logo
+- Rounded cards
+- Clear typography
+- Premium spacing
+- Subtle gradients
+- Professional icons
+- Mobile-first design
+- Clean desktop layout
+
+Do not overcrowd pages.
+
+PUBLIC NAVIGATION:
+
+Create clear menu categories:
+
+1. Home / Bogga Hore
+2. Products / Alaab
+3. Request a Product / Codso Alaab
+4. Customers / Macaamiisha
+5. Agents / Wakiillada
+6. About Us / Nagu Saabsan
+7. How It Works / Sida Ay U Shaqeyso
+8. FAQ / Su’aalaha
+9. Contact / Nala Soo Xiriir
+10. Login / Account
+
+==================================================
+PHASE 5 — HOMEPAGE
+==================================================
+
+The homepage must immediately explain the business.
+
+Hero headline:
+
+Somali:
+“Dunida Ka Dalbo — Si Fudud, Ammaan ah oo Lagu Kalsoonaan Karo”
+
+English:
+“Order from around the world — simply, safely and reliably.”
+
+Introduction:
+
+Somali:
+“Dalbo iyo Faa’iido waxay kuu fududeyneysaa raadinta, dalbashada, lacag-bixinta, raridda iyo gaarsiinta alaab tayo leh oo ka timid Shiinaha, Dubai, Turkiga iyo suuqyada caalamka.”
+
+English:
+“Dalbo iyo Faa’iido helps customers source, order, pay for, ship and receive quality products from China, Dubai, Turkey and international markets.”
+
+Main buttons:
+- “Alaabta Daawo — Browse Products”
+- “Codso Alaab — Request a Product”
+- “Noqo Wakiil — Become an Agent”
+
+Trust line:
+“Qiime cad • Kharash qarsoon ma jiro • Taageero dhab ah”
+“Transparent pricing • No hidden costs • Real customer support”
+
+Homepage sections:
+
+A. What We Do / Waxaan Kuu Qabannaa
+- Product sourcing
+- Supplier communication
+- Order verification
+- Secure payment coordination
+- Shipping
+- Delivery in Somaliland
+- Customer support
+
+B. How It Works / Sida Ay U Shaqeyso
+1. Send a product image or description.
+2. Receive a complete offer including product and shipping costs.
+3. Approve and pay.
+4. Track the order from purchase to delivery.
+5. Receive home delivery where available.
+
+C. Featured Products
+Show published products only.
+
+D. Why Choose Us
+- Transparent complete pricing
+- No unexpected hidden shipping charges
+- Assistance from request to delivery
+- Verified sourcing process
+- Somali and English support
+- Local agent network
+- Order tracking
+- Customer support
+- Home delivery in Hargeisa where available
+
+E. Customer and agent call-to-action cards.
+
+==================================================
+PHASE 6 — ABOUT US CATEGORY
+==================================================
+
+Create a full “About Us / Nagu Saabsan” category.
+
+It should not be one long block of text. Split it into professional sections and cards.
+
+Sections:
+
+1. Our Story
+Explain that Dalbo iyo Faa’iido was built to make international sourcing, payment, shipping and delivery easier and more transparent for customers in Somaliland.
+
+2. Our Mission
+Make global products accessible through a trustworthy local service.
+
+3. What We Offer
+- Product sourcing
+- Supplier communication
+- Product request review
+- Quotations
+- Payment coordination
+- International shipping
+- Tracking
+- Local support
+- Home delivery where available
+
+4. Why We Are Different
+- Clear price before approval
+- Shipping included in the quotation
+- No hidden fees after payment
+- Customer can follow the order
+- Local agents
+- Support throughout the process
+- One platform for products, orders, tracking and assistance
+
+5. Our Markets
+China, Dubai, Turkey and other international markets, with the structure ready for future expansion.
+
+6. Trust and Safety
+Explain:
+- Orders are reviewed before approval
+- Customers receive a complete offer
+- Payments and order status are recorded
+- Personal information is protected
+- Only approved agents are publicly verified
+
+7. Become an Agent
+Link directly to the agent programme page.
+
+==================================================
+PHASE 7 — CUSTOMER CATEGORY
+==================================================
+
+Create a complete “Customers / Macaamiisha” category.
+
+Split it into clear sections:
+
+1. What Customers Receive
+- Product sourcing assistance
+- Complete quotation before payment
+- Product and shipping costs included in the agreed price
+- Order tracking from start to finish
+- Customer support
+- Local assistance
+- Home delivery in Hargeisa where available
+
+2. Transparent Pricing
+Clearly explain:
+“The customer receives one complete quotation before approving the order. The price should include the agreed product price, shipping and included delivery services. No new hidden charges should appear after approval unless the customer requests a change or an external authority imposes an unavoidable charge, which must be explained clearly before collection.”
+
+3. Order Tracking
+Create a visual tracking timeline:
+- Request submitted
+- Quote prepared
+- Quote approved
+- Payment confirmed
+- Product purchased
+- Supplier preparing
+- Inspection/verification
+- Shipped
+- In transit
+- Arrived
+- Customs/processing where relevant
+- Out for delivery
+- Delivered
+
+4. Support
+Describe extended customer support. Do not falsely promise live human support 24/7 unless the company can actually provide it.
+
+Use this wording:
+“Requests can be submitted at any time. Our team responds as quickly as possible during active service hours, and urgent order issues are prioritised.”
+
+Do not write “24-hour live customer service” as a guaranteed promise unless the admin can configure and confirm it.
+
+5. Home Delivery
+Explain that Hargeisa home delivery is included when explicitly stated in the customer’s confirmed quotation.
+
+6. Save on Shipping
+Explain:
+- Consolidating several products may reduce the shipping cost per item.
+- Larger combined orders can be more economical.
+- Final savings depend on weight, volume, product category and destination.
+- The customer receives the final quotation before approval.
+
+7. Customer Rights
+- See the full quotation before approving
+- Decline an offer
+- Request clarification
+- Follow their own order
+- Contact support
+- Receive a clear record of payments and order updates
+
+==================================================
+PHASE 8 — AGENT PROGRAMME CATEGORY
+==================================================
+
+Create a complete “Agents / Wakiillada” category.
+
+Separate public agent information from agent login and admin controls.
+
+Explain clearly:
+
+Dalbo iyo Faa’iido does not pay agents a fixed salary.
+
+Agents earn based on actual customer activity and successfully completed customer orders linked to their agent account.
+
+Use careful wording:
+- No guaranteed salary
+- No guaranteed monthly payment
+- Earnings depend on real completed business
+- More active customers and more completed orders may result in higher earnings
+- The exact commission/profit structure is defined in the agent’s agreement
+- Cancelled, refunded, fraudulent or unpaid orders do not generate commission
+- Commission is calculated only after the required payment or delivery milestone defined by admin
+- All figures in the agent dashboard must come from real records
+
+Create sections:
+
+1. What an Agent Does
+- Introduces customers to Dalbo iyo Faa’iido
+- Helps customers understand the ordering process
+- Assists with product requests
+- Helps customers follow orders
+- Provides local support
+- Encourages repeat customers
+
+2. How Agents Earn
+Explain that agents earn from verified completed customer business linked to them, according to their agreement.
+
+3. Growth Incentive
+Explain:
+“The more genuine customers an agent helps, and the more successfully completed orders those customers place, the greater the agent’s potential earnings.”
+
+Do not promise fixed profit or unrealistic income.
+
+4. Agent Benefits
+- Official agent ID
+- QR verification profile
+- Private dashboard
+- Linked-customer overview
+- Order overview for assigned customers
+- Commission/earnings history
+- Performance statistics
+- Training and guidance
+- Potential progression based on real performance
+
+5. Requirements
+- Honest customer communication
+- No false promises
+- Protect customer information
+- Follow company pricing
+- Do not collect unauthorised fees
+- Do not change official quotations
+- Follow the agent agreement
+- Maintain professional conduct
+
+6. Application Process
+- Submit application
+- Review
+- Identity verification
+- Optional interview
+- Approval
+- Agreement
+- Activation
+
+7. Agent FAQ
+Include:
+- Is there a salary? No.
+- Is income guaranteed? No.
+- How do agents earn? From eligible completed business under their agreement.
+- Can an agent change customer prices? No.
+- Can an agent charge extra hidden fees? No.
+- Can an agent see all customers? No, only linked customers.
+- Can an agent access admin data? No.
+
+==================================================
+PHASE 9 — LOGGED-IN LAYOUTS
+==================================================
+
+Redesign each logged-in experience separately.
+
+CUSTOMER DASHBOARD:
+- Welcome header
+- New product request
+- Active quotations
+- Active orders
+- Tracking updates
+- Payment status
+- Messages/support
+- Assigned agent
+- Order history
+- Profile settings
+- Clean mobile navigation
+
+AGENT DASHBOARD:
+- Agent identity and verification status
+- Linked customers
+- Orders linked to those customers
+- Eligible earnings
+- Pending earnings
+- Paid earnings
+- Performance summary
+- Agreement
+- Support/training
+- Shareable agent profile and QR code
+- No admin controls
+
+ADMIN DASHBOARD:
+- Clearly labelled “Admin”
+- Overview cards:
+  - Customers
+  - Agents
+  - Pending applications
+  - Orders
+  - Product requests
+  - Quotes
+  - Payments
+  - Email failures
+- Quick actions
+- Product management
+- Pricing controls
+- Internal costs
+- Discounts
+- Agent commission
+- User management
+- Audit log
+- System settings
+
+Make it visually impossible for a customer or agent to confuse their dashboard with the admin dashboard.
+
+==================================================
+PHASE 10 — ORDERS, QUOTES AND TRACKING
+==================================================
+
+Ensure these functions work end-to-end:
+
+- Customer submits request
+- Admin receives it
+- Admin creates quotation
+- Quote shows final customer price
+- Customer accepts or declines
+- Payment status is recorded
+- Order is created
+- Order timeline is updated
+- Customer can track only their order
+- Linked agent can see a limited view
+- Admin can see and edit everything
+- Status changes produce email notifications
+- Failed email sends are logged for admin
+- Do not lose an order merely because an email fails
+
+==================================================
+PHASE 11 — GENERAL PAGES
+==================================================
+
+Create or improve:
+
+FAQ:
+- Ordering
+- Pricing
+- Shipping
+- Tracking
+- Delivery
+- Returns/cancellations
+- Agents
+- Payments
+- Product requests
+
+Contact:
+- support@dalboiyofaido.com
+- Contact form
+- WhatsApp contact option
+- Business hours configurable by admin
+- Emergency order issue information
+
+Footer:
+- Logo
+- Short company description
+- Navigation links
+- Contact
+- Privacy policy
+- Terms
+- Agent terms
+- Customer terms
+- Copyright
+
+Create basic professional:
+- Privacy Policy
+- Terms and Conditions
+- Customer Terms
+- Agent Programme Terms
+- Refund/Cancellation information
+
+Do not invent legally binding promises. Mark policy content for admin/legal review where necessary.
+
+==================================================
+PHASE 12 — TESTING AND DELIVERY
+==================================================
+
+Before publishing:
+
+1. Run automated and manual tests.
+2. Test public visitor access.
+3. Test customer access.
+4. Test agent access.
+5. Test admin access.
+6. Test direct URL access attempts.
+7. Confirm a customer cannot see admin fields.
+8. Confirm an agent cannot see admin fields.
+9. Confirm only admin can edit pricing, discounts, margins and commission.
+10. Confirm public users see final selling prices only.
+11. Confirm product cards are clickable.
+12. Confirm draft products are admin-only.
+13. Confirm approved active agents appear publicly.
+14. Confirm test agents never appear publicly.
+15. Confirm real agent applications appear in admin.
+16. Confirm customer order tracking works.
+17. Confirm mobile layout on iPhone and Android widths.
+18. Confirm desktop layout.
+19. Confirm email failures do not delete or lose applications/orders.
+20. Confirm no test data appears publicly.
+
+Provide:
+- A preview URL
+- Screenshots or description of each role’s dashboard
+- Role-permission matrix
+- List of changed files
+- Database migrations made
+- Routes added or changed
+- Any remaining risks
+- Exact manual tests I should perform
+
+Do not mark complete merely because code compiles.
+
+The task is complete only when:
+- Role access is secure
+- Products are clickable
+- Agent applications and profiles work correctly
+- Public and logged-in layouts are redesigned
+- The About Us, Customers and Agents categories are complete
+- Admin-only commercial information is protected
+- Live production has been verified after my approval
