@@ -63,6 +63,17 @@ router.get('/admin/agents', async (req, res): Promise<void> => {
       applicationStage: agentApplicationsTable.applicationStage,
       createdAt: agentApplicationsTable.createdAt,
       email: usersTable.email,
+      // Diaspora / international fields
+      agentLocationType: agentApplicationsTable.agentLocationType,
+      countryCode: agentApplicationsTable.countryCode,
+      countryName: agentApplicationsTable.countryName,
+      phoneE164: agentApplicationsTable.phoneE164,
+      whatsappE164: agentApplicationsTable.whatsappE164,
+      serviceAreas: agentApplicationsTable.serviceAreas,
+      preferredPayoutMethod: agentApplicationsTable.preferredPayoutMethod,
+      connectionToSomaliland: agentApplicationsTable.connectionToSomaliland,
+      payoutCountry: agentApplicationsTable.payoutCountry,
+      payoutAccountHolder: agentApplicationsTable.payoutAccountHolder,
     })
     .from(agentApplicationsTable)
     .leftJoin(usersTable, eq(usersTable.id, agentApplicationsTable.userId))
@@ -534,6 +545,49 @@ router.post('/admin/agents/commission/trigger-order', async (req, res): Promise<
   }).onConflictDoNothing().returning();
 
   res.json({ ok: true, record: record ?? null, calculation: result });
+});
+
+// ── PATCH /admin/agents/:id/details ──────────────────────────────────────
+// Admin can correct submitted agent profile details
+router.patch('/admin/agents/:id/details', async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+  const id = parseInt(req.params['id'] ?? '', 10);
+  if (isNaN(id)) { res.status(400).json({ error: 'Invalid id' }); return; }
+
+  const { fullName, city, territory, agentLocationType, countryCode, countryName, phoneE164, serviceAreas } = req.body as Record<string, unknown>;
+
+  type ProfilePatch = {
+    fullName?: string;
+    city?: string | null;
+    territory?: string | null;
+    agentLocationType?: string;
+    countryCode?: string | null;
+    countryName?: string | null;
+    phoneE164?: string | null;
+    serviceAreas?: string[];
+  };
+  const patch: ProfilePatch = {};
+  if (fullName !== undefined) patch.fullName = String(fullName);
+  if (city !== undefined) patch.city = city ? String(city) : null;
+  if (territory !== undefined) patch.territory = territory ? String(territory) : null;
+  if (agentLocationType !== undefined) patch.agentLocationType = String(agentLocationType);
+  if (countryCode !== undefined) patch.countryCode = countryCode ? String(countryCode) : null;
+  if (countryName !== undefined) patch.countryName = countryName ? String(countryName) : null;
+  if (phoneE164 !== undefined) patch.phoneE164 = phoneE164 ? String(phoneE164) : null;
+  if (Array.isArray(serviceAreas)) patch.serviceAreas = serviceAreas as string[];
+
+  if (Object.keys(patch).length === 0) { res.status(400).json({ error: 'No fields to update' }); return; }
+
+  const [profile] = await db.update(agentProfilesTable)
+    .set(patch)
+    .where(eq(agentProfilesTable.id, id))
+    .returning();
+  if (!profile) { res.status(404).json({ error: 'Agent not found' }); return; }
+
+  const ip = (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ?? req.socket.remoteAddress ?? undefined;
+  await writeAuditLog(req.user!.id, 'profile_edited', 'agent', String(id), null, patch, undefined, ip);
+
+  res.json({ profile });
 });
 
 // ── PATCH /admin/agents/applications/:id/stage ───────────────────────────

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import {
 import { toast } from "sonner";
 import { PhoneInput } from "@/components/phone-input";
 import { authedFetch } from "@/lib/authed-fetch";
+import { ApplicationProgress } from "@/components/application-progress";
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -65,6 +67,85 @@ function phoneCountryFor(countryCode: string): string {
 }
 
 type AgentType = "local" | "diaspora";
+
+// ── Pending applicant status view ─────────────────────────────────────────────
+
+interface ApplicationData {
+  id: number;
+  status: string;
+  applicationStage: string;
+  adminNotes: string | null;
+  createdAt: string;
+}
+
+function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: boolean; onGoToOrders: () => void }) {
+  const { data, isLoading } = useQuery<{ application: ApplicationData | null }>({
+    queryKey: ["agent-application-status"],
+    queryFn: async () => {
+      const r = await authedFetch("/api/agent/application");
+      if (!r.ok) return { application: null };
+      return r.json() as Promise<{ application: ApplicationData | null }>;
+    },
+  });
+
+  const app = data?.application;
+  const stage = app?.applicationStage ?? "submitted";
+  const status = app?.status ?? "pending";
+
+  return (
+    <Layout>
+      <div className="max-w-xl mx-auto px-4 py-12 space-y-6">
+        <div className="text-center space-y-3">
+          <div className="flex justify-center">
+            <CheckCircle2 className="h-14 w-14 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold">
+            {justSubmitted ? "Codsigaaga waa la gudbiyay" : "Codsigaagu waa la eegayaa"}
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            {justSubmitted
+              ? "Your application has been submitted and is now under review."
+              : "Your application is currently being reviewed."}
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="flex justify-center py-6">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          </div>
+        ) : (
+          <Card className="border-border/60">
+            <CardContent className="p-5 space-y-4">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                Marxaladda Codsiga — Application Progress
+              </p>
+              <ApplicationProgress stage={stage} status={status} />
+            </CardContent>
+          </Card>
+        )}
+
+        {app?.adminNotes && status === "more_info_required" && (
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              <p className="font-medium text-sm mb-1">Macluumaad dheeraad ah ayaa loo baahan yahay — More information needed</p>
+              <p className="text-sm">{app.adminNotes}</p>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <div className="text-center space-y-2">
+          <p className="text-xs text-muted-foreground">
+            Waxaan kugu soo wari doonnaa marka go'aan la gaaro. We'll notify you when a decision is made.
+          </p>
+          <Button variant="outline" onClick={onGoToOrders} className="mt-2">
+            Ku noqo dalabaadka — Back to Orders
+          </Button>
+        </div>
+      </div>
+    </Layout>
+  );
+}
 
 // ── Component ────────────────────────────────────────────────────────────────
 
@@ -353,17 +434,7 @@ export default function BecomeAgent() {
   }
 
   if (submitted || user.role === "agent_pending") {
-    return (
-      <Layout>
-        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-          <div className="flex justify-center"><CheckCircle2 className="h-16 w-16 text-primary" /></div>
-          <h2 className="text-2xl font-bold">Codsigaaga waa la gudbiyay</h2>
-          <p className="text-muted-foreground">Your application has been submitted and is under review.</p>
-          <p className="text-sm text-muted-foreground">Waxaan kugu soo wari doonnaa marka la xaqiijin doono. We'll notify you when a decision is made.</p>
-          <Button variant="outline" onClick={() => setLocation("/orders")}>Ku noqo dalabaadka — Back to Orders</Button>
-        </div>
-      </Layout>
-    );
+    return <AgentPendingStatus justSubmitted={submitted} onGoToOrders={() => setLocation("/orders")} />;
   }
 
   if (["agent", "senior_agent", "staff"].includes(user.role ?? "")) {

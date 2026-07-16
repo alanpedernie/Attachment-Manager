@@ -11,6 +11,12 @@
 
 import { inArray } from 'drizzle-orm';
 import { db, usersTable } from '@workspace/db';
+import {
+  agentApplicationsTable,
+  agentProfilesTable,
+  agentCustomerLinksTable,
+  agentReferralsTable,
+} from '@workspace/db';
 import { logger } from './logger';
 
 const SUPABASE_PROJECT_REF = 'ejmjrlmgbjbtcgsmdywp';
@@ -133,9 +139,24 @@ export async function reconcileUsersFromSupabase(): Promise<void> {
 
   let purged = 0;
   if (orphanIds.length > 0) {
-    await db.delete(usersTable).where(inArray(usersTable.id, orphanIds));
-    purged = orphanIds.length;
-    logger.info({ orphanIds }, 'Reconciliation: purged orphaned user rows');
+    // Clean up FK-dependent records before deleting the user rows to avoid
+    // constraint violations. Order matters: child tables first, then users.
+    try {
+      // Referral links where the orphan is the referred user
+      await db.delete(agentReferralsTable).where(inArray(agentReferralsTable.referredUserId, orphanIds));
+      // Customer-agent links where the orphan is the customer
+      await db.delete(agentCustomerLinksTable).where(inArray(agentCustomerLinksTable.customerId, orphanIds));
+      // Agent profiles owned by the orphan
+      await db.delete(agentProfilesTable).where(inArray(agentProfilesTable.userId, orphanIds));
+      // Agent applications submitted by the orphan
+      await db.delete(agentApplicationsTable).where(inArray(agentApplicationsTable.userId, orphanIds));
+      // Finally delete the user rows
+      await db.delete(usersTable).where(inArray(usersTable.id, orphanIds));
+      purged = orphanIds.length;
+      logger.info({ orphanIds }, 'Reconciliation: purged orphaned user rows (with dependents)');
+    } catch (err) {
+      logger.warn({ orphanIds, err }, 'Reconciliation: failed to purge some orphaned user rows — skipping');
+    }
   }
 
   logger.info({ total: authUsers.length, created, skipped, purged }, 'User reconciliation complete');

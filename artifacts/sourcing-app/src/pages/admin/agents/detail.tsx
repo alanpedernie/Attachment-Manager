@@ -59,6 +59,10 @@ export default function AdminAgentDetail() {
   const [agreeOpen, setAgreeOpen] = useState(false);
   const [agreeForm, setAgreeForm] = useState({ title: "Agent Agreement", contentHtml: "", version: "1.0", territory: "Somaliland" });
 
+  // Edit details dialog
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({ fullName: "", city: "", territory: "" });
+
   // Rating dialog
   const [ratingOpen, setRatingOpen] = useState(false);
   const [ratingValue, setRatingValue] = useState("0");
@@ -94,6 +98,23 @@ export default function AdminAgentDetail() {
     });
   }
 
+  const editDetailsMut = useMutation({
+    mutationFn: async () => {
+      const r = await authedFetch(`/api/admin/agents/${agentId}/details`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: editForm.fullName || undefined,
+          city: editForm.city || null,
+          territory: editForm.territory || null,
+        }),
+      });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error || "Failed");
+      return body;
+    },
+    onSuccess: () => { toast.success("Faahfaahinta wakiilka waa la cusboonaysiiyay!"); setEditOpen(false); qc.invalidateQueries({ queryKey: ["admin-agent-detail", agentId] }); qc.invalidateQueries({ queryKey: ["admin-agents"] }); },
+    onError: (err) => toast.error((err as Error).message),
+  });
   const suspendMut = useAction(`/api/admin/agents/${agentId}/suspend`, "POST", "Wakiilka waa la joojiyay!");
   const reactivateMut = useAction(`/api/admin/agents/${agentId}/reactivate`, "POST", "Wakiilka waa la soo celiyay!");
   const upgradeMut = useAction(`/api/admin/agents/${agentId}/upgrade`, "POST", "Wakiilka waa kor loo qaaday!");
@@ -204,6 +225,9 @@ export default function AdminAgentDetail() {
           <p className="text-xs text-muted-foreground">{p.city ?? "—"} · Approved: {p.approvedAt ? new Date(p.approvedAt).toLocaleDateString() : "—"}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => { setEditForm({ fullName: p.fullName ?? "", city: p.city ?? "", territory: (p as unknown as { territory?: string }).territory ?? "" }); setEditOpen(true); }}>
+            <Settings className="h-3 w-3 mr-1" /><Bil so="Wax ka beddel" en="Edit Details" size="sm" className="flex-row gap-1" />
+          </Button>
           <Button size="sm" onClick={() => setPlanOpen(true)}><Settings className="h-3 w-3 mr-1" /><Bil so="Qorshe gunno" en="Commission Plan" size="sm" className="flex-row gap-1" /></Button>
           <Button size="sm" variant="outline" onClick={() => setAgreeOpen(true)}><FileText className="h-3 w-3 mr-1" /><Bil so="Samee heshiis" en="Create Agreement" size="sm" className="flex-row gap-1" /></Button>
           <Button size="sm" variant="outline" onClick={() => { setRatingValue(p.rating ?? "0"); setRatingOpen(true); }}>
@@ -410,6 +434,36 @@ export default function AdminAgentDetail() {
           </TabsContent>
         )}
       </Tabs>
+
+      {/* Edit Details dialog */}
+      <Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle><Bil so="Wax ka beddel Faahfaahinta" en="Edit Agent Details" size="lg" /></DialogTitle>
+            <DialogDescription>Correct the agent's profile information. Changes are logged in the audit trail.</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-1.5">
+              <Label>Full Name — Magaca buuxa</Label>
+              <Input value={editForm.fullName} onChange={e => setEditForm(f => ({ ...f, fullName: e.target.value }))} placeholder="Full name" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>City — Magaalada</Label>
+              <Input value={editForm.city} onChange={e => setEditForm(f => ({ ...f, city: e.target.value }))} placeholder="e.g. Hargeisa" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Territory / Service Area</Label>
+              <Input value={editForm.territory} onChange={e => setEditForm(f => ({ ...f, territory: e.target.value }))} placeholder="e.g. Hargeisa Central" />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditOpen(false)}>Ka noqo</Button>
+            <Button disabled={editDetailsMut.isPending} onClick={() => editDetailsMut.mutate()}>
+              {editDetailsMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Keydi — Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Rating dialog */}
       <Dialog open={ratingOpen} onOpenChange={setRatingOpen}>
