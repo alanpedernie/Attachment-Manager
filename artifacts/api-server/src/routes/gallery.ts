@@ -8,7 +8,7 @@ import { db } from "@workspace/db";
 import {
   productsTable, productImagesTable, productFavoritesTable, productViewsTable,
 } from "@workspace/db";
-import { eq, and, desc, asc, ilike, inArray, sql } from "drizzle-orm";
+import { eq, and, desc, asc, ilike, inArray, sql, count } from "drizzle-orm";
 import { authMiddleware } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
@@ -38,40 +38,46 @@ router.get("/gallery", async (req: Request, res: Response) => {
                    : sort === "newest"      ? desc(productsTable.createdAt)
                    :                          asc(productsTable.displayOrder);
 
-    const products = await db
-      .select({
-        id: productsTable.id,
-        slug: productsTable.slug,
-        name: productsTable.name,
-        nameSo: productsTable.nameSo,
-        category: productsTable.category,
-        description: productsTable.description,
-        descriptionSo: productsTable.descriptionSo,
-        // NOTE: field renamed to "price" — "estimatedChinaPrice" / "China Price" never surfaces to customers
-        price: productsTable.estimatedChinaPrice,
-        estimatedSomalilandPrice: productsTable.estimatedSomalilandPrice,
-        estimatedShippingWeight: productsTable.estimatedShippingWeight,
-        estimatedDeliveryDays: productsTable.estimatedDeliveryDays,
-        availableColors: productsTable.availableColors,
-        availableSizes: productsTable.availableSizes,
-        moq: productsTable.moq,
-        status: productsTable.status,
-        tags: productsTable.tags,
-        isFeatured: productsTable.isFeatured,
-        isPinned: productsTable.isPinned,
-        displayOrder: productsTable.displayOrder,
-        viewCount: productsTable.viewCount,
-        favoriteCount: productsTable.favoriteCount,
-        quotationRequestCount: productsTable.quotationRequestCount,
-        createdAt: productsTable.createdAt,
-        // NEVER include: supplierName, supplierLink, supplierSku, supplierCost,
-        // actualShippingCost, platformProfit, agentCommission, shippingReserve, internalNotes
-      })
-      .from(productsTable)
-      .where(and(...conditions))
-      .orderBy(desc(productsTable.isPinned), orderCol)
-      .limit(parseInt(limit))
-      .offset(parseInt(offset));
+    // Run count and products fetch in parallel
+    const [totalResult, products] = await Promise.all([
+      db.select({ total: count() }).from(productsTable).where(and(...conditions)),
+      db
+        .select({
+          id: productsTable.id,
+          slug: productsTable.slug,
+          name: productsTable.name,
+          nameSo: productsTable.nameSo,
+          category: productsTable.category,
+          description: productsTable.description,
+          descriptionSo: productsTable.descriptionSo,
+          // NOTE: field renamed to "price" — "estimatedChinaPrice" / "China Price" never surfaces to customers
+          price: productsTable.estimatedChinaPrice,
+          estimatedSomalilandPrice: productsTable.estimatedSomalilandPrice,
+          estimatedShippingWeight: productsTable.estimatedShippingWeight,
+          estimatedDeliveryDays: productsTable.estimatedDeliveryDays,
+          availableColors: productsTable.availableColors,
+          availableSizes: productsTable.availableSizes,
+          moq: productsTable.moq,
+          status: productsTable.status,
+          tags: productsTable.tags,
+          isFeatured: productsTable.isFeatured,
+          isPinned: productsTable.isPinned,
+          displayOrder: productsTable.displayOrder,
+          viewCount: productsTable.viewCount,
+          favoriteCount: productsTable.favoriteCount,
+          quotationRequestCount: productsTable.quotationRequestCount,
+          createdAt: productsTable.createdAt,
+          // NEVER include: supplierName, supplierLink, supplierSku, supplierCost,
+          // actualShippingCost, platformProfit, agentCommission, shippingReserve, internalNotes
+        })
+        .from(productsTable)
+        .where(and(...conditions))
+        .orderBy(desc(productsTable.isPinned), orderCol)
+        .limit(parseInt(limit))
+        .offset(parseInt(offset)),
+    ]);
+
+    const total = totalResult[0]?.total ?? 0;
 
     // Attach cover image for each product
     const productIds = products.map(p => p.id);
@@ -101,6 +107,7 @@ router.get("/gallery", async (req: Request, res: Response) => {
     }
 
     res.json({
+      total,
       products: products.map(p => ({
         ...p,
         coverImage: coverMap.get(p.id) ?? null,
@@ -185,6 +192,58 @@ router.get("/gallery/:slug", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("Product detail error:", err);
     res.status(500).json({ error: "Failed to load product" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/gallery/:slug/preview — admin-only preview (bypasses hidden/archived)
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/gallery/:slug/preview", authMiddleware, async (req: Request, res: Response) => {
+  const user = (req as any).user;
+  if (!user || (user.role !== "admin" && user.role !== "staff")) {
+    return res.status(403).json({ error: "Forbidden: admin preview only" });
+  }
+  try {
+    const [product] = await db
+      .select({
+        id: productsTable.id,
+        slug: productsTable.slug,
+        name: productsTable.name,
+        nameSo: productsTable.nameSo,
+        category: productsTable.category,
+        description: productsTable.description,
+        descriptionSo: productsTable.descriptionSo,
+        price: productsTable.estimatedChinaPrice,
+        estimatedSomalilandPrice: productsTable.estimatedSomalilandPrice,
+        estimatedShippingWeight: productsTable.estimatedShippingWeight,
+        estimatedDeliveryDays: productsTable.estimatedDeliveryDays,
+        availableColors: productsTable.availableColors,
+        availableSizes: productsTable.availableSizes,
+        moq: productsTable.moq,
+        status: productsTable.status,
+        tags: productsTable.tags,
+        isFeatured: productsTable.isFeatured,
+        viewCount: productsTable.viewCount,
+        favoriteCount: productsTable.favoriteCount,
+        quotationRequestCount: productsTable.quotationRequestCount,
+        createdAt: productsTable.createdAt,
+        isHidden: productsTable.isHidden,
+        isArchived: productsTable.isArchived,
+      })
+      .from(productsTable)
+      .where(eq(productsTable.slug, req.params.slug));
+
+    if (!product) return res.status(404).json({ error: "Product not found" });
+
+    const images = await db.select()
+      .from(productImagesTable)
+      .where(eq(productImagesTable.productId, product.id))
+      .orderBy(desc(productImagesTable.isCover), asc(productImagesTable.displayOrder));
+
+    res.json({ product: { ...product, images, isFavorited: false }, isAdminPreview: true });
+  } catch (err) {
+    console.error("Product preview error:", err);
+    res.status(500).json({ error: "Failed to load product preview" });
   }
 });
 

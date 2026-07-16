@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, useRoute } from "wouter";
+import { Link, useRoute, useSearch } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Heart, Share2, ArrowLeft, CheckCircle2, ShoppingBag,
-  Package, Clock, Weight, Layers
+  Package, Clock, Weight, Layers, MessageCircle, AlertTriangle,
+  Truck, Info,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useAuth } from "@/hooks/useAuth";
+
+// Support WhatsApp number — update via admin settings when configurable
+const WHATSAPP_NUMBER = "252633000000";
 
 const TAG_BADGES: Record<string, { emoji: string; label: string; color: string }> = {
   trending:      { emoji: "🔥", label: "Trending",      color: "bg-orange-500 text-white" },
@@ -177,19 +181,31 @@ function RelatedProductCard({ product }: { product: Product }) {
 export default function GalleryProductPage() {
   const [, params] = useRoute("/gallery/:slug");
   const slug = params?.slug;
+  const search = useSearch();
+  const isPreviewMode = new URLSearchParams(search).get("preview") === "1";
   const { user } = useAuth();
+  const isAdmin = (user as any)?.role === "admin" || (user as any)?.role === "staff";
   const queryClient = useQueryClient();
 
-  const { data: product, isLoading, error } = useQuery<Product>({
-    queryKey: ["gallery-product", slug],
+  // If ?preview=1 and user is admin, use the admin preview endpoint (bypasses hidden/archived)
+  const { data: productData, isLoading, error } = useQuery<{ product: Product; isAdminPreview?: boolean }>({
+    queryKey: ["gallery-product", slug, isPreviewMode && isAdmin],
     queryFn: async () => {
-      const res = await fetch(`${import.meta.env.BASE_URL}api/gallery/${slug}`);
+      const url = isPreviewMode && isAdmin
+        ? `${import.meta.env.BASE_URL}api/gallery/${slug}/preview`
+        : `${import.meta.env.BASE_URL}api/gallery/${slug}`;
+      const fetchFn = isPreviewMode && isAdmin ? authedFetch : fetch;
+      const res = await fetchFn(url);
       if (!res.ok) throw new Error("Product not found");
       const json = await res.json();
-      return json.product ?? json;
+      const product = json.product ?? json;
+      return { product, isAdminPreview: json.isAdminPreview ?? false };
     },
     enabled: !!slug,
   });
+
+  const product = productData?.product;
+  const isAdminPreview = productData?.isAdminPreview ?? false;
 
   const { data: relatedData } = useQuery<{ products: Product[] }>({
     queryKey: ["gallery-related", product?.category, slug],
@@ -212,8 +228,10 @@ export default function GalleryProductPage() {
       return !isFavorited;
     },
     onSuccess: (nowFavorited) => {
-      queryClient.setQueryData(["gallery-product", slug], (old: Product | undefined) =>
-        old ? { ...old, isFavorited: nowFavorited } : old
+      queryClient.setQueryData(
+        ["gallery-product", slug, isPreviewMode && isAdmin],
+        (old: { product: Product; isAdminPreview?: boolean } | undefined) =>
+          old ? { ...old, product: { ...old.product, isFavorited: nowFavorited } } : old
       );
     },
     onError: () => toast.error("Khalad ayaa dhacay / Something went wrong"),
@@ -277,8 +295,31 @@ export default function GalleryProductPage() {
       ? [{ id: "cover", objectPath: product.coverImage, isCover: true, displayOrder: 0 }]
       : [];
 
+  const handleWhatsApp = () => {
+    const msg = encodeURIComponent(
+      `Salaan! Waxaan doonayaa in aan wax weydiiyo alaabtan: ${product.name}\n${window.location.href}`
+    );
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+  };
+
   return (
     <div className="max-w-5xl mx-auto pb-20">
+      {/* Admin preview banner */}
+      {isAdminPreview && (
+        <div className="mx-4 mt-4 flex items-center gap-2 bg-amber-50 border border-amber-300 rounded-xl px-4 py-3">
+          <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-amber-800">Admin Preview — Not publicly visible</p>
+            <p className="text-xs text-amber-700">
+              This product is {(product as any).isHidden ? "hidden" : "archived"}. Only admins can see this page.
+            </p>
+          </div>
+          <Link href="/admin/products">
+            <span className="text-xs font-medium text-amber-700 underline whitespace-nowrap">← Back to admin</span>
+          </Link>
+        </div>
+      )}
+
       {/* Back link */}
       <div className="px-4 pt-4 pb-2">
         <Link href="/gallery">
@@ -413,28 +454,35 @@ export default function GalleryProductPage() {
           )}
 
           {/* Action buttons */}
-          <div className="flex flex-col sm:flex-row gap-2 mt-2">
-            <Link href="/orders/new" className="flex-1">
-              <Button className="w-full bg-black hover:bg-gray-900 text-white rounded-full font-bold py-5 text-base">
+          <div className="flex flex-col gap-2 mt-2">
+            <Link href="/orders/new" className="w-full">
+              <Button className="w-full bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full font-bold py-5 text-base">
                 📋 Codsiga Qiimaha / Request Quotation
               </Button>
             </Link>
+            <Button
+              className="w-full bg-[#25D366] hover:bg-[#1ebe5c] text-white rounded-full font-bold py-4 text-sm"
+              onClick={handleWhatsApp}
+            >
+              <MessageCircle className="w-4 h-4 mr-2" />
+              WhatsApp — Su'aal / Ask a Question
+            </Button>
             <div className="flex gap-2">
               <Button
                 variant="outline"
-                size="icon"
-                className={`rounded-full border-2 w-11 h-11 flex-shrink-0 ${product.isFavorited ? "border-red-400 bg-red-50" : "border-gray-300"}`}
+                className={`flex-1 rounded-full border-2 h-10 ${product.isFavorited ? "border-red-400 bg-red-50" : "border-gray-300"}`}
                 onClick={handleFavorite}
               >
-                <Heart className={`w-5 h-5 ${product.isFavorited ? "fill-red-500 text-red-500" : "text-gray-500"}`} />
+                <Heart className={`w-4 h-4 mr-1.5 ${product.isFavorited ? "fill-red-500 text-red-500" : "text-gray-500"}`} />
+                <span className="text-sm">{product.isFavorited ? "Kaydsan / Saved" : "Kaydi / Save"}</span>
               </Button>
               <Button
                 variant="outline"
-                size="icon"
-                className="rounded-full border-2 border-gray-300 w-11 h-11 flex-shrink-0"
+                className="flex-1 rounded-full border-2 border-gray-300 h-10"
                 onClick={handleShare}
               >
-                <Share2 className="w-5 h-5 text-gray-500" />
+                <Share2 className="w-4 h-4 mr-1.5 text-gray-500" />
+                <span className="text-sm">Wadaaji / Share</span>
               </Button>
             </div>
           </div>

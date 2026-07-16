@@ -3,8 +3,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Search, Eye, EyeOff, Star, Pin, Archive, Pencil,
-  X, Upload, CheckSquare, Image as ImageIcon, Loader2,
+  X, Upload, CheckSquare, Image as ImageIcon, Loader2, ExternalLink,
 } from "lucide-react";
+import { Link } from "wouter";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -879,6 +880,15 @@ export default function AdminProducts() {
                           >
                             {p.isHidden ? <EyeOff className="w-4 h-4 fill-red-100" /> : <Eye className="w-4 h-4" />}
                           </Button>
+                          <Link href={`/gallery/${p.slug}${p.isHidden || p.isArchived ? "?preview=1" : ""}`} target="_blank">
+                            <Button
+                              variant="ghost" size="sm"
+                              title="Preview product page"
+                              className="h-8 w-8 p-0 text-blue-500 hover:text-blue-700"
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                            </Button>
+                          </Link>
                           <Button
                             variant="ghost" size="sm"
                             title="Edit"
@@ -930,6 +940,11 @@ export default function AdminProducts() {
                   </div>
                 </div>
                 <div className="flex items-center justify-end gap-1 pt-1 border-t">
+                  <Link href={`/gallery/${p.slug}${p.isHidden || p.isArchived ? "?preview=1" : ""}`} target="_blank">
+                    <Button variant="ghost" size="sm" title="Preview product page" className="h-8 w-8 p-0 text-blue-500 hover:text-blue-700">
+                      <ExternalLink className="w-4 h-4" />
+                    </Button>
+                  </Link>
                   <Button variant="ghost" size="sm" className={`h-8 w-8 p-0 ${p.isFeatured ? "text-amber-500" : "text-gray-400"}`}
                     onClick={() => toggleMutation.mutate({ id: p.id, field: "isFeatured", value: !p.isFeatured })}>
                     <Star className={`w-4 h-4 ${p.isFeatured ? "fill-amber-500" : ""}`} />
