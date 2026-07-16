@@ -46,6 +46,8 @@ import AgentTerms from '@/pages/legal/agent-terms';
 import RefundPolicy from '@/pages/legal/refund-policy';
 // Agent pages
 import BecomeAgent from '@/pages/become-agent';
+import StartYourBusiness from '@/pages/start-your-business';
+import AdminBusinessRequests from '@/pages/admin/business-requests';
 import AgentsPage from '@/pages/agents';
 import AgentLeaderboard from '@/pages/agents/leaderboard';
 import AgentPublicProfile from '@/pages/agents/profile';
@@ -92,6 +94,7 @@ function Router() {
       <Route path="/customer-terms" component={CustomerTerms} />
       <Route path="/agent-terms" component={AgentTerms} />
       <Route path="/refund-policy" component={RefundPolicy} />
+      <Route path="/start-your-business" component={StartYourBusiness} />
 
       {/* Customer-authenticated routes */}
       <Route path="/orders">
@@ -216,6 +219,11 @@ function Router() {
       <Route path="/admin/banners">
         <Layout>
           <RequireAuth admin><AdminBanners /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/business-requests">
+        <Layout>
+          <RequireAuth admin><AdminBusinessRequests /></RequireAuth>
         </Layout>
       </Route>
       <Route path="/admin/settings/payment">

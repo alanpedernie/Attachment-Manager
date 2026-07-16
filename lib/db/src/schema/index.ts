@@ -4,3 +4,4 @@ export * from "./agents";
 export * from "./finance"
 export * from "./gallery"
 export * from "./discounts";
+export * from "./business";

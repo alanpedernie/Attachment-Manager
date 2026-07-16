@@ -213,13 +213,14 @@ export default function Home() {
           {/* Desktop nav */}
           <nav className="hidden lg:flex items-center gap-1 text-sm font-medium">
             {[
-              { href: "/gallery",          label: "Alaabta" },
-              { href: "/orders/new",       label: "Codsiga" },
-              { href: "/customers",        label: "Macaamiisha" },
-              { href: "/agents-programme", label: "Wakiillada" },
-              { href: "/about",            label: "Naga Saabsan" },
-              { href: "/faq",              label: "Su'aalaha" },
-              { href: "/contact",          label: "Xiriir" },
+              { href: "/gallery",              label: "Alaabta" },
+              { href: "/orders/new",           label: "Codsiga" },
+              { href: "/start-your-business",  label: "Bilow Ganacsiga" },
+              { href: "/customers",            label: "Macaamiisha" },
+              { href: "/agents-programme",     label: "Wakiillada" },
+              { href: "/about",                label: "Naga Saabsan" },
+              { href: "/faq",                  label: "Su'aalaha" },
+              { href: "/contact",              label: "Xiriir" },
             ].map((item) => (
               <Link
                 key={item.href}
@@ -258,13 +259,14 @@ export default function Home() {
                 </div>
                 <nav className="flex flex-col gap-1 flex-1">
                   {[
-                    { href: "/gallery",          so: "Alaabta",        en: "Products" },
-                    { href: "/orders/new",        so: "Codsiga",        en: "Request a Product" },
-                    { href: "/customers",         so: "Macaamiisha",    en: "For Customers" },
-                    { href: "/agents-programme",  so: "Wakiillada",     en: "Agents Programme" },
-                    { href: "/about",             so: "Naga Saabsan",   en: "About Us" },
-                    { href: "/faq",               so: "Su'aalaha",      en: "FAQ" },
-                    { href: "/contact",           so: "Xiriir",         en: "Contact" },
+                    { href: "/gallery",             so: "Alaabta",                en: "Products" },
+                    { href: "/orders/new",          so: "Codsiga",                en: "Request a Product" },
+                    { href: "/start-your-business", so: "Bilow Ganacsigaaga",     en: "Start Your Dream Business" },
+                    { href: "/customers",           so: "Macaamiisha",            en: "For Customers" },
+                    { href: "/agents-programme",    so: "Wakiillada",             en: "Agents Programme" },
+                    { href: "/about",               so: "Naga Saabsan",           en: "About Us" },
+                    { href: "/faq",                 so: "Su'aalaha",              en: "FAQ" },
+                    { href: "/contact",             so: "Xiriir",                 en: "Contact" },
                   ].map((item) => (
                     <Link
                       key={item.href}
