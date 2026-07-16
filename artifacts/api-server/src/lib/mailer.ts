@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { logger } from './logger.js';
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST,
@@ -9,6 +10,45 @@ const transporter = nodemailer.createTransport({
     pass: process.env.SMTP_PASS,
   },
 });
+
+/**
+ * Validate SMTP configuration at startup.
+ * Logs which required variables are present or missing — never their values.
+ * Returns true when all required vars are set, false otherwise.
+ */
+export function validateSmtpConfig(): boolean {
+  const required = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_ADMIN_EMAIL'] as const;
+  const optional = ['SMTP_SENDER_NAME'] as const;
+
+  const missing: string[] = [];
+  const present: string[] = [];
+
+  for (const key of required) {
+    if (process.env[key]) {
+      present.push(key);
+    } else {
+      missing.push(key);
+    }
+  }
+
+  for (const key of optional) {
+    if (process.env[key]) present.push(`${key} (optional)`);
+  }
+
+  if (missing.length > 0) {
+    logger.warn(
+      { missingVars: missing, presentVars: present },
+      '[mailer] SMTP configuration incomplete — admin notification emails will not be sent',
+    );
+    return false;
+  }
+
+  logger.info(
+    { presentVars: present },
+    '[mailer] SMTP configuration OK',
+  );
+  return true;
+}
 
 export async function sendMail(options: {
   to: string;

@@ -21,6 +21,7 @@ import {
 } from '@workspace/db';
 import { insertAgentApplicationSchema } from '@workspace/db';
 import { sendMail } from '../lib/mailer.js';
+import { logger } from '../lib/logger.js';
 
 const router: IRouter = Router();
 
@@ -235,7 +236,7 @@ router.post('/agent/apply', async (req, res): Promise<void> => {
         <p><a href="${dashboardUrl}">Review applications in the admin dashboard →</a></p>
       `.trim(),
     }).catch((err: unknown) => {
-      console.error('[agent/apply] Failed to send admin notification email:', err);
+      logger.error({ err }, '[agent/apply] Failed to send admin notification email');
     });
   }
 

@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { reconcileUsersFromSupabase } from "./lib/reconcile";
+import { validateSmtpConfig } from "./lib/mailer";
 
 const rawPort = process.env["PORT"];
 
@@ -23,6 +24,9 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
+
+  // Validate SMTP configuration so misconfiguration is obvious in logs on boot.
+  validateSmtpConfig();
 
   // Non-blocking: ensure every Supabase Auth user has a local users row.
   // Runs in the background after the server is already accepting requests.
