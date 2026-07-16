@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { Layout } from "@/components/layout";
@@ -77,6 +77,14 @@ export default function BecomeAgent() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draftRestored, setDraftRestored] = useState(false);
+  // The draftKey for which we have completed a restore attempt.
+  // Auto-save is gated on committedDraftKey === draftKey so that the default
+  // empty form can never overwrite a saved draft in the same render cycle as
+  // the restore. This also provides per-key isolation across user switches.
+  const [committedDraftKey, setCommittedDraftKey] = useState<string | null>(null);
+
+  const draftKey = user ? `agent-draft-${user.id}` : null;
 
   // ID upload
   const [idFile, setIdFile] = useState<File | null>(null);
@@ -125,6 +133,64 @@ export default function BecomeAgent() {
         ? (prev[key] as string[]).filter(v => v !== value)
         : [...(prev[key] as string[]), value],
     }));
+  }
+
+  // ── Draft: restore whenever the active user changes ───────────────────────
+  //
+  // Runs each time draftKey changes (null → user-key on login, or user-key →
+  // different-key on account switch). Sets committedDraftKey at the end so
+  // the autosave effect knows the restore cycle is complete for this key.
+  //
+  // Why committedDraftKey instead of a boolean flag: React effects run in
+  // declaration order within the same render. The autosave effect below
+  // captures committedDraftKey from the *current render's closure*, which
+  // still holds the old value (≠ draftKey) during the render where draftKey
+  // just changed. Only on the *next* render — after the restored state is
+  // applied — does committedDraftKey === draftKey, allowing autosave to write
+  // correct data. This prevents the default empty form from overwriting a
+  // saved draft, and also isolates drafts across user accounts.
+
+  useEffect(() => {
+    if (!draftKey) return; // user not yet loaded or not signed in
+
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (raw) {
+        const draft = JSON.parse(raw) as {
+          form?: typeof form;
+          agentType?: AgentType;
+          localCityOption?: string;
+        };
+        if (draft.form) setForm(draft.form);
+        if (draft.agentType) setAgentType(draft.agentType);
+        if (draft.localCityOption) setLocalCityOption(draft.localCityOption);
+        setDraftRestored(true);
+      }
+    } catch {
+      // ignore corrupt / unparseable draft
+    }
+
+    setCommittedDraftKey(draftKey);
+  }, [draftKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Draft: auto-save on change ────────────────────────────────────────────
+  //
+  // committedDraftKey !== draftKey means the restore cycle for this key has
+  // not completed yet — skip to avoid writing stale defaults.
+
+  useEffect(() => {
+    if (!draftKey || committedDraftKey !== draftKey) return;
+    try {
+      localStorage.setItem(draftKey, JSON.stringify({ form, agentType, localCityOption }));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [draftKey, committedDraftKey, form, agentType, localCityOption]);
+
+  function clearDraft() {
+    if (draftKey) {
+      try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
+    }
   }
 
   function handleCountryChange(code: string) {
@@ -261,6 +327,7 @@ export default function BecomeAgent() {
 
       const body = await res.json() as { error?: string };
       if (!res.ok) throw new Error(body.error ?? "Submission failed");
+      clearDraft();
       setSubmitted(true);
     } catch (err) {
       const msg = (err as Error).message;
@@ -407,7 +474,7 @@ export default function BecomeAgent() {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setAgentType(null)}
+            onClick={() => { clearDraft(); setDraftRestored(false); setAgentType(null); }}
             className="text-sm text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
           >
             ← Dib u noqo / Back
@@ -448,6 +515,24 @@ export default function BecomeAgent() {
         <Card>
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-8">
+              {draftRestored && (
+                <Alert className="border-emerald-200 bg-emerald-50">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                  <AlertDescription className="text-emerald-800 flex items-center justify-between gap-2">
+                    <span className="text-sm">
+                      Horumarka hore waa la soo celiyay — We saved your progress.
+                    </span>
+                    <button
+                      type="button"
+                      className="text-xs underline shrink-0"
+                      onClick={() => { clearDraft(); setDraftRestored(false); }}
+                    >
+                      Start over
+                    </button>
+                  </AlertDescription>
+                </Alert>
+              )}
+
               {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
