@@ -114,10 +114,16 @@ router.get(
  * GET /storage/objects/*
  *
  * Serve object entities from PRIVATE_OBJECT_DIR.
- * These are served from a separate path from /public-objects and can optionally
- * be protected with authentication or ACL checks based on the use case.
+ * Requires authentication. Admins and staff can access any object;
+ * other authenticated users can only access objects via ACL check.
  */
 router.get('/storage/objects/*path', async (req: Request, res: Response) => {
+  // All private objects require a valid session.
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
   try {
     const raw = req.params.path;
     const wildcardPath = Array.isArray(raw) ? raw.join('/') : raw;
@@ -125,20 +131,19 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
     const objectFile =
       await objectStorageService.getObjectEntityFile(objectPath);
 
-    // --- Protected route example (uncomment when using replit-auth) ---
-    // if (!req.isAuthenticated()) {
-    //   res.status(401).json({ error: "Unauthorized" });
-    //   return;
-    // }
-    // const canAccess = await objectStorageService.canAccessObjectEntity({
-    //   userId: req.user.id,
-    //   objectFile,
-    //   requestedPermission: ObjectPermission.READ,
-    // });
-    // if (!canAccess) {
-    //   res.status(403).json({ error: "Forbidden" });
-    //   return;
-    // }
+    // Admins and staff bypass per-object ACL checks.
+    const role = (req as any).user?.role ?? '';
+    if (role !== 'admin' && role !== 'staff') {
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        userId: (req as any).user.id,
+        objectFile,
+        requestedPermission: ObjectPermission.READ,
+      });
+      if (!canAccess) {
+        res.status(403).json({ error: 'Forbidden' });
+        return;
+      }
+    }
 
     const response = await objectStorageService.downloadObject(objectFile);
 

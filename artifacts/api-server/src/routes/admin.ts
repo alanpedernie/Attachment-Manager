@@ -30,7 +30,7 @@ function requireAdmin(req: any, res: any): boolean {
     res.status(401).json({ error: "Unauthorized" });
     return false;
   }
-  if (req.user.role !== "admin") {
+  if (req.user.role !== "admin" && req.user.role !== "staff") {
     res.status(403).json({ error: "Forbidden" });
     return false;
   }
