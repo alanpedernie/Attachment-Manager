@@ -6,13 +6,19 @@ import {
 } from "lucide-react";
 
 const ORDER_STATUSES = [
-  { db: "pending_review",    so: "Sugida Dib-u-eegista",  en: "Request Received",       done: false },
-  { db: "quoted",            so: "Qiimaha La Diray",       en: "Quote Sent",              done: false },
-  { db: "accepted",          so: "La Aqbalay",             en: "Quote Approved",          done: false },
-  { db: "payment_verified",  so: "Lacagta La Xaqiijiyay", en: "Payment Confirmed",       done: false },
-  { db: "ordered",           so: "La Dalbaday",            en: "Purchased from Supplier", done: false },
-  { db: "shipped",           so: "Diyaaradda Ku Jira",     en: "Shipped",                 done: false },
-  { db: "delivered",         so: "La Gaarsiyay",           en: "Delivered",               done: false },
+  { db: "pending_review",         so: "Codsi la helay — Sugida Dib-u-eegista",  en: "Request received — awaiting review"      },
+  { db: "info_requested",         so: "Macluumaad Dheeraad ah La Raadiyay",     en: "More information requested from you"      },
+  { db: "quoted",                 so: "Qiimaha La Diray",                        en: "Quote prepared and sent to you"           },
+  { db: "accepted",               so: "La Aqbalay",                              en: "You approved the quote"                   },
+  { db: "rejected",               so: "La Diiday",                               en: "Quote rejected by customer"               },
+  { db: "payment_submitted",      so: "Lacagta La Gudbiyay",                     en: "Payment submitted — awaiting verification" },
+  { db: "partial_payment",        so: "Lacag-bixin Qayb ah",                     en: "Partial payment received"                  },
+  { db: "payment_verified",       so: "Lacagta La Xaqiijiyay",                   en: "Payment confirmed"                        },
+  { db: "ordered",                so: "La Dalbaday Iibiyaha",                    en: "Product purchased from supplier"          },
+  { db: "shipped",                so: "Diyaaradda/Markabka Ku Jira",             en: "Shipped — in transit to Somaliland"       },
+  { db: "delivered",              so: "La Gaarsiyay",                            en: "Delivered to Somaliland"                  },
+  { db: "cancellation_requested", so: "Joojinta La Codsaday",                   en: "Cancellation requested — under review"    },
+  { db: "cancelled",              so: "La Joojiyay",                             en: "Order cancelled"                          },
 ];
 
 export default function Customers() {

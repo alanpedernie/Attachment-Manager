@@ -2,6 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import {
   Package,
@@ -181,9 +182,56 @@ const WHY_US = [
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
+interface FeaturedProduct {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameSo?: string | null;
+  coverImagePath?: string | null;
+  category?: string | null;
+}
+
+function FeaturedProductCard({ product }: { product: FeaturedProduct }) {
+  const imgSrc = product.coverImagePath
+    ? `${import.meta.env.BASE_URL}api/storage/objects/${product.coverImagePath.replace(/^\/objects\//, "")}`
+    : null;
+
+  return (
+    <Link href={`/gallery/${product.slug}`} className="group flex flex-col rounded-2xl border border-border bg-white overflow-hidden hover:shadow-md hover:border-primary/30 transition-all duration-200">
+      <div className="aspect-square bg-[hsl(40,20%,96%)] flex items-center justify-center overflow-hidden">
+        {imgSrc ? (
+          <img src={imgSrc} alt={product.nameEn} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+        ) : (
+          <Package className="h-10 w-10 text-muted-foreground/40" />
+        )}
+      </div>
+      <div className="p-4 flex-1 flex flex-col gap-1">
+        {product.nameSo && <p className="font-bold text-sm leading-snug">{product.nameSo}</p>}
+        <p className={product.nameSo ? "text-xs text-muted-foreground" : "font-bold text-sm"}>{product.nameEn}</p>
+        {product.category && (
+          <p className="text-[11px] text-amber-600 font-semibold mt-auto pt-1">{product.category}</p>
+        )}
+      </div>
+    </Link>
+  );
+}
+
 export default function Home() {
   const { isAuthenticated, isLoading } = useAuth();
   const [, setLocation] = useLocation();
+
+  const { data: featuredData } = useQuery<{ products: FeaturedProduct[] }>({
+    queryKey: ["featured-products"],
+    queryFn: async () => {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/gallery?limit=6`);
+      if (!res.ok) return { products: [] };
+      const json = await res.json();
+      return { products: json.products ?? json ?? [] };
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  const featuredProducts = (featuredData?.products ?? []).slice(0, 6);
 
   useEffect(() => {
     if (isAuthenticated) setLocation("/orders");
@@ -211,21 +259,23 @@ export default function Home() {
           </Link>
 
           {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-1 text-sm font-medium">
+          <nav className="hidden lg:flex items-center gap-0.5 text-sm font-medium">
             {[
+              { href: "/",                     label: "Hoyga" },
               { href: "/gallery",              label: "Alaabta" },
-              { href: "/orders/new",           label: "Codsiga" },
+              { href: "/orders/new",           label: "Codso" },
               { href: "/start-your-business",  label: "Bilow Ganacsiga" },
               { href: "/customers",            label: "Macaamiisha" },
               { href: "/agents-programme",     label: "Wakiillada" },
               { href: "/about",                label: "Naga Saabsan" },
+              { href: "/#how-it-works",        label: "Sida Ay U Shaqeyso" },
               { href: "/faq",                  label: "Su'aalaha" },
               { href: "/contact",              label: "Xiriir" },
             ].map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                className="px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors whitespace-nowrap"
               >
                 {item.label}
               </Link>
@@ -259,14 +309,16 @@ export default function Home() {
                 </div>
                 <nav className="flex flex-col gap-1 flex-1">
                   {[
-                    { href: "/gallery",             so: "Alaabta",                en: "Products" },
-                    { href: "/orders/new",          so: "Codsiga",                en: "Request a Product" },
-                    { href: "/start-your-business", so: "Bilow Ganacsigaaga",     en: "Start Your Dream Business" },
-                    { href: "/customers",           so: "Macaamiisha",            en: "For Customers" },
-                    { href: "/agents-programme",    so: "Wakiillada",             en: "Agents Programme" },
-                    { href: "/about",               so: "Naga Saabsan",           en: "About Us" },
-                    { href: "/faq",                 so: "Su'aalaha",              en: "FAQ" },
-                    { href: "/contact",             so: "Xiriir",                 en: "Contact" },
+                    { href: "/",                    so: "Hoyga",              en: "Home" },
+                    { href: "/gallery",             so: "Alaabta",            en: "Products" },
+                    { href: "/orders/new",          so: "Codso Alaab",        en: "Request a Product" },
+                    { href: "/start-your-business", so: "Bilow Ganacsigaaga", en: "Start Your Dream Business" },
+                    { href: "/customers",           so: "Macaamiisha",        en: "For Customers" },
+                    { href: "/agents-programme",    so: "Wakiillada",         en: "Agents Programme" },
+                    { href: "/about",               so: "Naga Saabsan",       en: "About Us" },
+                    { href: "/#how-it-works",       so: "Sida Ay U Shaqeyso", en: "How It Works" },
+                    { href: "/faq",                 so: "Su'aalaha",          en: "FAQ" },
+                    { href: "/contact",             so: "Xiriir",             en: "Contact" },
                   ].map((item) => (
                     <Link
                       key={item.href}
@@ -411,8 +463,42 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ── Featured Products ── */}
+        {featuredProducts.length > 0 && (
+          <section className="py-14 sm:py-16 bg-[hsl(40,20%,98%)] border-b">
+            <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
+              <div className="flex items-end justify-between mb-8">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-1">Alaabta Joogta ah</p>
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">Featured Products</h2>
+                  <p className="text-sm text-muted-foreground mt-1">Alaabta la heli karo hadda — toos isku xidh si aad u dalbasato.</p>
+                </div>
+                <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex shrink-0">
+                  <Link href="/gallery">
+                    Dhammaan Alaabta — View All
+                    <ChevronRight className="ml-1 h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+                {featuredProducts.map((p) => (
+                  <FeaturedProductCard key={p.id} product={p} />
+                ))}
+              </div>
+              <div className="flex justify-center mt-6 sm:hidden">
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/gallery">
+                    Dhammaan Alaabta — View All
+                    <ChevronRight className="ml-1 h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* ── How It Works ── */}
-        <section className="py-16 sm:py-20 bg-[hsl(40,20%,98%)] border-b">
+        <section id="how-it-works" className="py-16 sm:py-20 bg-[hsl(40,20%,98%)] border-b">
           <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
             <div className="text-center mb-12">
               <p className="text-xs font-semibold uppercase tracking-widest text-amber-600 mb-2">Habka Hawsha</p>
