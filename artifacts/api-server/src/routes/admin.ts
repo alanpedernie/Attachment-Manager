@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, desc } from "drizzle-orm";
 import { db } from "@workspace/db";
 import {
   ordersTable,
@@ -8,7 +8,9 @@ import {
   quotationsTable,
   paymentsTable,
   usersTable,
+  emailFailuresTable,
 } from "@workspace/db";
+import { sendTrackedEmail } from '../lib/send-tracked-email.js';
 import {
   ListAllOrdersQueryParams,
   AdminGetOrderParams,
@@ -252,6 +254,28 @@ router.post("/admin/orders/:id/quotation", async (req, res): Promise<void> => {
     .where(eq(ordersTable.id, params.data.id));
 
   res.status(201).json(quotation);
+
+  // Fire-and-forget customer notification
+  const [customerRow] = await db.select({ email: usersTable.email, firstName: usersTable.firstName })
+    .from(ordersTable)
+    .innerJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
+    .where(eq(ordersTable.id, params.data.id));
+
+  if (customerRow?.email) {
+    const total = parsed.data.totalPrice;
+    sendTrackedEmail({
+      to: customerRow.email,
+      subject: `Qiimaha dalabkaaga la diyaariyay — Quote ready for order #${params.data.id.toString().padStart(5,'0')}`,
+      html: `<p>Salaan ${customerRow.firstName ?? ''},</p>
+<p>Qiimaha dalabkaaga la diyaariyay. Fadlan gal si aad u aragtid oo u oggolaatid ama diidasid.</p>
+<p>Your quote is ready. Please log in to review and approve or decline it.</p>
+<p><strong>Wadarta guud / Total: ${Number(total).toFixed(2)}</strong></p>
+<p><a href="https://dalboiyofaido.com/orders/${params.data.id}">Fiiri Dalabka — View Order</a></p>
+<p>Mahadsanid — Thank you,<br>Dalbo iyo Faa'iido</p>`,
+      context: 'quote_ready',
+      orderId: params.data.id,
+    }).catch(() => {});
+  }
 });
 
 // PATCH /admin/orders/:id/payment/verify — confirm full payment
@@ -521,6 +545,14 @@ router.patch("/admin/orders/:id/reopen", async (req, res): Promise<void> => {
   );
 
   res.json({ id: updated.id, status: updated.status, updatedAt: updated.updatedAt });
+});
+
+// GET /admin/email-failures
+router.get("/admin/email-failures", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+  const limit = Math.min(Number(req.query.limit ?? 50), 200);
+  const failures = await db.select().from(emailFailuresTable).orderBy(desc(emailFailuresTable.createdAt)).limit(limit);
+  res.json({ failures, total: failures.length });
 });
 
 // GET /admin/dashboard

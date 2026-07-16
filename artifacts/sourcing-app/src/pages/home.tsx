@@ -1,7 +1,8 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import {
   Package,
   Plane,
@@ -10,8 +11,6 @@ import {
   TrendingDown,
   CheckCircle2,
   ShieldCheck,
-  Clock,
-  MapPin,
   ChevronRight,
   Shirt,
   Footprints,
@@ -33,6 +32,8 @@ import {
   Star,
   HeadphonesIcon,
   PackageCheck,
+  Menu,
+  X,
 } from "lucide-react";
 
 // ─── Data ──────────────────────────────────────────────────────────────────────
@@ -149,13 +150,23 @@ const STEPS = [
   },
   {
     n: "02",
-    so: "Hel qiimaha guud iyo dalabka.",
-    en: "Receive a full quote and place your order.",
+    so: "Wakiilkayagu wuxuu raadiyaa iibiyeyaasha lagu kalsoon yahay.",
+    en: "Our team sources from verified suppliers and checks quality.",
   },
   {
     n: "03",
-    so: "Oggolow, bixi lacagta, kadibna nala soco gaarsiinta.",
-    en: "Approve, pay, then track delivery every step of the way.",
+    so: "Hel qiimaha guud oo cad — kharash qarsoon ma jiro.",
+    en: "Receive a transparent quote — no hidden costs.",
+  },
+  {
+    n: "04",
+    so: "Oggolow, bixi lacagta si ammaan ah.",
+    en: "Approve and pay securely via your preferred method.",
+  },
+  {
+    n: "05",
+    so: "Nala soco gaarsiinta — ilaa albaabkaaga la gaarsiiyaa.",
+    en: "Track delivery every step of the way, straight to your door.",
   },
 ];
 
@@ -188,7 +199,8 @@ export default function Home() {
       {/* ── Header ── */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-border shadow-sm">
         <div className="container mx-auto px-4 sm:px-6 h-16 flex items-center justify-between max-w-6xl">
-          <div className="flex items-center gap-3">
+          {/* Brand */}
+          <Link href="/" className="flex items-center gap-3 shrink-0">
             <div className="flex items-center justify-center bg-black rounded-xl p-1.5 shadow-sm">
               <img src="/dalbo-logo.png" alt="Dalbo iyo Faa'iido" className="h-8 w-8 object-contain" />
             </div>
@@ -196,10 +208,82 @@ export default function Home() {
               <span className="font-bold text-base tracking-tight text-foreground">Dalbo iyo Faa'iido</span>
               <span className="text-[10px] text-muted-foreground">Gaarsiin Bilaash Ah · Free Local Delivery</span>
             </div>
+          </Link>
+
+          {/* Desktop nav */}
+          <nav className="hidden lg:flex items-center gap-1 text-sm font-medium">
+            {[
+              { href: "/gallery",          label: "Alaabta" },
+              { href: "/orders/new",       label: "Codsiga" },
+              { href: "/customers",        label: "Macaamiisha" },
+              { href: "/agents-programme", label: "Wakiillada" },
+              { href: "/about",            label: "Naga Saabsan" },
+              { href: "/faq",              label: "Su'aalaha" },
+              { href: "/contact",          label: "Xiriir" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="px-3 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          {/* Right side: login + mobile hamburger */}
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="font-semibold hidden sm:inline-flex">
+              <Link href="/login">Gal — Log in</Link>
+            </Button>
+
+            {/* Mobile menu */}
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="lg:hidden">
+                  <Menu className="h-5 w-5" />
+                  <span className="sr-only">Furan Menuyga</span>
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="right" className="w-72 pt-8 flex flex-col">
+                <SheetTitle className="sr-only">Navigation</SheetTitle>
+                <div className="flex items-center gap-3 mb-6 px-1">
+                  <div className="flex items-center justify-center bg-black rounded-xl p-1.5">
+                    <img src="/dalbo-logo.png" alt="" className="h-8 w-8 object-contain" />
+                  </div>
+                  <div className="flex flex-col leading-none">
+                    <span className="font-bold text-sm">Dalbo iyo Faa'iido</span>
+                    <span className="text-[10px] text-muted-foreground">Gaarsiin Bilaash Ah</span>
+                  </div>
+                </div>
+                <nav className="flex flex-col gap-1 flex-1">
+                  {[
+                    { href: "/gallery",          so: "Alaabta",        en: "Products" },
+                    { href: "/orders/new",        so: "Codsiga",        en: "Request a Product" },
+                    { href: "/customers",         so: "Macaamiisha",    en: "For Customers" },
+                    { href: "/agents-programme",  so: "Wakiillada",     en: "Agents Programme" },
+                    { href: "/about",             so: "Naga Saabsan",   en: "About Us" },
+                    { href: "/faq",               so: "Su'aalaha",      en: "FAQ" },
+                    { href: "/contact",           so: "Xiriir",         en: "Contact" },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className="flex flex-col px-3 py-2.5 rounded-md hover:bg-secondary transition-colors"
+                    >
+                      <span className="text-sm font-semibold text-foreground">{item.so}</span>
+                      <span className="text-xs text-muted-foreground">{item.en}</span>
+                    </Link>
+                  ))}
+                </nav>
+                <div className="border-t pt-4 mt-auto">
+                  <Button asChild className="w-full font-semibold">
+                    <Link href="/login">Gal — Log in</Link>
+                  </Button>
+                </div>
+              </SheetContent>
+            </Sheet>
           </div>
-          <Button asChild variant="outline" size="sm" className="font-semibold">
-            <Link href="/login">Gal — Log in</Link>
-          </Button>
         </div>
       </header>
 
@@ -269,8 +353,19 @@ export default function Home() {
                 variant="outline"
                 className="bg-white/10 border-white/25 text-white hover:bg-white/20 font-semibold text-base h-13 px-8"
               >
-                <Link href="/register">
+                <Link href="/orders/new">
                   Codso Alaab — Request a Product
+                  <ChevronRight className="ml-1.5 h-4 w-4" />
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="bg-white/10 border-white/25 text-white hover:bg-white/20 font-semibold text-base h-13 px-8"
+              >
+                <Link href="/become-agent">
+                  Noqo Wakiil — Become an Agent
                   <ChevronRight className="ml-1.5 h-4 w-4" />
                 </Link>
               </Button>
@@ -525,20 +620,89 @@ export default function Home() {
         </section>
 
         {/* ── Footer ── */}
-        <footer className="border-t bg-[hsl(221,60%,18%)] text-white/70 py-8">
-          <div className="container mx-auto px-4 sm:px-6 max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="flex items-center justify-center bg-white/10 rounded-xl p-1">
-                <img src="/dalbo-logo.png" alt="" className="h-6 w-6 object-contain" />
+        <footer className="border-t bg-[hsl(221,60%,18%)] text-white/70">
+          <div className="container mx-auto px-4 sm:px-6 max-w-6xl py-12">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+              {/* Brand */}
+              <div>
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="flex items-center justify-center bg-white/10 rounded-xl p-1.5">
+                    <img src="/dalbo-logo.png" alt="" className="h-7 w-7 object-contain" />
+                  </div>
+                  <div className="flex flex-col leading-none">
+                    <span className="font-bold text-sm text-white">Dalbo iyo Faa'iido</span>
+                    <span className="text-[10px] text-white/50">dalboiyofaido.com</span>
+                  </div>
+                </div>
+                <p className="text-xs text-white/50 leading-relaxed">
+                  Alaab tayo leh ka dalbo adduunka — si fudud, ammaan ah, oo lagu kalsoonaan karo.<br />
+                  <span className="text-white/35">Quality global sourcing for Somaliland.</span>
+                </p>
               </div>
-              <div className="flex flex-col leading-none">
-                <span className="font-bold text-sm text-white">Dalbo iyo Faa'iido</span>
-                <span className="text-[10px] text-white/50">Gaarsiin Bilaash Ah · Free Local Delivery</span>
+
+              {/* Services */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-3">Adeegyada / Services</h3>
+                <ul className="space-y-2">
+                  {[
+                    { href: "/gallery",          label: "Alaabta — Products" },
+                    { href: "/orders/new",        label: "Codso Alaab — Request a Product" },
+                    { href: "/become-agent",      label: "Noqo Wakiil — Become an Agent" },
+                  ].map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="text-xs text-white/55 hover:text-white transition-colors">{l.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Info */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-3">Macluumaad / Info</h3>
+                <ul className="space-y-2">
+                  {[
+                    { href: "/about",            label: "Naga Saabsan — About Us" },
+                    { href: "/customers",         label: "Macaamiisha — How It Works" },
+                    { href: "/faq",               label: "Su'aalaha — FAQ" },
+                    { href: "/contact",           label: "Nala Xiriir — Contact" },
+                  ].map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="text-xs text-white/55 hover:text-white transition-colors">{l.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Legal */}
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-widest text-white/40 mb-3">Xeerarka / Legal</h3>
+                <ul className="space-y-2">
+                  {[
+                    { href: "/privacy",          label: "Privacy Policy" },
+                    { href: "/terms",             label: "Terms of Service" },
+                    { href: "/customer-terms",    label: "Customer Terms" },
+                    { href: "/agent-terms",       label: "Agent Terms" },
+                    { href: "/refund-policy",     label: "Refund Policy" },
+                  ].map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="text-xs text-white/55 hover:text-white transition-colors">{l.label}</Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
-            <p className="text-xs text-white/40 text-center sm:text-right">
-              © {new Date().getFullYear()} Dalbo iyo Faa'iido · Somaliland
-            </p>
+          </div>
+
+          {/* Bottom bar */}
+          <div className="border-t border-white/10">
+            <div className="container mx-auto px-4 sm:px-6 max-w-6xl py-4 flex flex-col sm:flex-row items-center justify-between gap-2">
+              <p className="text-xs text-white/35">
+                © {new Date().getFullYear()} Dalbo iyo Faa'iido · Somaliland · dalboiyofaido.com
+              </p>
+              <p className="text-xs text-white/25">
+                Gaarsiin Bilaash Ah · Free Local Delivery
+              </p>
+            </div>
           </div>
         </footer>
 

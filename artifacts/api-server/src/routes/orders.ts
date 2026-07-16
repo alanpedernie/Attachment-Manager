@@ -8,6 +8,7 @@ import {
   quotationsTable,
   paymentsTable,
 } from "@workspace/db";
+import { sendTrackedEmail } from '../lib/send-tracked-email.js';
 import {
   CreateOrderBody,
   AddOrderImageBody,
@@ -76,6 +77,23 @@ router.post("/orders", async (req, res): Promise<void> => {
     .returning();
 
   res.status(201).json({ ...order, imageCount: 0 });
+
+  // Fire-and-forget admin notification
+  const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmail) {
+    sendTrackedEmail({
+      to: adminEmail,
+      subject: `New order #${order.id.toString().padStart(5,'0')} — ${order.productName ?? order.platform}`,
+      html: `<p>A new sourcing request has been submitted.</p>
+<p><strong>Order:</strong> #${order.id.toString().padStart(5,'0')}<br>
+<strong>Product:</strong> ${order.productName ?? '—'}<br>
+<strong>Platform:</strong> ${order.platform}<br>
+<strong>Quantity:</strong> ${order.quantity}</p>
+<p>Log in to review it: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Order</a></p>`,
+      context: 'order_submitted',
+      orderId: order.id,
+    }).catch(() => {});
+  }
 });
 
 // GET /orders/:id - get order detail

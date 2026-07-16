@@ -159,3 +159,14 @@ export const paymentSettingsTable = pgTable("payment_settings", {
 });
 
 export type PaymentSettings = typeof paymentSettingsTable.$inferSelect;
+
+export const emailFailuresTable = pgTable("email_failures", {
+  id: serial("id").primaryKey(),
+  orderId: integer("order_id"),
+  recipientEmail: text("recipient_email").notNull(),
+  subject: text("subject").notNull(),
+  errorMessage: text("error_message").notNull(),
+  context: text("context"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export type EmailFailure = typeof emailFailuresTable.$inferSelect;

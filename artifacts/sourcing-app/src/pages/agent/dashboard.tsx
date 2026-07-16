@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Loader2, Users, ShoppingBag, TrendingUp, DollarSign,
-  AlertCircle, FileText, QrCode, Share2, ExternalLink
+  AlertCircle, FileText, QrCode, Share2, ExternalLink, Plus,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -110,7 +110,13 @@ export default function AgentDashboard() {
         className="flex flex-wrap items-start justify-between gap-3"
       >
         <div>
-          <Bil so="Guddiga Wakiilka" en="Agent Dashboard" size="2xl" />
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
+            <Bil so="Guddiga Wakiilka" en="Agent Dashboard" size="2xl" />
+            {/* Role badge — unmistakable AGENT identifier */}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
+              👤 WAKIIL — AGENT
+            </span>
+          </div>
           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span className="text-sm text-muted-foreground font-mono">{profile.agentId}</span>
             <Badge variant={profile.status === "active" ? "default" : "destructive"} className="text-xs">
@@ -149,7 +155,7 @@ export default function AgentDashboard() {
         </Alert>
       )}
 
-      {/* Stats */}
+      {/* Stats — 2×2 on mobile, 4 across on sm+ */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {statCards.map(({ icon: Icon, label, enLabel, value, color, bg }, i) => (
           <motion.div
@@ -171,6 +177,38 @@ export default function AgentDashboard() {
           </motion.div>
         ))}
       </div>
+
+      {/* New Assisted Order CTA — shown when no orders exist */}
+      {recentOrders.length === 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 0.3 }}
+        >
+          <Card className="border-2 border-dashed border-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20 dark:border-emerald-800">
+            <CardContent className="p-6 flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
+              <div className="h-12 w-12 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                <ShoppingBag className="h-6 w-6 text-emerald-700" />
+              </div>
+              <div className="flex-1">
+                <p className="font-bold text-emerald-900 dark:text-emerald-100">
+                  Wali dalab ma jiro — No orders yet
+                </p>
+                <p className="text-sm text-emerald-700 dark:text-emerald-300 mt-0.5">
+                  Gaadhsiiso macaamiilkaaga kuna caawin dalbashada alaabta.
+                  Help your first customer place an order today.
+                </p>
+              </div>
+              <Link href="/agent/orders/new">
+                <Button className="bg-emerald-700 hover:bg-emerald-800 text-white gap-2 shrink-0">
+                  <Plus className="h-4 w-4" />
+                  New Assisted Order
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
 
       {/* Main content grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

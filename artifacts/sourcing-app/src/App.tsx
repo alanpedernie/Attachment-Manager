@@ -33,6 +33,17 @@ import AdminRewards from '@/pages/admin/rewards';
 import AdminBanners from '@/pages/admin/banners';
 import GalleryPage from '@/pages/gallery/index';
 import GalleryProductPage from '@/pages/gallery/product';
+// Public content pages
+import About from '@/pages/about';
+import Customers from '@/pages/customers';
+import AgentsProgramme from '@/pages/agents-programme';
+import FAQ from '@/pages/faq';
+import Contact from '@/pages/contact';
+import Privacy from '@/pages/legal/privacy';
+import Terms from '@/pages/legal/terms';
+import CustomerTerms from '@/pages/legal/customer-terms';
+import AgentTerms from '@/pages/legal/agent-terms';
+import RefundPolicy from '@/pages/legal/refund-policy';
 // Agent pages
 import BecomeAgent from '@/pages/become-agent';
 import AgentsPage from '@/pages/agents';
@@ -71,6 +82,16 @@ function Router() {
       <Route path="/agents/leaderboard" component={AgentLeaderboard} />
       <Route path="/agents/:agentId" component={AgentPublicProfile} />
       <Route path="/agents" component={AgentsPage} />
+      <Route path="/about" component={About} />
+      <Route path="/customers" component={Customers} />
+      <Route path="/agents-programme" component={AgentsProgramme} />
+      <Route path="/faq" component={FAQ} />
+      <Route path="/contact" component={Contact} />
+      <Route path="/privacy" component={Privacy} />
+      <Route path="/terms" component={Terms} />
+      <Route path="/customer-terms" component={CustomerTerms} />
+      <Route path="/agent-terms" component={AgentTerms} />
+      <Route path="/refund-policy" component={RefundPolicy} />
 
       {/* Customer-authenticated routes */}
       <Route path="/orders">

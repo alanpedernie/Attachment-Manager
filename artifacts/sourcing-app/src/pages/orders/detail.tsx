@@ -62,6 +62,81 @@ import { Link } from "wouter";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
+// ─── Tracking Timeline ────────────────────────────────────────────────────────
+
+const ORDER_STEPS: { statuses: string[]; labelSo: string; labelEn: string; icon: React.ReactNode }[] = [
+  { statuses: ['pending_review', 'info_requested'], labelSo: 'Codsi la helay', labelEn: 'Request received', icon: '📋' },
+  { statuses: ['quoted'], labelSo: 'Qiimaha la diyaariyay', labelEn: 'Quote prepared', icon: '📄' },
+  { statuses: ['accepted'], labelSo: 'La oggolaaday', labelEn: 'Quote approved', icon: '✅' },
+  { statuses: ['payment_submitted', 'partial_payment'], labelSo: 'Lacag la bixy', labelEn: 'Payment submitted', icon: '💳' },
+  { statuses: ['payment_verified'], labelSo: 'Lacag la xaqiijiyay', labelEn: 'Payment confirmed', icon: '✔️' },
+  { statuses: ['ordered'], labelSo: 'Alaab la iibsaday', labelEn: 'Product purchased', icon: '🛒' },
+  { statuses: ['shipped'], labelSo: 'La diray', labelEn: 'Shipped', icon: '🚢' },
+  { statuses: ['delivered'], labelSo: 'La gaarsiyay', labelEn: 'Delivered', icon: '🏠' },
+];
+
+const STATUS_ORDER: string[] = ORDER_STEPS.flatMap((s) => s.statuses);
+
+function getStepIndex(status: string): number {
+  return STATUS_ORDER.indexOf(status);
+}
+
+function TrackingTimeline({ status }: { status: string }) {
+  const isCancelledOrRejected = ['cancelled', 'cancellation_requested', 'rejected'].includes(status);
+
+  if (isCancelledOrRejected) {
+    return (
+      <div className="mb-6">
+        <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-red-100 dark:bg-red-950/30 border border-red-300 dark:border-red-700 text-red-700 dark:text-red-400 text-sm font-semibold">
+          <XCircle className="h-4 w-4" />
+          {status === 'rejected' ? 'Quote Rejected' : status === 'cancellation_requested' ? 'Cancellation Requested' : 'Order Cancelled'}
+        </span>
+      </div>
+    );
+  }
+
+  const currentIdx = getStepIndex(status);
+
+  return (
+    <div className="mb-6 overflow-x-auto">
+      <div className="flex items-start gap-0 min-w-max">
+        {ORDER_STEPS.map((step, i) => {
+          const stepIdx = getStepIndex(step.statuses[0]);
+          const isCompleted = stepIdx < currentIdx;
+          const isCurrent = step.statuses.includes(status);
+
+          return (
+            <div key={i} className="flex items-center">
+              <div className="flex flex-col items-center gap-1.5 w-20">
+                <div
+                  className={`h-9 w-9 rounded-full flex items-center justify-center text-sm border-2 transition-all ${
+                    isCompleted
+                      ? 'bg-emerald-500 border-emerald-500 text-white'
+                      : isCurrent
+                      ? 'bg-primary border-primary text-primary-foreground ring-4 ring-primary/20'
+                      : 'bg-background border-border text-muted-foreground'
+                  }`}
+                >
+                  {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <span>{step.icon}</span>}
+                </div>
+                <div className="text-center">
+                  <p className={`text-[10px] leading-tight font-medium ${isCurrent ? 'text-primary' : isCompleted ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}`}>
+                    {step.labelEn}
+                  </p>
+                  <p className="text-[9px] leading-tight text-muted-foreground">{step.labelSo}</p>
+                </div>
+              </div>
+              {i < ORDER_STEPS.length - 1 && (
+                <div className={`h-0.5 w-6 mb-6 ${stepIdx < currentIdx ? 'bg-emerald-500' : 'bg-border'}`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ─── Rounding helper ──────────────────────────────────────────────────────────
 
 function applyRounding(value: number, rule?: string | null): number {
@@ -331,6 +406,9 @@ export default function OrderDetail() {
           </div>
         </div>
       </div>
+
+      {/* Tracking Timeline */}
+      <TrackingTimeline status={order.status} />
 
       <div className="grid lg:grid-cols-3 gap-8">
         {/* ── Main column ── */}
