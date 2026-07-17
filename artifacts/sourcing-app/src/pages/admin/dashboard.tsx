@@ -5,7 +5,7 @@ import {
   PackageSearch, Clock, CreditCard, CheckCircle2,
   ArrowRight, TrendingUp, Activity, ShieldAlert,
   ShoppingCart, Users, UserCheck, Box, Banknote, Mail,
-  Tag, Gift, Image, Settings, FileText, AlertTriangle,
+  Tag, Gift, Image, Settings, FileText, AlertTriangle, Timer,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -103,6 +103,15 @@ export default function AdminDashboard() {
       color: "text-red-600 bg-red-100 dark:bg-red-900/30 dark:text-red-400",
       href: "/admin/email-failures",
     },
+    {
+      titleSo: "Dalabaadka Joogsan",
+      titleEn: "Stale Orders",
+      value: s.staleOrders ?? 0,
+      icon: Timer,
+      color: "text-amber-600 bg-amber-100 dark:bg-amber-900/30 dark:text-amber-400",
+      href: "/admin/orders?stale=true",
+      alert: (s.staleOrders ?? 0) > 0,
+    },
   ];
 
   const quickActions = [
@@ -163,7 +172,7 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {overviewCards.map((card) => (
             <Link key={card.titleEn} href={card.href}>
-              <Card className="border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full">
+              <Card className={`shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full ${(card as any).alert ? "border-amber-400 dark:border-amber-600 ring-1 ring-amber-300 dark:ring-amber-700" : "border-border"}`}>
                 <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
                   <CardTitle className="text-xs font-medium text-muted-foreground leading-tight">
                     <span className="block">{card.titleSo}</span>
@@ -175,6 +184,9 @@ export default function AdminDashboard() {
                 </CardHeader>
                 <CardContent className="px-4 pb-4">
                   <div className="text-2xl font-bold">{card.value}</div>
+                  {(card as any).alert && (
+                    <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5 font-medium">Needs attention</p>
+                  )}
                 </CardContent>
               </Card>
             </Link>

@@ -723,6 +723,14 @@ router.get("/admin/dashboard", async (req, res): Promise<void> => {
     .select({ total: sql<number>`COUNT(*)::int` })
     .from(emailFailuresTable);
 
+  // Stale orders: unchanged for >3 days and not in a terminal status
+  const STALE_DAYS = 3;
+  const [staleCounts] = await db
+    .select({
+      staleOrders: sql<number>`SUM(CASE WHEN updated_at < NOW() - INTERVAL '${sql.raw(String(STALE_DAYS))} days' AND status NOT IN ('delivered', 'cancelled', 'rejected') THEN 1 ELSE 0 END)::int`,
+    })
+    .from(ordersTable);
+
   res.json({
     ...(totals ?? {
       totalOrders: 0,
@@ -739,6 +747,8 @@ router.get("/admin/dashboard", async (req, res): Promise<void> => {
     pendingApplications: applicationCounts?.pendingApplications ?? 0,
     pendingPayments: paymentCounts?.pendingPayments ?? 0,
     emailFailures: emailFailCount?.total ?? 0,
+    staleOrders: staleCounts?.staleOrders ?? 0,
+    staleDays: STALE_DAYS,
     platforms: platformCounts,
     recentOrders,
   });

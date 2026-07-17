@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -19,7 +19,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow
 } from "@/components/ui/table";
-import { Loader2, Search, ArrowRight } from "lucide-react";
+import { Loader2, Search, ArrowRight, Clock } from "lucide-react";
 import { Bil } from "@/components/bil";
 import { t } from "@/lib/i18n";
 
@@ -36,14 +36,29 @@ type ImageRequestRow = {
   files: { id: number; objectPath: string }[];
 };
 
+const STALE_DAYS = 3;
+const TERMINAL_STATUSES = new Set(["delivered", "cancelled", "rejected"]);
+
+function isStaleOrder(order: AdminOrder): boolean {
+  if (TERMINAL_STATUSES.has(order.status)) return false;
+  const updatedAt = order.updatedAt ? new Date(order.updatedAt) : new Date(order.createdAt);
+  const diffMs = Date.now() - updatedAt.getTime();
+  return diffMs > STALE_DAYS * 24 * 60 * 60 * 1000;
+}
+
 export default function AdminOrders() {
   const { user } = useAuth();
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const searchStr = useSearch();
+  const urlParams = new URLSearchParams(searchStr);
+  const staleFromUrl = urlParams.get("stale") === "true";
+
+  const [statusFilter, setStatusFilter] = useState<string>(staleFromUrl ? "stale" : "all");
   const [platformFilter, setPlatformFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   const params: { status?: string; platform?: string } = {};
-  if (statusFilter !== "all") params.status = statusFilter;
+  // "stale" is a client-side filter; don't pass it to API
+  if (statusFilter !== "all" && statusFilter !== "stale") params.status = statusFilter;
   if (platformFilter !== "all") params.platform = platformFilter;
 
   const { data: orders, isLoading: ordersLoading } = useListAllOrders(params, {
@@ -79,14 +94,17 @@ export default function AdminOrders() {
 
   const q = searchQuery.toLowerCase();
 
-  const filteredOrders = (orders ?? []).filter(order =>
-    q === "" ||
-    order.id.toString().includes(q) ||
-    order.customerEmail?.toLowerCase().includes(q) ||
-    order.productName?.toLowerCase().includes(q)
-  );
+  const filteredOrders = (orders ?? []).filter(order => {
+    if (statusFilter === "stale" && !isStaleOrder(order)) return false;
+    return (
+      q === "" ||
+      order.id.toString().includes(q) ||
+      order.customerEmail?.toLowerCase().includes(q) ||
+      order.productName?.toLowerCase().includes(q)
+    );
+  });
 
-  const filteredIRs = showImageRequests
+  const filteredIRs = showImageRequests && statusFilter !== "stale"
     ? imageRequests.filter(ir =>
         q === "" ||
         ir.ref.toLowerCase().includes(q) ||
@@ -137,6 +155,7 @@ export default function AdminOrders() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Dhammaan — All</SelectItem>
+              <SelectItem value="stale">⚠ Joogsan ({STALE_DAYS}d+) — Stale</SelectItem>
               <SelectItem value="pending_review">Dib-u-eegis sugaya</SelectItem>
               <SelectItem value="info_requested">Macluumaad baa laga rabaa</SelectItem>
               <SelectItem value="quoted">Qiimaha waa la diray</SelectItem>
@@ -179,9 +198,10 @@ export default function AdminOrders() {
             {merged.map((row) => {
               if (row.kind === "order") {
                 const order = row.order;
+                const stale = isStaleOrder(order);
                 return (
                   <Link key={`o-${order.id}`} href={`/admin/orders/${order.id}`}>
-                    <div className="bg-card border rounded-xl p-4 shadow-sm active:opacity-70 transition-opacity">
+                    <div className={`bg-card border rounded-xl p-4 shadow-sm active:opacity-70 transition-opacity ${stale ? "border-amber-400 dark:border-amber-600" : ""}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <p className="font-medium truncate">{order.productName || "—"}</p>
@@ -192,7 +212,14 @@ export default function AdminOrders() {
                             {format(new Date(order.createdAt), "MMM d, yyyy")}
                           </p>
                         </div>
-                        <StatusBadge status={order.status} />
+                        <div className="flex flex-col items-end gap-1 shrink-0">
+                          {stale && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 text-[10px] font-semibold px-2 py-0.5 leading-none">
+                              <Clock className="h-2.5 w-2.5" /> Stale
+                            </span>
+                          )}
+                          <StatusBadge status={order.status} />
+                        </div>
                       </div>
                       <div className="flex items-center gap-2 mt-2">
                         <PlatformBadge platform={order.platform} />
@@ -250,8 +277,9 @@ export default function AdminOrders() {
                 {merged.map((row) => {
                   if (row.kind === "order") {
                     const order = row.order;
+                    const stale = isStaleOrder(order);
                     return (
-                      <TableRow key={`o-${order.id}`} className="group transition-colors">
+                      <TableRow key={`o-${order.id}`} className={`group transition-colors ${stale ? "bg-amber-50/50 dark:bg-amber-950/20" : ""}`}>
                         <TableCell className="font-mono text-xs text-muted-foreground">
                           #{order.id.toString().padStart(5, "0")}
                         </TableCell>
@@ -269,7 +297,16 @@ export default function AdminOrders() {
                         <TableCell className="text-muted-foreground text-sm">
                           {format(new Date(order.createdAt), "MMM d, yyyy")}
                         </TableCell>
-                        <TableCell><StatusBadge status={order.status} /></TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <StatusBadge status={order.status} />
+                            {stale && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 text-[10px] font-semibold px-2 py-0.5 leading-none w-fit">
+                                <Clock className="h-2.5 w-2.5" /> Stale {STALE_DAYS}d+
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
                         <TableCell className="text-right">
                           <Button asChild variant="ghost" size="sm" className="group-hover:bg-primary group-hover:text-primary-foreground">
                             <Link href={`/admin/orders/${order.id}`}>
