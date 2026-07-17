@@ -71,7 +71,13 @@ const ORDER_STEPS: { statuses: string[]; labelSo: string; labelEn: string; icon:
   { statuses: ['payment_submitted', 'partial_payment'], labelSo: 'Lacag la bixy', labelEn: 'Payment submitted', icon: '💳' },
   { statuses: ['payment_verified'], labelSo: 'Lacag la xaqiijiyay', labelEn: 'Payment confirmed', icon: '✔️' },
   { statuses: ['ordered'], labelSo: 'Alaab la iibsaday', labelEn: 'Product purchased', icon: '🛒' },
+  { statuses: ['supplier_preparing'], labelSo: 'Dareyno u diyaarinayaa', labelEn: 'Supplier preparing', icon: '📦' },
+  { statuses: ['inspection'], labelSo: 'Baaritaan', labelEn: 'Inspection', icon: '🔍' },
   { statuses: ['shipped'], labelSo: 'La diray', labelEn: 'Shipped', icon: '🚢' },
+  { statuses: ['in_transit'], labelSo: 'Socda', labelEn: 'In transit', icon: '✈️' },
+  { statuses: ['arrived'], labelSo: 'La gaadhay', labelEn: 'Arrived', icon: '🏪' },
+  { statuses: ['customs'], labelSo: 'Kastam', labelEn: 'Customs', icon: '🛃' },
+  { statuses: ['out_for_delivery'], labelSo: 'Gaadhsiinta', labelEn: 'Out for delivery', icon: '🚚' },
   { statuses: ['delivered'], labelSo: 'La gaarsiyay', labelEn: 'Delivered', icon: '🏠' },
 ];
 

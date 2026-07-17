@@ -196,6 +196,12 @@ router.patch("/admin/orders/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  const [existing] = await db.select().from(ordersTable).where(eq(ordersTable.id, params.data.id));
+  if (!existing) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
   const [updated] = await db
     .update(ordersTable)
     .set(updateData)
@@ -209,6 +215,83 @@ router.patch("/admin/orders/:id", async (req, res): Promise<void> => {
 
   const order = await getOrderWithCustomer(params.data.id);
   res.json(order);
+
+  // Fire-and-forget customer notification on key status changes
+  const newStatus = parsed.data.status;
+  const prevStatus = existing.status;
+  if (newStatus && newStatus !== prevStatus) {
+    const STATUS_EMAIL_CONFIG: Record<string, { subjectSo: string; subjectEn: string; bodySo: string; bodyEn: string }> = {
+      ordered: {
+        subjectSo: 'Alaabta laga iibsaday', subjectEn: 'Product purchased',
+        bodySo: 'Alaabta dalabkaaga laga iibsaday. Hadda dareyno ayaa u diyaarinayaa.',
+        bodyEn: 'Your product has been purchased. The supplier is now preparing your order.',
+      },
+      supplier_preparing: {
+        subjectSo: 'Dareyno u diyaarinayaa alaabta', subjectEn: 'Supplier preparing your order',
+        bodySo: 'Dareyno ayaa hadda u diyaarinaya alaabta dalabkaaga.',
+        bodyEn: 'The supplier is preparing your order for shipment.',
+      },
+      inspection: {
+        subjectSo: 'Baaritaan la socda', subjectEn: 'Order under inspection',
+        bodySo: 'Alaabta dalabkaaga waxaa la baarayo tayada ka hor inta aan la dirin.',
+        bodyEn: 'Your order is currently under quality inspection before shipping.',
+      },
+      shipped: {
+        subjectSo: 'Alaabta la diray', subjectEn: 'Order shipped',
+        bodySo: 'Alaabta dalabkaaga la diray. Waxay socotaa adiga.',
+        bodyEn: 'Your order has been shipped and is on its way to you.',
+      },
+      in_transit: {
+        subjectSo: 'Alaabta socota', subjectEn: 'Order in transit',
+        bodySo: 'Alaabta dalabkaaga ayaa socota. Waxay u socotaa Muqdisho.',
+        bodyEn: 'Your order is now in transit and on its way to Mogadishu.',
+      },
+      arrived: {
+        subjectSo: 'Alaabta la gaadhay', subjectEn: 'Order arrived',
+        bodySo: 'Alaabta dalabkaaga waxay gaadhay Muqdisho. Gaadsiinta ayaa xiga.',
+        bodyEn: 'Your order has arrived. We will arrange delivery shortly.',
+      },
+      customs: {
+        subjectSo: 'Kastam', subjectEn: 'Order at customs',
+        bodySo: 'Alaabta dalabkaaga waxay maraysaa kastam. Waad u sabiraysaa fadlan.',
+        bodyEn: 'Your order is currently going through customs clearance.',
+      },
+      out_for_delivery: {
+        subjectSo: 'Alaabta waxaa gaadhsiinaya', subjectEn: 'Out for delivery',
+        bodySo: 'Alaabta dalabkaaga ayaa hada la gaadhsiinayaa. Aamusnaanshaha.',
+        bodyEn: 'Your order is out for delivery today. Please be available to receive it.',
+      },
+      delivered: {
+        subjectSo: 'Alaabta la gaarsiyay — Dalabka la dhameeyay', subjectEn: 'Order delivered',
+        bodySo: 'Alaabta dalabkaaga si guul leh ayaa loo gaarsiyay. Mahadsanid adigoo adeegsanaya Dalbo iyo Faa\'iido.',
+        bodyEn: 'Your order has been successfully delivered. Thank you for using Dalbo iyo Faa\'iido!',
+      },
+    };
+
+    const cfg = STATUS_EMAIL_CONFIG[newStatus];
+    if (cfg) {
+      const [customerRow] = await db
+        .select({ email: usersTable.email, firstName: usersTable.firstName })
+        .from(ordersTable)
+        .innerJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
+        .where(eq(ordersTable.id, params.data.id));
+
+      if (customerRow?.email) {
+        const orderRef = `#${params.data.id.toString().padStart(5, '0')}`;
+        sendTrackedEmail({
+          to: customerRow.email,
+          subject: `${cfg.subjectSo} — ${cfg.subjectEn} (Order ${orderRef})`,
+          html: `<p>Salaan ${customerRow.firstName ?? ''},</p>
+<p>${cfg.bodySo}</p>
+<p>${cfg.bodyEn}</p>
+<p><a href="https://dalboiyofaido.com/orders/${params.data.id}">Fiiri Dalabkaaga — View Order ${orderRef}</a></p>
+<p>Mahadsanid — Thank you,<br>Dalbo iyo Faa'iido</p>`,
+          context: `order_status_${newStatus}`,
+          orderId: params.data.id,
+        }).catch(() => {});
+      }
+    }
+  }
 });
 
 // POST /admin/orders/:id/quotation

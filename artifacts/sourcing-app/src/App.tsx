@@ -31,6 +31,7 @@ import AdminProducts from '@/pages/admin/products';
 import AdminDiscounts from '@/pages/admin/discounts';
 import AdminRewards from '@/pages/admin/rewards';
 import AdminBanners from '@/pages/admin/banners';
+import AdminEmailFailures from '@/pages/admin/email-failures';
 import GalleryPage from '@/pages/gallery/index';
 import GalleryProductPage from '@/pages/gallery/product';
 // Public content pages
@@ -266,6 +267,11 @@ function Router() {
       <Route path="/admin/business-requests">
         <Layout>
           <RequireAuth admin><AdminBusinessRequests /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/email-failures">
+        <Layout>
+          <RequireAuth admin><AdminEmailFailures /></RequireAuth>
         </Layout>
       </Route>
       <Route path="/admin/settings/payment">

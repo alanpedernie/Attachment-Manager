@@ -256,7 +256,7 @@ export default function AdminOrderDetail() {
           </div>
           <p className="text-muted-foreground">Customer: {order.customerName} ({order.customerEmail})</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(order.status === "cancelled" || order.status === "cancellation_requested") && (
             <Button
               variant="outline"
@@ -272,10 +272,35 @@ export default function AdminOrderDetail() {
             <Button onClick={() => handleStatusChange("ordered")}>Mark as Ordered</Button>
           )}
           {order.status === "ordered" && (
+            <Button onClick={() => handleStatusChange("supplier_preparing")}>Supplier Preparing</Button>
+          )}
+          {order.status === "supplier_preparing" && (
+            <Button onClick={() => handleStatusChange("inspection")}>Mark as Inspection</Button>
+          )}
+          {order.status === "inspection" && (
             <Button onClick={() => handleStatusChange("shipped")}>Mark as Shipped</Button>
           )}
           {order.status === "shipped" && (
-            <Button onClick={() => handleStatusChange("delivered")}>Mark as Delivered</Button>
+            <Button onClick={() => handleStatusChange("in_transit")}>Mark In Transit</Button>
+          )}
+          {order.status === "in_transit" && (
+            <Button onClick={() => handleStatusChange("arrived")}>Mark as Arrived</Button>
+          )}
+          {order.status === "arrived" && (
+            <>
+              <Button variant="outline" onClick={() => handleStatusChange("customs")}>Go to Customs</Button>
+              <Button onClick={() => handleStatusChange("out_for_delivery")}>Out for Delivery</Button>
+            </>
+          )}
+          {order.status === "customs" && (
+            <Button onClick={() => handleStatusChange("out_for_delivery")}>Out for Delivery</Button>
+          )}
+          {order.status === "out_for_delivery" && (
+            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStatusChange("delivered")}>Mark as Delivered</Button>
+          )}
+          {/* Legacy path: allow shipped → delivered directly */}
+          {(order.status === "shipped") && (
+            <Button variant="outline" onClick={() => handleStatusChange("delivered")}>Mark as Delivered</Button>
           )}
         </div>
       </div>
