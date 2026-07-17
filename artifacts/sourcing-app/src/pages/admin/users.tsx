@@ -259,7 +259,7 @@ export default function AdminUsers() {
                               value={u.role}
                               onValueChange={(val) => handleRoleSelect(u, val)}
                             >
-                              <SelectTrigger className="w-[120px] h-8 text-sm">
+                              <SelectTrigger className="w-[160px] h-8 text-sm">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent align="end">
@@ -267,6 +267,12 @@ export default function AdminUsers() {
                                   <div className="flex items-center gap-2">
                                     <User className="h-3.5 w-3.5 text-sky-600" />
                                     Customer
+                                  </div>
+                                </SelectItem>
+                                <SelectItem value="international_sourcing_partner">
+                                  <div className="flex items-center gap-2">
+                                    <Users className="h-3.5 w-3.5 text-violet-600" />
+                                    Sourcing Partner
                                   </div>
                                 </SelectItem>
                                 <SelectItem value="admin">
@@ -373,11 +379,17 @@ function displayName(u: AdminUser) {
 }
 
 function RoleBadge({ role }: { role: string }) {
-  return role === "admin" ? (
+  if (role === "admin") return (
     <Badge variant="outline" className="border-amber-500 text-amber-700 gap-1">
       <ShieldCheck className="h-3 w-3" /> Admin
     </Badge>
-  ) : (
+  );
+  if (role === "international_sourcing_partner") return (
+    <Badge variant="outline" className="border-violet-400 text-violet-700 gap-1">
+      <Users className="h-3 w-3" /> Sourcing Partner
+    </Badge>
+  );
+  return (
     <Badge variant="outline" className="border-sky-400 text-sky-700 gap-1">
       <User className="h-3 w-3" /> Customer
     </Badge>

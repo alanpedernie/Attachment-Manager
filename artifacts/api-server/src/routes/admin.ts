@@ -621,4 +621,68 @@ router.get("/admin/dashboard", async (req, res): Promise<void> => {
   });
 });
 
+// GET /admin/isp-users — list all users with ISP role (for assignment dropdowns)
+router.get("/admin/isp-users", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const isps = await db
+    .select({
+      id: usersTable.id,
+      email: usersTable.email,
+      firstName: usersTable.firstName,
+      lastName: usersTable.lastName,
+      role: usersTable.role,
+    })
+    .from(usersTable)
+    .where(eq(usersTable.role, "international_sourcing_partner"))
+    .orderBy(usersTable.firstName);
+
+  res.json(isps);
+});
+
+// PATCH /admin/orders/:id/assign-isp — assign or unassign an ISP to an order
+router.patch("/admin/orders/:id/assign-isp", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const orderId = parseInt(req.params.id, 10);
+  if (isNaN(orderId)) {
+    res.status(400).json({ error: "Invalid order id" });
+    return;
+  }
+
+  const { ispId } = req.body as { ispId: string | null };
+
+  const [order] = await db
+    .select({ id: ordersTable.id })
+    .from(ordersTable)
+    .where(eq(ordersTable.id, orderId));
+
+  if (!order) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+
+  if (ispId !== null && ispId !== undefined) {
+    // Validate the user has ISP role
+    const [ispUser] = await db
+      .select({ id: usersTable.id, role: usersTable.role })
+      .from(usersTable)
+      .where(eq(usersTable.id, ispId));
+
+    if (!ispUser || ispUser.role !== "international_sourcing_partner") {
+      res.status(400).json({ error: "User is not an International Sourcing Partner" });
+      return;
+    }
+  }
+
+  const [updated] = await db
+    .update(ordersTable)
+    .set({ ispId: ispId ?? null, updatedAt: new Date() })
+    .where(eq(ordersTable.id, orderId))
+    .returning({ id: ordersTable.id, ispId: ordersTable.ispId });
+
+  console.log(`[assign-isp] order=${orderId} ispId=${ispId ?? "null"} by admin=${req.user.id}`);
+  res.json(updated);
+});
+
 export default router;

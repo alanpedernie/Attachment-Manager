@@ -38,8 +38,13 @@ import {
 import {
   Loader2, Send, CheckCircle, CheckCircle2, XCircle, Search, Edit2, Check,
   DollarSign, Banknote, Phone, User, Calendar, Smartphone, BadgeDollarSign,
-  AlertTriangle, Ban, RotateCcw,
+  AlertTriangle, Ban, RotateCcw, Globe, Lock,
 } from "lucide-react";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { useQuery, useQueryClient as useQC } from "@tanstack/react-query";
+import { authedFetch } from "@/lib/authed-fetch";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -66,11 +71,25 @@ export default function AdminOrderDetail() {
   const [isEditingInternal, setIsEditingInternal] = useState(false);
   const [internalDetails, setInternalDetails] = useState({ supplierName: "", supplierLink: "", purchasedProductDetails: "" });
 
+  // ISP assignment
+  const [ispSelectValue, setIspSelectValue] = useState<string>("none");
+  const [isSavingIsp, setIsSavingIsp] = useState(false);
+
   // Partial payment dialog
   const [showPartialDialog, setShowPartialDialog] = useState(false);
   const [partialRemaining, setPartialRemaining] = useState("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // ISP users list
+  const { data: ispUsers = [] } = useQuery({
+    queryKey: ["admin-isp-users"],
+    queryFn: async () => {
+      const res = await authedFetch("/api/admin/isp-users");
+      if (!res.ok) return [];
+      return res.json() as Promise<{ id: string; email: string | null; firstName: string | null; lastName: string | null }[]>;
+    },
+  });
 
   const { data: order, isLoading: isOrderLoading } = useAdminGetOrder(orderId, {
     query: { enabled: !!orderId && user?.role === "admin", queryKey: getAdminGetOrderQueryKey(orderId) },
@@ -104,6 +123,7 @@ export default function AdminOrderDetail() {
       supplierLink: order.supplierLink || "",
       purchasedProductDetails: order.purchasedProductDetails || "",
     });
+    setIspSelectValue((order as any).ispId ?? "none");
     const subscription = form.watch((value, { name }) => {
       if (name === "productPrice" && !form.formState.dirtyFields.serviceFee) {
         const price = Number(value.productPrice) || 0;
@@ -143,6 +163,24 @@ export default function AdminOrderDetail() {
       toast.success("Internal details updated");
       invalidateOrder();
     } catch { toast.error("Failed to update internal details"); }
+  };
+
+  const handleSaveIsp = async () => {
+    setIsSavingIsp(true);
+    try {
+      const res = await authedFetch(`/api/admin/orders/${orderId}/assign-isp`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ispId: ispSelectValue === "none" ? null : ispSelectValue }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      toast.success(ispSelectValue === "none" ? "ISP unassigned" : "ISP assigned successfully");
+      invalidateOrder();
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to assign ISP");
+    } finally {
+      setIsSavingIsp(false);
+    }
   };
 
   const handleStatusChange = async (newStatus: string) => {
@@ -241,6 +279,56 @@ export default function AdminOrderDetail() {
           )}
         </div>
       </div>
+
+      {/* ISP Assignment */}
+      <Card className="border-violet-200 dark:border-violet-700">
+        <CardHeader className="pb-3 bg-violet-50/50 dark:bg-violet-950/20 border-b flex flex-row items-center gap-3 py-3">
+          <Globe className="h-4 w-4 text-violet-600 shrink-0" />
+          <CardTitle className="text-sm text-violet-900 dark:text-violet-200 font-semibold">
+            International Sourcing Partner
+          </CardTitle>
+          {(order as any).ispId && (
+            <span className="ml-auto text-xs text-violet-600 dark:text-violet-400 flex items-center gap-1">
+              <Lock className="h-3 w-3" /> Assigned
+            </span>
+          )}
+        </CardHeader>
+        <CardContent className="pt-4 pb-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-48">
+              <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                Assign ISP to this order
+              </label>
+              <Select value={ispSelectValue} onValueChange={setIspSelectValue}>
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="— No ISP assigned —" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">— No ISP assigned —</SelectItem>
+                  {ispUsers.map((isp) => (
+                    <SelectItem key={isp.id} value={isp.id}>
+                      {[isp.firstName, isp.lastName].filter(Boolean).join(" ") || isp.email || isp.id}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {ispUsers.length === 0 && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  No ISP accounts yet. Promote a user to "Sourcing Partner" in User Management.
+                </p>
+              )}
+            </div>
+            <Button
+              className="bg-violet-600 hover:bg-violet-700 text-white h-9"
+              onClick={handleSaveIsp}
+              disabled={isSavingIsp || ispSelectValue === ((order as any).ispId ?? "none")}
+            >
+              {isSavingIsp ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Save
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       <div className="grid lg:grid-cols-3 gap-6">
         {/* ── Left column ── */}

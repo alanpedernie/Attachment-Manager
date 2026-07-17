@@ -22,6 +22,9 @@ export const ordersTable = pgTable("orders", {
   supplierName: text("supplier_name"),
   supplierLink: text("supplier_link"),
   purchasedProductDetails: text("purchased_product_details"),
+  // International Sourcing Partner assignment
+  ispId: text("isp_id"), // references users.id (no FK to keep schema simple)
+  internalSourcingNotes: text("internal_sourcing_notes"), // ISP/admin only
   // Cancellation audit fields
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   cancelledByUserId: text("cancelled_by_user_id"),
@@ -59,7 +62,8 @@ export const orderMessagesTable = pgTable("order_messages", {
   id: serial("id").primaryKey(),
   orderId: integer("order_id").notNull().references(() => ordersTable.id, { onDelete: "cascade" }),
   senderId: text("sender_id").notNull(),
-  senderRole: text("sender_role").notNull(), // customer | admin
+  senderRole: text("sender_role").notNull(), // customer | admin | isp
+  isInternal: boolean("is_internal").notNull().default(false), // if true, hidden from customer
   senderName: text("sender_name"),
   content: text("content").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

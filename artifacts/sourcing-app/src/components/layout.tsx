@@ -4,7 +4,7 @@ import {
   PackageSearch, LayoutDashboard, ListOrdered,
   LogOut, Menu, User, ChevronDown, Users, Settings, DollarSign,
   Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2, Star,
-  ShoppingBag, Tag, Gift, Image,
+  ShoppingBag, Tag, Gift, Image, Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -79,6 +79,7 @@ export function Layout({ children }: LayoutProps) {
 
   const isAdmin = user?.role === "admin";
   const isAgent = ["agent", "senior_agent", "staff"].includes(user?.role ?? "");
+  const isIsp = user?.role === "international_sourcing_partner";
 
   const customerNav: NavItem[] = [
     { labelKey: "nav.myOrders", href: "/orders",     icon: PackageSearch },
@@ -110,7 +111,12 @@ export function Layout({ children }: LayoutProps) {
     { labelKey: "nav.settings",     href: "/admin/settings/payment",   icon: Settings       },
   ];
 
-  const navItems = isAdmin ? adminNav : isAgent ? agentNav : customerNav;
+  const ispNav: NavItem[] = [
+    { labelKey: "isp.dashboard", href: "/isp", icon: Globe, exactMatch: true },
+    { labelKey: "isp.orders",    href: "/isp/orders", icon: PackageSearch },
+  ];
+
+  const navItems = isAdmin ? adminNav : isAgent ? agentNav : isIsp ? ispNav : customerNav;
 
   if (isLoading) {
     return <div className="min-h-screen bg-background" />;

@@ -242,6 +242,10 @@ const translations: Record<string, BiText> = {
   "agent.totalCustomers":     { so: "Wadarta macaamiisha",      en: "Total Customers" },
   "agent.totalOrders":        { so: "Wadarta dalabaadka",       en: "Total Orders" },
 
+  // ─── International Sourcing Partner ─────────────────────────────────────────
+  "isp.dashboard":            { so: "Guddiga ISP",               en: "ISP Dashboard" },
+  "isp.orders":               { so: "Dalabaadka",                en: "My Orders" },
+
   // ─── Admin agent management ────────────────────────────────────────────────
   "admin.agents":             { so: "Wakiillada",               en: "Agents" },
   "admin.moneyCenter":        { so: "Xarunta Lacagta",           en: "Money Center" },

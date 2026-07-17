@@ -8,9 +8,12 @@ interface RequireAuthProps {
   admin?: boolean;
   /** Enforce agent/senior_agent/staff role */
   agent?: boolean;
+  /** Enforce international_sourcing_partner role */
+  isp?: boolean;
 }
 
 const AGENT_ROLES = new Set(["agent", "senior_agent", "staff", "admin"]);
+const ISP_ROLES = new Set(["international_sourcing_partner", "admin"]);
 
 /**
  * Wraps a route that requires authentication.
@@ -18,8 +21,9 @@ const AGENT_ROLES = new Set(["agent", "senior_agent", "staff", "admin"]);
  * - Redirects unauthenticated users to /login.
  * - If admin=true, redirects non-admins to /orders.
  * - If agent=true, redirects non-agents to /orders.
+ * - If isp=true, redirects non-ISPs to /orders.
  */
-export function RequireAuth({ children, admin = false, agent = false }: RequireAuthProps) {
+export function RequireAuth({ children, admin = false, agent = false, isp = false }: RequireAuthProps) {
   const { user, isLoading } = useAuth();
 
   if (isLoading) {
@@ -33,6 +37,7 @@ export function RequireAuth({ children, admin = false, agent = false }: RequireA
   if (!user) return <Redirect to="/login" />;
   if (admin && user.role !== "admin") return <Redirect to="/orders" />;
   if (agent && !AGENT_ROLES.has(user.role ?? "")) return <Redirect to="/orders" />;
+  if (isp && !ISP_ROLES.has(user.role ?? "")) return <Redirect to="/orders" />;
 
   return <>{children}</>;
 }

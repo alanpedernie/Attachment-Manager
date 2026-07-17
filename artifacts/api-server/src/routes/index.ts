@@ -13,6 +13,7 @@ import adminProductsRouter from "./adminProducts";
 import discountsRewardsRouter from "./discountsRewards";
 import bannersRouter from "./banners";
 import businessRouter from "./business";
+import ispRouter from "./isp";
 const router: IRouter = Router();
 
 router.use(healthRouter);
@@ -29,5 +30,6 @@ router.use(adminProductsRouter);
 router.use(discountsRewardsRouter);
 router.use(bannersRouter);
 router.use(businessRouter);
+router.use(ispRouter);
 
 export default router;

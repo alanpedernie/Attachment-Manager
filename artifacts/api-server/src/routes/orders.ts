@@ -110,8 +110,11 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
   }
 
   const isAdmin = req.user.role === "admin";
+  const isIsp = req.user.role === "international_sourcing_partner";
   const whereClause = isAdmin
     ? eq(ordersTable.id, params.data.id)
+    : isIsp
+    ? and(eq(ordersTable.id, params.data.id), eq(ordersTable.ispId, req.user.id))
     : and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id));
 
   const [order] = await db.select().from(ordersTable).where(whereClause);
@@ -126,10 +129,15 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
     .where(eq(orderImagesTable.orderId, order.id))
     .orderBy(orderImagesTable.createdAt);
 
+  // Customers only see non-internal messages; admin and ISP see all
+  const messagesWhere = (isAdmin || isIsp)
+    ? eq(orderMessagesTable.orderId, order.id)
+    : and(eq(orderMessagesTable.orderId, order.id), eq(orderMessagesTable.isInternal, false));
+
   const messages = await db
     .select()
     .from(orderMessagesTable)
-    .where(eq(orderMessagesTable.orderId, order.id))
+    .where(messagesWhere)
     .orderBy(orderMessagesTable.createdAt);
 
   const [quotation] = await db
@@ -142,8 +150,8 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
     .from(paymentsTable)
     .where(eq(paymentsTable.orderId, order.id));
 
-  // Strip admin-only fields for non-admins
-  const responseOrder = isAdmin
+  // Strip admin-only fields for non-admin, non-ISP users
+  const responseOrder = (isAdmin || isIsp)
     ? order
     : {
         id: order.id,
@@ -411,8 +419,11 @@ router.get("/orders/:id/messages", async (req, res): Promise<void> => {
   }
 
   const isAdmin = req.user.role === "admin";
+  const isIsp = req.user.role === "international_sourcing_partner";
   const whereClause = isAdmin
     ? eq(ordersTable.id, params.data.id)
+    : isIsp
+    ? and(eq(ordersTable.id, params.data.id), eq(ordersTable.ispId, req.user.id))
     : and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id));
 
   const [order] = await db.select().from(ordersTable).where(whereClause);
@@ -421,10 +432,15 @@ router.get("/orders/:id/messages", async (req, res): Promise<void> => {
     return;
   }
 
+  // Customers only see non-internal messages
+  const msgWhere = (isAdmin || isIsp)
+    ? eq(orderMessagesTable.orderId, params.data.id)
+    : and(eq(orderMessagesTable.orderId, params.data.id), eq(orderMessagesTable.isInternal, false));
+
   const messages = await db
     .select()
     .from(orderMessagesTable)
-    .where(eq(orderMessagesTable.orderId, params.data.id))
+    .where(msgWhere)
     .orderBy(orderMessagesTable.createdAt);
 
   res.json(messages);
@@ -450,8 +466,11 @@ router.post("/orders/:id/messages", async (req, res): Promise<void> => {
   }
 
   const isAdmin = req.user.role === "admin";
+  const isIsp = req.user.role === "international_sourcing_partner";
   const whereClause = isAdmin
     ? eq(ordersTable.id, params.data.id)
+    : isIsp
+    ? and(eq(ordersTable.id, params.data.id), eq(ordersTable.ispId, req.user.id))
     : and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id));
 
   const [order] = await db.select().from(ordersTable).where(whereClause);
@@ -472,14 +491,17 @@ router.post("/orders/:id/messages", async (req, res): Promise<void> => {
     ? `${req.user.firstName} ${req.user.lastName ?? ""}`.trim()
     : req.user.email ?? req.user.id;
 
+  const senderRole = isAdmin ? "admin" : isIsp ? "isp" : "customer";
+
   const [message] = await db
     .insert(orderMessagesTable)
     .values({
       orderId: params.data.id,
       senderId: req.user.id,
-      senderRole: isAdmin ? "admin" : "customer",
+      senderRole,
       senderName,
       content: parsed.data.content,
+      isInternal: false, // messages via this route are always customer-visible
     })
     .returning();
 

@@ -1,0 +1,79 @@
+----------------------------------------------------
+INTERNATIONAL SOURCING PARTNER
+----------------------------------------------------
+
+Create a new role called:
+
+International Sourcing Partner
+
+This user is responsible for sourcing products, communicating with suppliers, checking quality and preparing shipments.
+
+Customers must NEVER see supplier information.
+
+Do NOT display:
+
+- Alibaba links
+- 1688 links
+- Factory names
+- Supplier contact details
+- WeChat IDs
+- Supplier emails
+- Internal sourcing notes
+
+Those are private and visible only to Admin and International Sourcing Partners.
+
+----------------------------------------------------
+CUSTOMER COMMUNICATION
+----------------------------------------------------
+
+Customers can only communicate with the assigned International Sourcing Partner through the order chat.
+
+Customers can ask questions such as:
+
+- What is the price?
+- What is the lead time?
+- Is this product available?
+- Can I order a sample?
+- When will it ship?
+- Can you send more photos?
+- Can you send a video?
+- What is the estimated arrival date?
+
+The International Sourcing Partner replies directly inside the order chat.
+
+----------------------------------------------------
+INTERNAL WORKFLOW
+----------------------------------------------------
+
+Everything else happens internally between:
+
+Admin
+
+International Sourcing Partner
+
+Somaliland Agent
+
+Customers should only receive the final information prepared by the sourcing partner.
+
+----------------------------------------------------
+ORDER STATUS
+
+Customers can only see:
+
+- Request Received
+- Product Being Sourced
+- Quotation Ready
+- Waiting for Approval
+- Order Confirmed
+- Preparing Shipment
+- Shipped
+- Delivered
+
+Customers should never see supplier negotiations or internal sourcing activities.
+
+----------------------------------------------------
+GOAL
+
+Dalbo iyo Faa'iido manages the complete sourcing process on behalf of the customer.
+
+The customer should have a simple experience while Admin and International Sourcing Partners handle all supplier communication behind the scenes.

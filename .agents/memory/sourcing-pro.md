@@ -15,7 +15,21 @@ description: Stack, auth, storage, roles, order statuses, schema decisions, and 
 - Reconciler (`artifacts/api-server/src/lib/reconcile.ts`) auto-confirms unconfirmed Supabase accounts on every server restart
 
 ## User Roles
-`customer`, `agent_pending`, `agent`, `senior_agent`, `staff`, `admin`
+`customer`, `agent_pending`, `agent`, `senior_agent`, `staff`, `admin`, `international_sourcing_partner`
+
+## International Sourcing Partner (ISP) Role
+- Role value: `international_sourcing_partner`
+- ISP can only see orders where `orders.isp_id = their user ID`
+- ISP sees full supplier info (supplierName, supplierLink, purchasedProductDetails, internalSourcingNotes)
+- Customers NEVER see supplier info or internal messages
+- Messages: `isInternal=true` on `order_messages` → hidden from customers, visible to admin+ISP
+- ISP portal: `/isp` (dashboard), `/isp/orders/:id` (detail with sourcing form + chat)
+- Admin assigns ISP via: `PATCH /admin/orders/:id/assign-isp` with `{ ispId }`
+- Admin lists ISP users via: `GET /admin/isp-users`
+- ISP sourcing update: `PATCH /isp/orders/:id/sourcing` (supplierName, supplierLink, purchasedProductDetails, internalSourcingNotes)
+- ISP send message: `POST /isp/orders/:id/messages` with `{ content, isInternal }`
+- New DB columns: `orders.isp_id`, `orders.internal_sourcing_notes`, `order_messages.is_internal`
+- `RequireAuth` now accepts `isp` prop; layout.tsx has `ispNav` for ISP-specific nav items
 
 ## Agent Application Flow
 - User submits via POST /api/agent/apply (requires auth)
