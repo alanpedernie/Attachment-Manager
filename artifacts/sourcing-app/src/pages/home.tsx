@@ -1,7 +1,7 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -276,8 +276,6 @@ function ImageRequestSection() {
   const [description, setDescription] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
   const addFiles = useCallback((files: FileList | null) => {
     if (!files) return;
     const toAdd = Array.from(files).slice(0, 10 - previews.length);
@@ -458,6 +456,16 @@ function ImageRequestSection() {
                           <span className="font-normal text-muted-foreground ml-1">— Product Images</span>
                         </Label>
 
+                        {/* Hidden file input — no capture attr so both camera and gallery work on iOS/Android */}
+                        <input
+                          id="ir-file-input"
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          className="sr-only"
+                          onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }}
+                        />
+
                         {/* Preview grid */}
                         {previews.length > 0 && (
                           <div className="grid grid-cols-3 gap-2 mb-3">
@@ -474,24 +482,22 @@ function ImageRequestSection() {
                               </div>
                             ))}
                             {previews.length < 10 && (
-                              <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="aspect-square rounded-xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/50 transition-colors flex flex-col items-center justify-center gap-1 text-muted-foreground"
+                              <label
+                                htmlFor="ir-file-input"
+                                className="aspect-square rounded-xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/50 transition-colors flex flex-col items-center justify-center gap-1 text-muted-foreground cursor-pointer"
                               >
                                 <Camera className="h-5 w-5" />
                                 <span className="text-[10px] font-medium">Add more</span>
-                              </button>
+                              </label>
                             )}
                           </div>
                         )}
 
-                        {/* Big upload button when no images */}
+                        {/* Big upload label when no images — label is natively wired to the input on all mobile browsers */}
                         {previews.length === 0 && (
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="w-full rounded-2xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/30 transition-colors py-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
+                          <label
+                            htmlFor="ir-file-input"
+                            className="w-full rounded-2xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/30 active:bg-muted/50 transition-colors py-10 flex flex-col items-center justify-center gap-3 text-muted-foreground cursor-pointer"
                           >
                             <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center">
                               <Camera className="h-8 w-8 text-primary" />
@@ -500,18 +506,8 @@ function ImageRequestSection() {
                               <p className="font-semibold text-sm text-foreground">Sawir Soo Geli — Upload Images</p>
                               <p className="text-xs text-muted-foreground mt-1">Tap to use camera or choose from gallery</p>
                             </div>
-                          </button>
+                          </label>
                         )}
-
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          multiple
-                          capture="environment"
-                          className="hidden"
-                          onChange={(e) => addFiles(e.target.files)}
-                        />
                         <p className="text-[11px] text-muted-foreground mt-1.5">
                           Up to 10 images. Waxaad ka qaadi kartaa sawir kameerada ama gallery-ga.
                         </p>
