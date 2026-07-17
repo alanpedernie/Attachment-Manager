@@ -5,12 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { authedFetch } from "@/lib/authed-fetch";
 import { t } from "@/lib/i18n";
 
 export default function Register() {
   const { register } = useAuth();
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -34,6 +36,20 @@ export default function Register() {
     setIsSubmitting(true);
     try {
       await register(email, password);
+
+      // If a phone number was provided, link any previous image requests made with that number
+      if (phoneNumber.trim()) {
+        try {
+          await authedFetch("/api/image-requests/link", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ phoneNumber: phoneNumber.trim() }),
+          });
+        } catch {
+          // Non-fatal — don't block registration if linking fails
+        }
+      }
+
       // register() auto signs-in — go straight to orders
       setLocation("/orders");
     } catch (err) {
@@ -129,6 +145,25 @@ export default function Register() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
+                  className="h-11"
+                />
+              </div>
+
+              {/* Optional phone — used to auto-link previous image requests */}
+              <div className="space-y-2">
+                <Label htmlFor="phoneNumber" className="text-sm font-medium">
+                  <span className="block">Lambarka Telefoonka</span>
+                  <span className="block text-xs text-muted-foreground font-normal">
+                    Phone number — optional, links your image requests
+                  </span>
+                </Label>
+                <Input
+                  id="phoneNumber"
+                  type="tel"
+                  placeholder="+252 6x xxx xxxx"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  autoComplete="tel"
                   className="h-11"
                 />
               </div>

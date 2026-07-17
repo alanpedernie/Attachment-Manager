@@ -26,6 +26,8 @@ export const imageRequestsTable = pgTable("image_requests", {
   finalPrice: text("final_price"),
   availability: text("availability"),
   leadTime: text("lead_time"),
+  // Linked Dalbo account (auto-linked when customer registers with same phone)
+  linkedUserId: text("linked_user_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
@@ -55,7 +57,7 @@ export type ImageRequestFile = typeof imageRequestFilesTable.$inferSelect;
 export const imageRequestMessagesTable = pgTable("image_request_messages", {
   id: serial("id").primaryKey(),
   requestId: integer("request_id").notNull().references(() => imageRequestsTable.id, { onDelete: "cascade" }),
-  senderRole: text("sender_role").notNull(), // "admin" | "isp"
+  senderRole: text("sender_role").notNull(), // "admin" | "isp" | "customer"
   content: text("content").notNull(),
   isInternal: boolean("is_internal").notNull().default(false), // true = admin/ISP only
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

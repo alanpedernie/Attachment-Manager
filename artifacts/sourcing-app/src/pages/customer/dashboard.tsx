@@ -6,9 +6,11 @@ import { motion } from "framer-motion";
 import {
   Plus, PackageSearch, ArrowRight, Loader2, Store, UserCheck,
   MessageSquare, User, Clock, CheckCircle2, TrendingUp, Bell,
+  ImageIcon, Camera,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { StatusBadge, PlatformBadge } from "@/components/shared";
 import { Bil } from "@/components/bil";
 import { format } from "date-fns";
@@ -21,6 +23,27 @@ interface AgentLink {
   badge: string;
   whatsappNumber: string | null;
 }
+
+interface LinkedImageRequest {
+  id: number;
+  ref: string;
+  customerName: string;
+  status: string;
+  finalPrice: string | null;
+  createdAt: string;
+  files: { id: number; objectPath: string; uploadedBy: string }[];
+  messages: { id: number; senderRole: string; content: string; createdAt: string }[];
+}
+
+const IR_STATUS_LABELS: Record<string, string> = {
+  new:                  "Received",
+  reviewing:            "Under Review",
+  assigned:             "Agent Assigned",
+  price_being_checked:  "Price Being Checked",
+  waiting_for_customer: "Waiting for You",
+  approved:             "Approved",
+  closed:               "Closed",
+};
 
 const ORDER_STATUS_STEP: Record<string, number> = {
   pending_review: 1, info_requested: 1, quoted: 2,
@@ -57,6 +80,21 @@ export default function CustomerDashboard() {
         return null;
       }
     },
+  });
+
+  // Fetch image requests linked to this account
+  const { data: imageRequests = [] } = useQuery<LinkedImageRequest[]>({
+    queryKey: ["my-image-requests"],
+    queryFn: async () => {
+      try {
+        const r = await authedFetch("/api/image-requests/my");
+        if (!r.ok) return [];
+        return r.json();
+      } catch {
+        return [];
+      }
+    },
+    staleTime: 30_000,
   });
 
   const activeOrders = orders?.filter(o =>
@@ -212,6 +250,79 @@ export default function CustomerDashboard() {
         </motion.div>
       )}
 
+      {/* ── Dalbo Inbox: linked image requests ──────────────────────────────── */}
+      {imageRequests.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.28, duration: 0.3 }}
+        >
+          <Card className="border-border/60">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between">
+              <CardTitle className="text-sm flex items-center gap-2">
+                <Camera className="h-4 w-4 text-violet-500" />
+                <span>Dalbo Inbox — Image Requests</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {imageRequests.map(ir => {
+                const thumb = ir.files.find(f => f.uploadedBy === "customer");
+                const lastMsg = ir.messages[ir.messages.length - 1];
+                const statusLabel = IR_STATUS_LABELS[ir.status] ?? ir.status;
+                const hasUpdate = ir.messages.some(m => m.senderRole === "admin" || m.senderRole === "isp");
+                return (
+                  <Link key={ir.id} href={`/track/${ir.ref}`}>
+                    <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/60 border border-border/40 transition-colors cursor-pointer">
+                      {/* Thumbnail */}
+                      <div className="h-10 w-10 shrink-0 rounded-lg overflow-hidden border bg-muted">
+                        {thumb ? (
+                          <img
+                            src={`${import.meta.env.BASE_URL}api/storage/objects/${thumb.objectPath.replace(/^\/objects\//, "")}`}
+                            className="w-full h-full object-cover"
+                            alt=""
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center">
+                            <ImageIcon className="h-4 w-4 text-muted-foreground/40" />
+                          </div>
+                        )}
+                      </div>
+                      {/* Info */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span className="font-mono text-[10px] font-bold text-primary">{ir.ref}</span>
+                          {hasUpdate && (
+                            <Badge variant="secondary" className="text-[9px] px-1 py-0 bg-violet-100 text-violet-700">
+                              Update
+                            </Badge>
+                          )}
+                        </div>
+                        {lastMsg ? (
+                          <p className="text-xs text-muted-foreground truncate">
+                            {lastMsg.senderRole === "admin" || lastMsg.senderRole === "isp"
+                              ? "Dalbo Team: "
+                              : "You: "}
+                            {lastMsg.content}
+                          </p>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">{statusLabel}</p>
+                        )}
+                        {ir.finalPrice && (
+                          <p className="text-xs font-semibold text-emerald-700 mt-0.5">
+                            Quotation: {ir.finalPrice}
+                          </p>
+                        )}
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                    </div>
+                  </Link>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
       {/* Assigned Agent Card */}
       {agentLink && (
         <motion.div
@@ -259,7 +370,7 @@ export default function CustomerDashboard() {
       )}
 
       {/* Empty state */}
-      {orders?.length === 0 && (
+      {orders?.length === 0 && imageRequests.length === 0 && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5">
           <CardContent className="p-8 text-center">
             <div className="mx-auto w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mb-4">

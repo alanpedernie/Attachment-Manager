@@ -1,16 +1,20 @@
 /**
  * Image Request Routes
  *
- * Public:
- *   POST /image-requests/upload-url   — presigned URL for file upload (no auth)
- *   POST /image-requests              — submit new image request (no auth)
- *   GET  /image-requests/:ref         — customer status view (no auth, filtered)
+ * Public (no auth):
+ *   POST /image-requests/upload-url   — presigned URL for file upload
+ *   POST /image-requests              — submit new image request
+ *   GET  /image-requests/my           — customer's linked requests (auth required)
+ *   GET  /image-requests/:ref         — customer status view by ref
+ *   POST /image-requests/link         — link requests by phone after registration (auth required)
  *
  * Admin:
- *   GET    /admin/image-requests       — list all requests
- *   GET    /admin/image-requests/:id   — detail
- *   PATCH  /admin/image-requests/:id   — update status / assign / notes
+ *   GET    /admin/image-requests          — list all requests
+ *   GET    /admin/image-request-agents    — agents for dropdown
+ *   GET    /admin/image-requests/:id      — detail
+ *   PATCH  /admin/image-requests/:id      — update status / assign / notes / sourcing
  *   POST   /admin/image-requests/:id/messages — send message
+ *   POST   /admin/image-requests/:id/reply    — send customer reply + update sourcing fields
  *
  * ISP:
  *   GET   /isp/image-requests          — assigned requests
@@ -29,7 +33,7 @@ import {
   agentProfilesTable,
   usersTable,
 } from "@workspace/db";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, isNull } from "drizzle-orm";
 import { ObjectStorageService } from "../lib/objectStorage";
 
 const router: IRouter = Router();
@@ -68,7 +72,7 @@ function makeRef(id: number) {
   return `DYF-${id.toString().padStart(4, "0")}`;
 }
 
-// ─── Public: get presigned upload URL (no auth) ───────────────────────────────
+// ─── Public: get presigned upload URL ────────────────────────────────────────
 
 router.post("/image-requests/upload-url", async (req, res) => {
   try {
@@ -78,6 +82,73 @@ router.post("/image-requests/upload-url", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "image-request upload-url error");
     res.status(500).json({ error: "Failed to generate upload URL" });
+  }
+});
+
+// ─── Authenticated: link requests by phone (call after registration) ──────────
+
+router.post("/image-requests/link", async (req: any, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+
+  const { phoneNumber } = req.body;
+  if (!phoneNumber?.trim()) return res.status(400).json({ error: "phoneNumber required" });
+
+  try {
+    const result = await db
+      .update(imageRequestsTable)
+      .set({ linkedUserId: req.user.id })
+      .where(
+        and(
+          eq(imageRequestsTable.phoneNumber, phoneNumber.trim()),
+          isNull(imageRequestsTable.linkedUserId)
+        )
+      )
+      .returning({ id: imageRequestsTable.id });
+
+    res.json({ linked: result.length });
+  } catch (err) {
+    req.log.error({ err }, "image-requests link error");
+    res.status(500).json({ error: "Failed to link requests" });
+  }
+});
+
+// ─── Authenticated: get customer's linked requests ────────────────────────────
+// MUST be before /:ref to avoid conflict
+
+router.get("/image-requests/my", async (req: any, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+
+  try {
+    const requests = await db
+      .select()
+      .from(imageRequestsTable)
+      .where(eq(imageRequestsTable.linkedUserId, req.user.id))
+      .orderBy(desc(imageRequestsTable.createdAt));
+
+    const withData = await Promise.all(
+      requests.map(async (r) => {
+        const files = await db
+          .select()
+          .from(imageRequestFilesTable)
+          .where(eq(imageRequestFilesTable.requestId, r.id));
+        const messages = await db
+          .select()
+          .from(imageRequestMessagesTable)
+          .where(
+            and(
+              eq(imageRequestMessagesTable.requestId, r.id),
+              eq(imageRequestMessagesTable.isInternal, false)
+            )
+          )
+          .orderBy(imageRequestMessagesTable.createdAt);
+        return { ...r, files, messages };
+      })
+    );
+
+    res.json(withData);
+  } catch (err) {
+    req.log.error({ err }, "image-requests/my error");
+    res.status(500).json({ error: "Failed to fetch requests" });
   }
 });
 
@@ -105,11 +176,9 @@ router.post("/image-requests", async (req, res) => {
       .values({ ref: "TEMP", customerName, phoneNumber, city, quantity, description, status: "new" })
       .returning();
 
-    // Set real ref now that we have the id
     const ref = makeRef(request.id);
     await db.update(imageRequestsTable).set({ ref }).where(eq(imageRequestsTable.id, request.id));
 
-    // Store file paths
     if (objectPaths.length > 0) {
       await db.insert(imageRequestFilesTable).values(
         objectPaths.map((p) => ({ requestId: request.id, objectPath: p, uploadedBy: "customer" }))
@@ -136,28 +205,40 @@ router.get("/image-requests/:ref", async (req, res) => {
 
     if (!request) return res.status(404).json({ error: "Not found" });
 
-    // ISP-uploaded files for the customer (product photos they can see)
     const ispFiles = await db
       .select()
       .from(imageRequestFilesTable)
       .where(and(eq(imageRequestFilesTable.requestId, request.id), eq(imageRequestFilesTable.uploadedBy, "isp")));
 
-    // Public messages (non-internal)
     const messages = await db
       .select()
       .from(imageRequestMessagesTable)
       .where(and(eq(imageRequestMessagesTable.requestId, request.id), eq(imageRequestMessagesTable.isInternal, false)))
       .orderBy(imageRequestMessagesTable.createdAt);
 
+    // Fetch assigned agent info for customer display
+    let agent: { name: string | null; phone: string | null } | null = null;
+    if (request.assignedAgentId) {
+      const [agentRow] = await db
+        .select({ fullName: agentProfilesTable.fullName, phoneE164: agentProfilesTable.phoneE164 })
+        .from(agentProfilesTable)
+        .where(eq(agentProfilesTable.id, request.assignedAgentId));
+      if (agentRow) {
+        agent = { name: agentRow.fullName, phone: agentRow.phoneE164 };
+      }
+    }
+
     res.json({
       ref: request.ref,
       status: request.status,
+      customerName: request.customerName,
       foundProduct: request.foundProduct,
       finalPrice: request.finalPrice,
       availability: request.availability,
       leadTime: request.leadTime,
       ispFiles,
       messages,
+      agent,
       createdAt: request.createdAt,
     });
   } catch (err) {
@@ -201,7 +282,6 @@ router.get("/admin/image-requests", async (req, res) => {
       .from(imageRequestsTable)
       .orderBy(desc(imageRequestsTable.createdAt));
 
-    // Attach files for each request
     const withFiles = await Promise.all(
       requests.map(async (r) => {
         const files = await db
@@ -213,7 +293,7 @@ router.get("/admin/image-requests", async (req, res) => {
     );
 
     req.log.info(
-      { count: withFiles.length, adminId: req.user.id },
+      { count: withFiles.length, adminId: (req as any).user.id },
       "admin image-requests list"
     );
     res.json(withFiles);
@@ -255,6 +335,9 @@ const adminUpdateSchema = z.object({
   assignedAgentId: z.number().int().nullable().optional(),
   assignedIspId: z.string().nullable().optional(),
   internalNotes: z.string().optional(),
+  finalPrice: z.string().max(100).optional(),
+  availability: z.string().max(200).optional(),
+  leadTime: z.string().max(200).optional(),
 }).strict();
 
 router.patch("/admin/image-requests/:id", async (req: any, res) => {
@@ -298,6 +381,54 @@ router.post("/admin/image-requests/:id/messages", async (req: any, res) => {
   } catch (err) {
     req.log.error({ err }, "admin image-request message error");
     res.status(500).json({ error: "Failed to send message" });
+  }
+});
+
+// ─── Admin: reply to customer (sets sourcing fields + sends public message) ───
+
+const adminReplySchema = z.object({
+  content: z.string().min(1).max(2000),
+  finalPrice: z.string().max(100).optional(),
+  currency: z.string().max(10).optional(),
+  leadTime: z.string().max(200).optional(),
+  availability: z.string().max(200).optional(),
+});
+
+router.post("/admin/image-requests/:id/reply", async (req: any, res) => {
+  if (!requireAdmin(req, res)) return;
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) return res.status(400).json({ error: "Invalid id" });
+
+  const parsed = adminReplySchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Invalid body", details: parsed.error.flatten() });
+
+  const { content, finalPrice, currency, leadTime, availability } = parsed.data;
+
+  try {
+    // Combine currency + price into a single string ("USD 25.00")
+    const priceStr = finalPrice
+      ? (currency ? `${currency} ${finalPrice}` : finalPrice)
+      : undefined;
+
+    const updates: Record<string, unknown> = {};
+    if (priceStr !== undefined) updates.finalPrice = priceStr;
+    if (leadTime !== undefined) updates.leadTime = leadTime;
+    if (availability !== undefined) updates.availability = availability;
+
+    if (Object.keys(updates).length > 0) {
+      await db.update(imageRequestsTable).set(updates).where(eq(imageRequestsTable.id, id));
+    }
+
+    // Insert as a public (non-internal) message
+    const [msg] = await db
+      .insert(imageRequestMessagesTable)
+      .values({ requestId: id, senderRole: "admin", content: content.trim(), isInternal: false })
+      .returning();
+
+    res.json(msg);
+  } catch (err) {
+    req.log.error({ err }, "admin image-request reply error");
+    res.status(500).json({ error: "Failed to send reply" });
   }
 });
 

@@ -59,6 +59,7 @@ import IspDashboard from '@/pages/isp/dashboard';
 import IspOrderDetail from '@/pages/isp/orders/detail';
 import IspImageRequests from '@/pages/isp/image-requests';
 import AdminImageRequests from '@/pages/admin/image-requests/index';
+import TrackRequest from '@/pages/track';
 import AgentDashboard from '@/pages/agent/dashboard';
 import AgentCustomers from '@/pages/agent/customers';
 import AgentOrders from '@/pages/agent/orders/index';
@@ -283,6 +284,11 @@ function Router() {
         <Layout>
           <RequireAuth admin><AdminBrandingSettings /></RequireAuth>
         </Layout>
+      </Route>
+
+      {/* Public image request tracking — no auth required */}
+      <Route path="/track/:ref">
+        <Layout><TrackRequest /></Layout>
       </Route>
 
       {/* Public gallery — no auth required */}
