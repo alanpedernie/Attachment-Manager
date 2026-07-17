@@ -1,0 +1,176 @@
+The customer image upload form works and generates reference numbers, but Admin still cannot see the submitted requests.
+
+Fix this by connecting every image request to the existing Orders system.
+
+IMPORTANT:
+Do not create another separate request system.
+Do not redesign the app.
+Do not remove existing orders, quotes, agents or tracking features.
+Use the existing production database and existing "All Orders" admin section.
+Make the smallest reliable implementation.
+
+----------------------------------------------------
+CREATE A REAL ORDER FROM EVERY IMAGE REQUEST
+----------------------------------------------------
+
+Whenever a customer submits the image upload form:
+
+- Save the image request successfully.
+- Immediately create a linked order in the existing Orders system.
+- Set the order type to:
+  "Image Sourcing Request"
+- Use the same reference number, for example:
+  DYF-0003
+- Store the image request ID on the order.
+- Store the order ID on the image request.
+- Do not create duplicate orders if the customer submits twice or refreshes the page.
+
+The order must contain:
+
+- Reference number
+- Customer name
+- Customer phone number
+- City
+- Uploaded product images
+- Quantity
+- Description
+- Submission date and time
+- Source: Customer Image Upload
+- Status: New
+- Assigned agent, if any
+- Assigned International Sourcing Partner, if any
+
+----------------------------------------------------
+ADMIN: ALL ORDERS
+----------------------------------------------------
+
+Every image request must appear immediately inside:
+
+Admin Dashboard → All Orders
+
+Show a clear badge:
+
+"Image Request"
+
+The newest orders must appear first.
+
+Admin must be able to open the order and see:
+
+- All uploaded images
+- Customer name
+- Phone number
+- City
+- Quantity
+- Description
+- Reference number
+- Current status
+- Assigned Somaliland Agent
+- Assigned International Sourcing Partner
+- Internal notes
+- Price
+- Availability
+- Lead time
+- Customer messages
+
+Admin must see all image requests even when:
+
+- The customer has no account.
+- No agent is assigned.
+- A test agent is active.
+- The request status is New.
+- The request was submitted from the live website.
+- The request was submitted from the Replit preview.
+
+Do not filter the Admin order list by agent assignment.
+
+----------------------------------------------------
+EXISTING REQUESTS
+----------------------------------------------------
+
+Find the existing production requests:
+
+- DYF-0001
+- DYF-0002
+- DYF-0003
+
+If they exist but do not have linked orders, create the missing linked orders once.
+
+Do not duplicate them.
+
+Verify that Admin can see all existing requests inside All Orders.
+
+----------------------------------------------------
+EMAIL NOTIFICATION
+----------------------------------------------------
+
+After a new image request is saved, send an Admin notification email.
+
+Use an environment variable:
+
+ADMIN_NOTIFICATION_EMAIL
+
+Email subject:
+
+New Image Request — {{referenceNumber}}
+
+Email body must contain:
+
+- Reference number
+- Customer name
+- Phone number
+- City
+- Quantity
+- Description
+- Submission time
+- A direct link to open the order in Admin
+
+Do not attach large image files to the email.
+
+Include secure links or thumbnails only if supported.
+
+IMPORTANT:
+The customer request must still be saved even if email delivery fails.
+Log email failures without rejecting the customer submission.
+
+If no email provider is currently configured:
+
+- Prepare the email service cleanly.
+- Show Admin a clear configuration message.
+- Do not pretend an email was sent.
+- Do not expose secrets in frontend code.
+
+----------------------------------------------------
+ADMIN NOTIFICATION
+----------------------------------------------------
+
+Also add an in-app Admin notification:
+
+"New image request DYF-0003 from [customer name]"
+
+Include:
+
+- Unread notification indicator
+- Direct link to the order
+- Mark as read
+
+Keep it lightweight.
+
+Do not add background workers.
+
+----------------------------------------------------
+TEST THE COMPLETE PRODUCTION FLOW
+----------------------------------------------------
+
+Test this exact flow on the live deployed website:
+
+1. Submit a guest image request with a real image.
+2. Confirm the request is saved.
+3. Confirm a linked order is created.
+4. Log in as Admin.
+5. Confirm the new request appears at the top of All Orders.
+6. Open it and confirm images and customer details are visible.
+7. Confirm the Admin notification is visible.
+8. Confirm the email is sent if email configuration is available.
+
+Do not only explain the issue.
+Inspect the production database, repair the existing records, implement the linked order workflow and verify it end-to-end.
