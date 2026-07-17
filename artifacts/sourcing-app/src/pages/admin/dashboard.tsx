@@ -1,18 +1,17 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useGetDashboardSummary, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import {
   PackageSearch, Clock, CreditCard, CheckCircle2,
-  ArrowRight, TrendingUp, Activity, ShieldAlert, AlertTriangle,
+  ArrowRight, TrendingUp, Activity, ShieldAlert,
   ShoppingCart, Users, UserCheck, Box, Banknote, Mail,
+  Tag, Gift, Image, Settings, FileText, AlertTriangle,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, PlatformBadge } from "@/components/shared";
 import { format } from "date-fns";
 import { Bil } from "@/components/bil";
-import { authedFetch } from "@/lib/authed-fetch";
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -22,21 +21,6 @@ export default function AdminDashboard() {
       enabled: user?.role === "admin",
       queryKey: getGetDashboardSummaryQueryKey()
     }
-  });
-
-  const { data: emailFailuresData } = useQuery({
-    queryKey: ["admin-email-failures-count"],
-    queryFn: async () => {
-      try {
-        const r = await authedFetch("/api/admin/email-failures?limit=1");
-        if (!r.ok) return { count: 0 };
-        const json = await r.json();
-        return { count: Array.isArray(json) ? json.length : (json?.total ?? json?.count ?? 0) };
-      } catch {
-        return { count: 0 };
-      }
-    },
-    enabled: user?.role === "admin",
   });
 
   if (!user || user.role !== "admin") {
@@ -52,113 +36,167 @@ export default function AdminDashboard() {
     );
   }
 
-  const emailFailCount = emailFailuresData?.count ?? 0;
+  const s = summary as any;
 
-  const statCards = [
+  const overviewCards = [
+    {
+      titleSo: "Macaamiisha",
+      titleEn: "Customers",
+      value: s.totalCustomers ?? "—",
+      icon: Users,
+      color: "text-sky-600 bg-sky-100 dark:bg-sky-900/30 dark:text-sky-400",
+      href: "/admin/users",
+    },
+    {
+      titleSo: "Wakiillada Firfircoon",
+      titleEn: "Active Agents",
+      value: s.activeAgents ?? s.totalAgents ?? "—",
+      icon: UserCheck,
+      color: "text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400",
+      href: "/admin/agents",
+    },
+    {
+      titleSo: "Codsiyada Sugaysa",
+      titleEn: "Pending Applications",
+      value: s.pendingApplications ?? "—",
+      icon: FileText,
+      color: "text-amber-600 bg-amber-100 dark:bg-amber-900/30 dark:text-amber-400",
+      href: "/admin/agents",
+    },
+    {
+      titleSo: "Dalabaadka Oo Dhan",
+      titleEn: "Total Orders",
+      value: s.totalOrders ?? "—",
+      icon: ShoppingCart,
+      color: "text-blue-600 bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400",
+      href: "/admin/orders",
+    },
     {
       titleSo: "Dib-u-eegis sugaya",
       titleEn: "Pending Review",
-      value: summary.pendingReview,
+      value: s.pendingReview ?? 0,
       icon: Clock,
-      color: "text-blue-600 bg-blue-100 dark:bg-blue-900/30 dark:text-blue-400"
+      color: "text-violet-600 bg-violet-100 dark:bg-violet-900/30 dark:text-violet-400",
+      href: "/admin/orders",
     },
     {
       titleSo: "Lacag-bixin sugaysa",
       titleEn: "Awaiting Payment",
-      value: summary.quoted,
+      value: s.quoted ?? 0,
       icon: CreditCard,
-      color: "text-purple-600 bg-purple-100 dark:bg-purple-900/30 dark:text-purple-400"
+      color: "text-purple-600 bg-purple-100 dark:bg-purple-900/30 dark:text-purple-400",
+      href: "/admin/orders",
     },
     {
-      titleSo: "Lacag-bixinta waa la gudbiyey",
-      titleEn: "Payment Submitted",
-      value: summary.paymentPending,
-      icon: Activity,
-      color: "text-indigo-600 bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400"
-    },
-    {
-      titleSo: "Dhammaystay",
-      titleEn: "Completed",
-      value: summary.completed,
-      icon: CheckCircle2,
-      color: "text-emerald-600 bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400"
+      titleSo: "Lacag-bixinta Gudbiyey",
+      titleEn: "Payments Submitted",
+      value: s.pendingPayments ?? s.paymentPending ?? 0,
+      icon: Banknote,
+      color: "text-indigo-600 bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-400",
+      href: "/admin/money-center",
     },
     {
       titleSo: "Email-ka Fashilmay",
       titleEn: "Email Failures",
-      value: emailFailCount,
+      value: s.emailFailures ?? 0,
       icon: AlertTriangle,
-      color: "text-red-600 bg-red-100 dark:bg-red-900/30 dark:text-red-400"
+      color: "text-red-600 bg-red-100 dark:bg-red-900/30 dark:text-red-400",
+      href: "/admin/email-failures",
     },
   ];
 
   const quickActions = [
     { label: "Orders", labelSo: "Dalabaadka", icon: ShoppingCart, href: "/admin/orders" },
-    { label: "Users", labelSo: "Isticmaalayaasha", icon: Users, href: "/admin/users" },
+    { label: "Users", labelSo: "Macaamiisha", icon: Users, href: "/admin/users" },
     { label: "Agents", labelSo: "Wakiillada", icon: UserCheck, href: "/admin/agents" },
     { label: "Products", labelSo: "Alaabta", icon: Box, href: "/admin/products" },
-    { label: "Money", labelSo: "Lacagta", icon: Banknote, href: "/admin/money-center" },
+    { label: "Money Center", labelSo: "Lacagta", icon: Banknote, href: "/admin/money-center" },
+    { label: "Discounts", labelSo: "Dhimis", icon: Tag, href: "/admin/discounts" },
+    { label: "Rewards", labelSo: "Abaal", icon: Gift, href: "/admin/rewards" },
+    { label: "Banners", labelSo: "Xayeysiis", icon: Image, href: "/admin/banners" },
+    { label: "Settings", labelSo: "Dejimaha", icon: Settings, href: "/admin/settings/payment" },
     { label: "Email Failures", labelSo: "Email Fashil", icon: Mail, href: "/admin/email-failures" },
   ];
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8">
-      {/* ADMIN BANNER */}
-      <div className="bg-red-900 text-white px-4 py-2 rounded-xl mb-6 flex items-center gap-2 text-sm font-semibold">
-        <ShieldAlert className="h-4 w-4" /> ADMIN DASHBOARD — XOGTA SIR AH / ADMIN ONLY
+    <div className="max-w-7xl mx-auto space-y-6">
+
+      {/* ADMIN BANNER — unmistakable visual treatment */}
+      <div className="bg-red-700 text-white px-4 py-3 rounded-xl flex items-center gap-3 shadow-lg">
+        <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+          <ShieldAlert className="h-4 w-4" />
+        </div>
+        <div className="flex-1">
+          <p className="font-bold text-sm">ADMIN DASHBOARD — MAAMULKA</p>
+          <p className="text-red-200 text-xs">Xogta sir ah — Admin only access. Not visible to customers or agents.</p>
+        </div>
+        <div className="hidden sm:flex items-center gap-1 bg-white/10 rounded-lg px-3 py-1.5">
+          <span className="text-xs font-mono">
+            {user.email}
+          </span>
+        </div>
       </div>
 
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Guddi — Admin Dashboard</h1>
-        <p className="text-muted-foreground mt-1 text-sm">Dulmar guud ee howlaha dalabaadka.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Guddi — Admin Dashboard</h1>
+        <p className="text-muted-foreground mt-0.5 text-sm">Dulmar guud ee howlaha dalabaadka iyo nidaamka.</p>
       </div>
 
       {/* Quick Actions */}
-      <div className="flex flex-wrap gap-2">
-        {quickActions.map((action) => (
-          <Button key={action.href} asChild variant="outline" size="sm" className="flex items-center gap-1.5">
-            <Link href={action.href}>
-              <action.icon className="h-3.5 w-3.5" />
-              <span className="font-medium">{action.label}</span>
-            </Link>
-          </Button>
-        ))}
+      <div>
+        <h2 className="text-sm font-semibold text-muted-foreground mb-2 uppercase tracking-wide">Ficilada Degdega ah — Quick Actions</h2>
+        <div className="flex flex-wrap gap-2">
+          {quickActions.map((action) => (
+            <Button key={action.href} asChild variant="outline" size="sm" className="flex items-center gap-1.5 h-8">
+              <Link href={action.href}>
+                <action.icon className="h-3.5 w-3.5" />
+                <span className="font-medium text-xs">{action.label}</span>
+              </Link>
+            </Button>
+          ))}
+        </div>
       </div>
 
-      {/* Stat Cards — 5 cards, wrapping */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        {statCards.map((stat) => (
-          <Card key={stat.titleEn} className="border-border shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium">
-                <Bil so={stat.titleSo} en={stat.titleEn} size="sm" />
-              </CardTitle>
-              <div className={`p-2 rounded-lg shrink-0 ${stat.color}`}>
-                <stat.icon className="h-4 w-4" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{stat.value}</div>
-            </CardContent>
-          </Card>
-        ))}
+      {/* Overview Cards — 2 cols mobile, 4 cols md+ */}
+      <div>
+        <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">Dulmarka Guud — Overview</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {overviewCards.map((card) => (
+            <Link key={card.titleEn} href={card.href}>
+              <Card className="border-border shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full">
+                <CardHeader className="flex flex-row items-center justify-between pb-2 pt-4 px-4">
+                  <CardTitle className="text-xs font-medium text-muted-foreground leading-tight">
+                    <span className="block">{card.titleSo}</span>
+                    <span className="block text-[10px] text-muted-foreground/70">{card.titleEn}</span>
+                  </CardTitle>
+                  <div className={`p-2 rounded-lg shrink-0 ${card.color}`}>
+                    <card.icon className="h-3.5 w-3.5" />
+                  </div>
+                </CardHeader>
+                <CardContent className="px-4 pb-4">
+                  <div className="text-2xl font-bold">{card.value}</div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* Platform breakdown */}
       {summary.platforms && summary.platforms.length > 0 && (
         <Card className="shadow-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-primary" />
-              <Bil so="Platform-ka alaabta" en="Orders by Platform" size="lg" />
+            <CardTitle className="flex items-center gap-2 text-base">
+              <TrendingUp className="h-4 w-4 text-primary" />
+              <Bil so="Platform-ka alaabta" en="Orders by Platform" size="sm" />
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3">
               {summary.platforms.map((p: { platform: string; count: number }) => (
                 <div key={p.platform} className="text-center p-3 bg-muted/30 rounded-lg border">
-                  <div className="text-2xl font-bold">{p.count}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{p.platform}</div>
+                  <div className="text-xl font-bold">{p.count}</div>
+                  <div className="text-xs text-muted-foreground mt-0.5">{p.platform}</div>
                 </div>
               ))}
             </div>
@@ -169,9 +207,9 @@ export default function AdminDashboard() {
       {/* Recent orders */}
       <Card className="shadow-sm">
         <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <PackageSearch className="h-5 w-5 text-primary" />
-            <Bil so="Dalabaadyada ugu dambeeyay" en="Recent Orders" size="lg" />
+          <CardTitle className="flex items-center gap-2 text-base">
+            <PackageSearch className="h-4 w-4 text-primary" />
+            <Bil so="Dalabaadyada ugu dambeeyay" en="Recent Orders" size="sm" />
           </CardTitle>
           <Button variant="outline" size="sm" asChild>
             <Link href="/admin/orders">
@@ -181,7 +219,7 @@ export default function AdminDashboard() {
           </Button>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {(summary.recentOrders ?? []).map((order: any) => (
               <Link key={order.id} href={`/admin/orders/${order.id}`}>
                 <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/60 border transition-colors cursor-pointer gap-3">
@@ -206,6 +244,39 @@ export default function AdminDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Admin Nav Grid */}
+      <div>
+        <h2 className="text-sm font-semibold text-muted-foreground mb-3 uppercase tracking-wide">Xarumaha Maaraynta — Admin Sections</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {[
+            { label: "Product Management", labelSo: "Maareynta Alaabta", icon: Box, href: "/admin/products" },
+            { label: "User Management", labelSo: "Maareynta Isticmaalayaasha", icon: Users, href: "/admin/users" },
+            { label: "Agent Commission", labelSo: "Gunno Wakiillada", icon: UserCheck, href: "/admin/agents" },
+            { label: "Discounts", labelSo: "Dhimista & Kuuban", icon: Tag, href: "/admin/discounts" },
+            { label: "Rewards", labelSo: "Abaalmarinta", icon: Gift, href: "/admin/rewards" },
+            { label: "Money Center", labelSo: "Xarunta Lacagta", icon: Banknote, href: "/admin/money-center" },
+            { label: "Banners", labelSo: "Xayeysiisyada", icon: Image, href: "/admin/banners" },
+            { label: "Payment Settings", labelSo: "Dejimaha Lacagta", icon: CreditCard, href: "/admin/settings/payment" },
+            { label: "Email Failures", labelSo: "Emailka Fashilmay", icon: Mail, href: "/admin/email-failures" },
+            { label: "Settlements", labelSo: "Xisaabiyeyaasha", icon: CheckCircle2, href: "/admin/money-center" },
+          ].map(({ label, labelSo, icon: Icon, href }) => (
+            <Link key={href + label} href={href}>
+              <Card className="border-border/60 hover:shadow-md transition-shadow cursor-pointer h-full hover:border-red-200">
+                <CardContent className="p-3 flex flex-col items-start gap-2">
+                  <div className="h-7 w-7 rounded-lg bg-red-50 dark:bg-red-950/30 flex items-center justify-center">
+                    <Icon className="h-3.5 w-3.5 text-red-600" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium leading-tight">{labelSo}</p>
+                    <p className="text-[10px] text-muted-foreground leading-tight">{label}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

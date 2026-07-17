@@ -9,6 +9,8 @@ import {
   paymentsTable,
   usersTable,
   emailFailuresTable,
+  agentApplicationsTable,
+  agentProfilesTable,
 } from "@workspace/db";
 import { sendTrackedEmail } from '../lib/send-tracked-email.js';
 import {
@@ -606,6 +608,38 @@ router.get("/admin/dashboard", async (req, res): Promise<void> => {
     .orderBy(sql`${ordersTable.createdAt} DESC`)
     .limit(10);
 
+  // Entity counts for overview cards
+  const [userCounts] = await db
+    .select({
+      totalCustomers: sql<number>`SUM(CASE WHEN role = 'customer' THEN 1 ELSE 0 END)::int`,
+      totalAdmins: sql<number>`SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END)::int`,
+    })
+    .from(usersTable);
+
+  const [agentCounts] = await db
+    .select({
+      totalAgents: sql<number>`COUNT(*)::int`,
+      activeAgents: sql<number>`SUM(CASE WHEN status = 'active' THEN 1 ELSE 0 END)::int`,
+    })
+    .from(agentProfilesTable);
+
+  const [applicationCounts] = await db
+    .select({
+      pendingApplications: sql<number>`SUM(CASE WHEN status IN ('pending', 'more_info_required') THEN 1 ELSE 0 END)::int`,
+      totalApplications: sql<number>`COUNT(*)::int`,
+    })
+    .from(agentApplicationsTable);
+
+  const [paymentCounts] = await db
+    .select({
+      pendingPayments: sql<number>`SUM(CASE WHEN status IN ('pending', 'under_review') THEN 1 ELSE 0 END)::int`,
+    })
+    .from(paymentsTable);
+
+  const [emailFailCount] = await db
+    .select({ total: sql<number>`COUNT(*)::int` })
+    .from(emailFailuresTable);
+
   res.json({
     ...(totals ?? {
       totalOrders: 0,
@@ -616,6 +650,12 @@ router.get("/admin/dashboard", async (req, res): Promise<void> => {
       completed: 0,
       rejected: 0,
     }),
+    totalCustomers: userCounts?.totalCustomers ?? 0,
+    totalAgents: agentCounts?.totalAgents ?? 0,
+    activeAgents: agentCounts?.activeAgents ?? 0,
+    pendingApplications: applicationCounts?.pendingApplications ?? 0,
+    pendingPayments: paymentCounts?.pendingPayments ?? 0,
+    emailFailures: emailFailCount?.total ?? 0,
     platforms: platformCounts,
     recentOrders,
   });

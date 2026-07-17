@@ -4,7 +4,7 @@ import {
   PackageSearch, LayoutDashboard, ListOrdered,
   LogOut, Menu, User, ChevronDown, Users, Settings, DollarSign,
   Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2, Star,
-  ShoppingBag, Tag, Gift, Image, Globe,
+  ShoppingBag, Tag, Gift, Image, Globe, Plus, Home, Store, ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -80,12 +80,14 @@ export function Layout({ children }: LayoutProps) {
   const isAdmin = user?.role === "admin";
   const isAgent = ["agent", "senior_agent", "staff"].includes(user?.role ?? "");
   const isIsp = user?.role === "international_sourcing_partner";
+  const isCustomer = isAuthenticated && !isAdmin && !isAgent && !isIsp;
 
   const customerNav: NavItem[] = [
-    { labelKey: "nav.myOrders", href: "/orders",     icon: PackageSearch },
-    { labelKey: "nav.newOrder", href: "/orders/new", icon: ListOrdered   },
-    { labelKey: "nav.gallery",  href: "/gallery",    icon: ShoppingBag   },
-    { labelKey: "nav.agents",   href: "/agents",     icon: Star          },
+    { labelKey: "nav.dashboard",  href: "/dashboard",  icon: Home,          exactMatch: true },
+    { labelKey: "nav.myOrders",   href: "/orders",     icon: PackageSearch  },
+    { labelKey: "nav.newOrder",   href: "/orders/new", icon: Plus           },
+    { labelKey: "nav.gallery",    href: "/gallery",    icon: ShoppingBag    },
+    { labelKey: "nav.agents",     href: "/agents",     icon: Star           },
   ];
 
   const agentNav: NavItem[] = [
@@ -137,7 +139,11 @@ export function Layout({ children }: LayoutProps) {
           mobile
             ? "px-3 py-2.5 text-sm"
             : "px-3 py-2 text-sm",
-          active
+          isAdmin
+            ? active
+              ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+              : "text-muted-foreground hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/20"
+            : active
             ? "bg-primary/10 text-primary"
             : "text-muted-foreground hover:bg-secondary hover:text-foreground",
         )}
@@ -148,26 +154,53 @@ export function Layout({ children }: LayoutProps) {
     );
   }
 
+  // Customer mobile bottom nav tabs (5 key actions)
+  const customerBottomNav = [
+    { icon: Home, labelSo: "Guddi", labelEn: "Home", href: "/dashboard", exact: true },
+    { icon: PackageSearch, labelSo: "Dalabaad", labelEn: "Orders", href: "/orders", exact: false },
+    { icon: Plus, labelSo: "Cusub", labelEn: "New", href: "/orders/new", exact: true },
+    { icon: Store, labelSo: "Ganacsi", labelEn: "Gallery", href: "/gallery", exact: false },
+    { icon: User, labelSo: "Adigoo", labelEn: "Account", href: "/orders", exact: false },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground">
+      {/* Admin Banner — shown in header for admin users, persistent on all admin pages */}
+      {isAdmin && (
+        <div className="bg-red-700 text-white px-4 py-1.5 flex items-center justify-center gap-2 text-xs font-bold sticky top-0 z-50">
+          <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+          ADMIN VIEW — MAAMULKA KALIYA — Not visible to customers or agents
+        </div>
+      )}
+
       {/* Top Navbar */}
-      <header className="sticky top-0 z-40 w-full border-b bg-card shadow-sm">
+      <header className={cn(
+        "sticky z-40 w-full border-b shadow-sm",
+        isAdmin ? "top-[30px] bg-red-950/5 dark:bg-red-950/20 border-red-200 dark:border-red-900" : "top-0 bg-card",
+      )}>
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
 
             {/* Mobile Menu */}
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="md:hidden text-foreground">
+                <Button variant="ghost" size="icon" className={cn("md:hidden", isAdmin ? "text-red-700 hover:bg-red-100 dark:hover:bg-red-950/30" : "text-foreground")}>
                   <Menu className="h-5 w-5" />
                   <span className="sr-only">Toggle Menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 border-r-0 pt-8 flex flex-col">
+              <SheetContent side="left" className={cn("w-72 border-r-0 pt-8 flex flex-col", isAdmin && "border-r-2 border-red-200 dark:border-red-800")}>
                 <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
 
+                {/* Admin indicator inside mobile sheet */}
+                {isAdmin && (
+                  <div className="bg-red-700 text-white text-xs font-bold px-3 py-2 rounded-lg mx-2 mb-4 flex items-center gap-2">
+                    <ShieldAlert className="h-3.5 w-3.5" /> ADMIN PANEL — MAAMULKA
+                  </div>
+                )}
+
                 {/* Mobile brand header */}
-                <Link href={isAuthenticated ? "/orders" : "/"} className="flex items-center gap-3 mb-6 px-2">
+                <Link href={isAuthenticated ? (isAdmin ? "/admin" : isAgent ? "/agent" : "/dashboard") : "/"} className="flex items-center gap-3 mb-6 px-2">
                   <span className="flex items-center justify-center bg-black rounded-xl p-2">
                     <DalboLogo className="h-10 w-10" />
                   </span>
@@ -199,8 +232,18 @@ export function Layout({ children }: LayoutProps) {
             </Sheet>
 
             {/* Desktop Brand */}
-            <Link href={isAuthenticated ? "/orders" : "/"} className="hidden md:flex items-center gap-2.5 mr-6">
+            <Link href={isAuthenticated ? (isAdmin ? "/admin" : isAgent ? "/agent" : "/dashboard") : "/"} className="hidden md:flex items-center gap-2.5 mr-6">
               <DalboBrand />
+              {isAdmin && (
+                <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-700 text-white text-[10px] font-bold ml-1">
+                  <ShieldAlert className="h-3 w-3" /> ADMIN
+                </span>
+              )}
+              {isAgent && (
+                <span className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-bold ml-1">
+                  WAKIIL
+                </span>
+              )}
             </Link>
 
             {/* Desktop Nav */}
@@ -218,9 +261,15 @@ export function Layout({ children }: LayoutProps) {
             {isAuthenticated ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="gap-2 px-2 hover:bg-secondary">
-                    <div className="h-8 w-8 bg-primary/10 text-primary rounded-full flex items-center justify-center">
-                      <User className="h-4 w-4" />
+                  <Button variant="ghost" className={cn(
+                    "gap-2 px-2",
+                    isAdmin ? "hover:bg-red-100 dark:hover:bg-red-950/30" : "hover:bg-secondary",
+                  )}>
+                    <div className={cn(
+                      "h-8 w-8 rounded-full flex items-center justify-center",
+                      isAdmin ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400" : "bg-primary/10 text-primary",
+                    )}>
+                      {isAdmin ? <ShieldAlert className="h-4 w-4" /> : <User className="h-4 w-4" />}
                     </div>
                     <span className="text-sm font-medium hidden sm:inline-block">
                       {user?.firstName || user?.email || "Account"}
@@ -233,14 +282,15 @@ export function Layout({ children }: LayoutProps) {
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium leading-none">{user?.firstName} {user?.lastName}</p>
                       <p className="text-xs leading-none text-muted-foreground">{user?.email}</p>
+                      {isAdmin && (
+                        <p className="text-[10px] font-bold text-red-600 uppercase tracking-wide mt-0.5">Admin Account</p>
+                      )}
+                      {isAgent && (
+                        <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wide mt-0.5">Agent Account</p>
+                      )}
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  {isAdmin && (
-                    <div className="px-2 py-1.5">
-                      <Bil k="nav.adminAccount" size="xs" />
-                    </div>
-                  )}
                   <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:bg-destructive/10 cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
                     <Bil k="nav.logout" size="xs" />
@@ -259,9 +309,57 @@ export function Layout({ children }: LayoutProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className={cn(
+        "flex-1 container mx-auto px-4 py-8",
+        isCustomer && "pb-24 md:pb-8", // extra bottom padding for mobile bottom nav
+      )}>
         {children}
       </main>
+
+      {/* Customer Mobile Bottom Navigation */}
+      {isCustomer && (
+        <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-card border-t border-border shadow-lg safe-area-bottom">
+          <div className="flex items-stretch h-16">
+            {customerBottomNav.map(({ icon: Icon, labelSo, labelEn, href, exact }) => {
+              const active = exact ? location === href : location.startsWith(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={cn(
+                    "flex-1 flex flex-col items-center justify-center gap-0.5 text-center transition-colors min-w-0",
+                    href === "/orders/new"
+                      ? active
+                        ? "text-primary"
+                        : "text-muted-foreground"
+                      : active
+                      ? "text-primary"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {href === "/orders/new" ? (
+                    <div className={cn(
+                      "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
+                      active ? "bg-primary" : "bg-primary",
+                    )}>
+                      <Icon className="h-5 w-5 text-white" />
+                    </div>
+                  ) : (
+                    <>
+                      <Icon className={cn(
+                        "h-5 w-5 transition-colors",
+                        active ? "text-primary" : "text-muted-foreground",
+                      )} />
+                      <span className="text-[10px] font-medium leading-none">{labelSo}</span>
+                      <span className="text-[8px] text-muted-foreground/70 leading-none">{labelEn}</span>
+                    </>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

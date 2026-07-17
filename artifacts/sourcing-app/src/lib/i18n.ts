@@ -21,6 +21,7 @@ const translations: Record<string, BiText> = {
 
   // ─── Navigation ────────────────────────────────────────────────────────────
   "nav.dashboard":  { so: "Guddi",             en: "Dashboard" },
+  "nav.home":       { so: "Bogga Hore",        en: "Home" },
   "nav.allOrders":  { so: "Dalabaadka oo dhan", en: "All Orders" },
   "nav.myOrders":   { so: "Dalabaadkayga",     en: "My Orders" },
   "nav.newOrder":   { so: "Dalab cusub",        en: "New Order" },
@@ -31,6 +32,7 @@ const translations: Record<string, BiText> = {
   "nav.login":      { so: "Gal",               en: "Log in" },
   "nav.agents":     { so: "Wakiillada",        en: "Agents" },
   "nav.gallery":    { so: "Ganacsiga",         en: "Gallery" },
+  "nav.profile":    { so: "Adigoo",            en: "Profile" },
   "admin.products": { so: "Alaabta",           en: "Products" },
   "admin.discounts":{ so: "Dhimista iyo Kuuban",en: "Discounts" },
   "admin.rewards":  { so: "Abaalmarinta",      en: "Rewards" },

@@ -13,6 +13,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Loader2, Users, ShoppingBag, TrendingUp, DollarSign,
   AlertCircle, FileText, QrCode, Share2, ExternalLink, Plus,
+  BookOpen, MessageSquare, Award, Star, BarChart3, CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -50,11 +51,13 @@ interface DashboardData {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  pending_review: "bg-yellow-100 text-yellow-800",
-  quoted: "bg-blue-100 text-blue-800",
-  payment_confirmed: "bg-green-100 text-green-800",
-  completed: "bg-green-200 text-green-900",
-  rejected: "bg-red-100 text-red-800",
+  pending_review: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400",
+  quoted: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",
+  payment_confirmed: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400",
+  completed: "bg-green-200 text-green-900 dark:bg-green-900/30 dark:text-green-400",
+  rejected: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400",
+  shipped: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400",
+  delivered: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400",
 };
 
 export default function AgentDashboard() {
@@ -93,60 +96,82 @@ export default function AgentDashboard() {
   }
 
   const statCards = [
-    { icon: Users, label: "Macaamiisha", enLabel: "Customers", value: stats.totalCustomers, color: "text-blue-600", bg: "bg-blue-50" },
-    { icon: ShoppingBag, label: "Dalabaadka", enLabel: "Total Orders", value: stats.totalOrders, color: "text-purple-600", bg: "bg-purple-50" },
-    { icon: TrendingUp, label: "La Qiyaasay", enLabel: "Estimated", value: `$${parseFloat(stats.estimatedCommission).toFixed(2)}`, color: "text-amber-600", bg: "bg-amber-50" },
-    { icon: DollarSign, label: "La Bixin Karo", enLabel: "Available", value: `$${parseFloat(stats.availableForPayout).toFixed(2)}`, color: "text-emerald-600", bg: "bg-emerald-50" },
+    { icon: Users, label: "Macaamiisha", enLabel: "Customers", value: stats.totalCustomers, color: "text-blue-600", bg: "bg-blue-50 dark:bg-blue-950/30" },
+    { icon: ShoppingBag, label: "Dalabaadka", enLabel: "Total Orders", value: stats.totalOrders, color: "text-purple-600", bg: "bg-purple-50 dark:bg-purple-950/30" },
+    { icon: TrendingUp, label: "La Qiyaasay", enLabel: "Estimated", value: `$${parseFloat(stats.estimatedCommission).toFixed(2)}`, color: "text-amber-600", bg: "bg-amber-50 dark:bg-amber-950/30" },
+    { icon: DollarSign, label: "La Bixin Karo", enLabel: "Available", value: `$${parseFloat(stats.availableForPayout).toFixed(2)}`, color: "text-emerald-600", bg: "bg-emerald-50 dark:bg-emerald-950/30" },
   ];
 
-  return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
+  const pendingEarnings = parseFloat(stats.earnedCommission) - parseFloat(stats.availableForPayout);
+  const completedCount = profile.ordersCompleted ?? recentOrders.filter(o => o.status === "delivered").length;
 
-      {/* Header */}
+  return (
+    <div className="max-w-5xl mx-auto px-4 py-6 pb-24 md:pb-6 space-y-6">
+
+      {/* Agent Identity Card — unmistakable AGENT role header */}
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="flex flex-wrap items-start justify-between gap-3"
       >
-        <div>
-          <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <Bil so="Guddiga Wakiilka" en="Agent Dashboard" size="2xl" />
-            {/* Role badge — unmistakable AGENT identifier */}
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
-              👤 WAKIIL — AGENT
-            </span>
-          </div>
-          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-            <span className="text-sm text-muted-foreground font-mono">{profile.agentId}</span>
-            <Badge variant={profile.status === "active" ? "default" : "destructive"} className="text-xs">
-              {profile.status === "active" ? "Firfircoon — Active" : profile.status}
-            </Badge>
-            <AgentBadge badge={profile.badge ?? "new_agent"} size="sm" />
-          </div>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Link href="/agent/orders/new">
-            <Button size="sm"><Bil so="Dalab cusub" en="New Assisted Order" size="sm" className="flex-row gap-1" /></Button>
-          </Link>
-          {parseFloat(stats.availableForPayout) > 0 && (
-            <Link href="/agent/payouts">
-              <Button size="sm" variant="outline">
-                <Bil so="Codso lacag-bixin" en="Request Payout" size="sm" className="flex-row gap-1" />
-              </Button>
-            </Link>
-          )}
-        </div>
+        <Card className="border-2 border-emerald-300 dark:border-emerald-700 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/20 shadow-sm">
+          <CardContent className="p-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                {/* Role badge */}
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-700 text-white text-xs font-bold mb-2">
+                  <Star className="h-3 w-3" />
+                  WAKIIL — AGENT
+                </div>
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <h1 className="text-xl font-bold text-emerald-900 dark:text-emerald-100">
+                    {user?.firstName} {user?.lastName}
+                  </h1>
+                  <AgentBadge badge={profile.badge ?? "new_agent"} size="sm" />
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-sm font-mono text-emerald-700 dark:text-emerald-400">{profile.agentId}</span>
+                  <Badge
+                    variant={profile.status === "active" ? "default" : "destructive"}
+                    className="text-[10px] h-5"
+                  >
+                    {profile.status === "active" ? "Firfircoon — Active" : profile.status}
+                  </Badge>
+                </div>
+                {profile.city && (
+                  <p className="text-xs text-muted-foreground mt-1">📍 {profile.city}{profile.countryName ? `, ${profile.countryName}` : ""}</p>
+                )}
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <Link href="/agent/orders/new">
+                  <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800 text-white gap-1">
+                    <Plus className="h-3.5 w-3.5" />
+                    <Bil so="Dalab cusub" en="New Assisted Order" size="sm" className="flex-row gap-1" />
+                  </Button>
+                </Link>
+                {parseFloat(stats.availableForPayout) > 0 && (
+                  <Link href="/agent/payouts">
+                    <Button size="sm" variant="outline" className="border-emerald-300 gap-1">
+                      <Bil so="Codso lacag-bixin" en="Request Payout" size="sm" className="flex-row gap-1" />
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </motion.div>
 
       {/* Agreement alert */}
       {agreementStatus === "pending" && (
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
+        <Alert className="border-amber-300 bg-amber-50 dark:bg-amber-950/20">
+          <AlertCircle className="h-4 w-4 text-amber-600" />
           <AlertDescription className="flex items-center justify-between flex-wrap gap-2">
-            <span>Heshiiskaaga waa la sugayaa ansixintaada — Your agreement awaits your acceptance.</span>
+            <span className="text-amber-800 dark:text-amber-300">
+              Heshiiskaaga waa la sugayaa ansixintaada — Your agreement awaits your acceptance.
+            </span>
             <Link href="/agent/agreement">
-              <Button size="sm" variant="outline">
+              <Button size="sm" variant="outline" className="border-amber-300">
                 <FileText className="h-3 w-3 mr-1" />
                 <Bil so="Eeg heshiiska" en="View Agreement" size="sm" className="flex-row gap-1" />
               </Button>
@@ -156,7 +181,7 @@ export default function AgentDashboard() {
       )}
 
       {/* Stats — 2×2 on mobile, 4 across on sm+ */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {statCards.map(({ icon: Icon, label, enLabel, value, color, bg }, i) => (
           <motion.div
             key={label}
@@ -219,7 +244,7 @@ export default function AgentDashboard() {
           animate={{ opacity: 1, x: 0 }}
           transition={{ delay: 0.3, duration: 0.35 }}
         >
-          <Card className="lg:col-span-1 border-border/60 h-full">
+          <Card className="border-border/60 h-full">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-2">
                 <QrCode className="h-4 w-4 text-muted-foreground" />
@@ -254,7 +279,7 @@ export default function AgentDashboard() {
 
         {/* Commission plan + recent orders */}
         <div className="lg:col-span-2 space-y-4">
-          {/* Commission plan */}
+          {/* Commission / Earnings breakdown */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -287,13 +312,17 @@ export default function AgentDashboard() {
                     Qorshe gunno weli lama dejiyin. No commission plan set yet.
                   </p>
                 )}
-                <div className="pt-2 border-t grid grid-cols-2 gap-2">
-                  <div className="bg-muted/40 rounded-lg p-2">
-                    <p className="text-[10px] text-muted-foreground">Guud ahaan La Helay</p>
-                    <p className="font-bold text-sm">${parseFloat(stats.earnedCommission).toFixed(2)}</p>
+                <div className="pt-2 border-t grid grid-cols-3 gap-2">
+                  <div className="bg-amber-50 dark:bg-amber-950/20 rounded-lg p-2">
+                    <p className="text-[10px] text-muted-foreground">La Qiyaasay</p>
+                    <p className="font-bold text-sm">${parseFloat(stats.estimatedCommission).toFixed(2)}</p>
                   </div>
-                  <div className="bg-muted/40 rounded-lg p-2">
-                    <p className="text-[10px] text-muted-foreground">Guud ahaan La Bixiyay</p>
+                  <div className="bg-blue-50 dark:bg-blue-950/20 rounded-lg p-2">
+                    <p className="text-[10px] text-muted-foreground">Sugaysa Bixin</p>
+                    <p className="font-bold text-sm">${pendingEarnings > 0 ? pendingEarnings.toFixed(2) : "0.00"}</p>
+                  </div>
+                  <div className="bg-emerald-50 dark:bg-emerald-950/20 rounded-lg p-2">
+                    <p className="text-[10px] text-muted-foreground">La Bixiyay</p>
                     <p className="font-bold text-sm">${parseFloat(stats.totalPaid).toFixed(2)}</p>
                   </div>
                 </div>
@@ -345,6 +374,93 @@ export default function AgentDashboard() {
           </motion.div>
         </div>
       </div>
+
+      {/* Performance Summary */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.45, duration: 0.3 }}
+      >
+        <Card className="border-border/60">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-muted-foreground" />
+              <Bil so="Waxqabadka" en="Performance Summary" size="sm" />
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="text-center p-3 bg-muted/30 rounded-lg border">
+                <Award className="h-5 w-5 mx-auto mb-1 text-amber-500" />
+                <p className="font-bold text-lg">{profile.badge?.replace(/_/g, " ") || "New Agent"}</p>
+                <p className="text-[10px] text-muted-foreground">Darajada — Level</p>
+              </div>
+              <div className="text-center p-3 bg-muted/30 rounded-lg border">
+                <CheckCircle2 className="h-5 w-5 mx-auto mb-1 text-emerald-500" />
+                <p className="font-bold text-lg">{completedCount}</p>
+                <p className="text-[10px] text-muted-foreground">Dhamaysatay — Completed</p>
+              </div>
+              <div className="text-center p-3 bg-muted/30 rounded-lg border">
+                <Users className="h-5 w-5 mx-auto mb-1 text-blue-500" />
+                <p className="font-bold text-lg">{stats.totalCustomers}</p>
+                <p className="text-[10px] text-muted-foreground">Macaamiil — Customers</p>
+              </div>
+              <div className="text-center p-3 bg-muted/30 rounded-lg border">
+                <DollarSign className="h-5 w-5 mx-auto mb-1 text-purple-500" />
+                <p className="font-bold text-lg">${parseFloat(stats.earnedCommission).toFixed(0)}</p>
+                <p className="text-[10px] text-muted-foreground">Guud Gunno — Total Earned</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      {/* Support & Training */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.5, duration: 0.3 }}
+      >
+        <Card className="border-border/60 bg-muted/20">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-muted-foreground" />
+              <Bil so="Taageero & Tababar" en="Support & Training" size="sm" />
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Link href="/agent/agreement">
+                <div className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:shadow-sm transition-shadow cursor-pointer">
+                  <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium">Heshiiskaaga</p>
+                    <p className="text-xs text-muted-foreground">Your Agreement</p>
+                  </div>
+                </div>
+              </Link>
+              <Link href="/agent/referral">
+                <div className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:shadow-sm transition-shadow cursor-pointer">
+                  <Share2 className="h-5 w-5 text-muted-foreground shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium">Xiriiriyaha</p>
+                    <p className="text-xs text-muted-foreground">Referral Link</p>
+                  </div>
+                </div>
+              </Link>
+              <a href="https://wa.me/252634900000" target="_blank" rel="noreferrer">
+                <div className="flex items-center gap-3 p-3 rounded-lg border bg-card hover:shadow-sm transition-shadow cursor-pointer">
+                  <MessageSquare className="h-5 w-5 text-emerald-600 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium">Taageero WhatsApp</p>
+                    <p className="text-xs text-muted-foreground">Agent Support</p>
+                  </div>
+                </div>
+              </a>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
     </div>
   );
 }
