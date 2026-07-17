@@ -233,38 +233,89 @@ router.post('/admin/agents/applications/:id/approve', async (req, res): Promise<
 
   const [app] = await db.select().from(agentApplicationsTable).where(eq(agentApplicationsTable.id, appId));
   if (!app) { res.status(404).json({ error: 'Application not found' }); return; }
+
+  // If already approved, return existing profile (idempotent)
+  if (app.status === 'approved') {
+    const [existing] = await db
+      .select({
+        id: agentProfilesTable.id,
+        userId: agentProfilesTable.userId,
+        agentId: agentProfilesTable.agentId,
+        fullName: agentProfilesTable.fullName,
+        city: agentProfilesTable.city,
+        phoneE164: agentProfilesTable.phoneE164,
+        status: agentProfilesTable.status,
+        approvedAt: agentProfilesTable.approvedAt,
+        email: usersTable.email,
+      })
+      .from(agentProfilesTable)
+      .leftJoin(usersTable, eq(usersTable.id, agentProfilesTable.userId))
+      .where(eq(agentProfilesTable.userId, app.userId));
+    res.json({ profile: existing ?? null, alreadyApproved: true });
+    return;
+  }
+
   if (app.status !== 'pending' && app.status !== 'more_info_required') {
     res.status(409).json({ error: 'Application is not in a reviewable state' }); return;
   }
 
-  // Generate agent ID
-  const [{ count }] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(agentProfilesTable);
-  const agentId = nextAgentId(count);
+  // Check if a profile already exists for this user (safety net for duplicate submissions)
+  const [existingProfile] = await db
+    .select()
+    .from(agentProfilesTable)
+    .where(eq(agentProfilesTable.userId, app.userId));
 
-  // Create agent profile — copy key fields from the application
-  const [profile] = await db.insert(agentProfilesTable).values({
-    userId: app.userId,
-    agentId,
-    referralCode: agentId,
-    fullName: app.fullName,
-    city: app.city,
-    agentLocationType: app.agentLocationType ?? 'local',
-    countryCode: app.countryCode ?? null,
-    countryName: app.countryName ?? null,
-    phoneE164: app.phoneE164 ?? null,
-    serviceAreas: app.serviceAreas ?? null,
-    approvedBy: req.user!.id,
-    approvedAt: new Date(),
-  }).returning();
+  let profile;
+  if (existingProfile) {
+    // Profile already exists — reuse it, don't create a duplicate
+    profile = existingProfile;
+  } else {
+    // Generate agent ID based on current profile count
+    const [{ count }] = await db.select({ count: sql<number>`COUNT(*)::int` }).from(agentProfilesTable);
+    const agentId = nextAgentId(count);
 
-  // Update application + user role
-  await db.update(agentApplicationsTable).set({ status: 'approved', reviewedBy: req.user!.id, reviewedAt: new Date() }).where(eq(agentApplicationsTable.id, appId));
+    // Create agent profile — copy key fields from the application
+    const [inserted] = await db.insert(agentProfilesTable).values({
+      userId: app.userId,
+      agentId,
+      referralCode: agentId,
+      fullName: app.fullName,
+      city: app.city,
+      agentLocationType: app.agentLocationType ?? 'local',
+      countryCode: app.countryCode ?? null,
+      countryName: app.countryName ?? null,
+      phoneE164: app.phoneE164 ?? null,
+      serviceAreas: app.serviceAreas ?? null,
+      approvedBy: req.user!.id,
+      approvedAt: new Date(),
+    }).returning();
+    profile = inserted;
+  }
+
+  // Update application status + user role (always safe to re-apply)
+  await db.update(agentApplicationsTable)
+    .set({ status: 'approved', reviewedBy: req.user!.id, reviewedAt: new Date() })
+    .where(eq(agentApplicationsTable.id, appId));
   await db.update(usersTable).set({ role: 'agent' }).where(eq(usersTable.id, app.userId));
 
-  const ip = (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ?? req.socket.remoteAddress ?? undefined;
-  await writeAuditLog(req.user!.id, 'agent_approved', 'agent', String(profile.id), { applicationId: appId }, { agentId, profileId: profile.id }, undefined, ip);
+  // Fetch user details to include in the response for confirmation UI
+  const [user] = await db
+    .select({ email: usersTable.email, firstName: usersTable.firstName, lastName: usersTable.lastName })
+    .from(usersTable)
+    .where(eq(usersTable.id, app.userId));
 
-  res.status(201).json({ profile });
+  const ip = (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ?? req.socket.remoteAddress ?? undefined;
+  if (!existingProfile) {
+    await writeAuditLog(req.user!.id, 'agent_approved', 'agent', String(profile.id), { applicationId: appId }, { agentId: profile.agentId, profileId: profile.id }, undefined, ip);
+  }
+
+  res.status(201).json({
+    profile: {
+      ...profile,
+      email: user?.email ?? null,
+      mobileNumber: app.mobileNumber,
+    },
+  });
 });
 
 // ── POST /admin/agents/applications/:id/reject ────────────────────────────

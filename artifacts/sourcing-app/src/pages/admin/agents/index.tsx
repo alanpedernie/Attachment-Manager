@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Bil } from "@/components/bil";
@@ -16,7 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   Loader2, CheckCircle, XCircle, MessageSquare, Users, UserCheck,
   ChevronRight, Info, Phone, Globe, FileText, ChevronDown, ChevronUp,
-  Star, ShoppingBag, DollarSign, ExternalLink, Home, MapPin,
+  Star, ShoppingBag, DollarSign, ExternalLink, Home, MapPin, Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { authedFetch } from "@/lib/authed-fetch";
@@ -246,14 +246,24 @@ function AppCard({
                   <p className="text-xs text-muted-foreground font-medium flex items-center gap-1">
                     <FileText className="h-3 w-3" /> National ID
                   </p>
-                  <a
-                    href={`/api/storage/objects${app.idDocumentPath}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
                     className="text-primary text-xs flex items-center gap-1 hover:underline"
+                    onClick={async () => {
+                      try {
+                        const r = await authedFetch(`/api/storage/objects${app.idDocumentPath}`);
+                        if (!r.ok) { toast.error("Could not load document"); return; }
+                        const blob = await r.blob();
+                        const url = URL.createObjectURL(blob);
+                        window.open(url, "_blank");
+                        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                      } catch {
+                        toast.error("Failed to open document");
+                      }
+                    }}
                   >
-                    <ExternalLink className="h-3 w-3" /> View Document
-                  </a>
+                    <Download className="h-3 w-3" /> View Document
+                  </button>
                 </div>
               )}
             </div>
@@ -320,12 +330,25 @@ function AppCard({
   );
 }
 
+interface ApprovedAgentInfo {
+  agentId: string;
+  fullName: string | null;
+  email: string | null;
+  mobileNumber: string | null;
+  phoneE164: string | null;
+  city: string | null;
+  status: string;
+  alreadyApproved?: boolean;
+}
+
 export default function AdminAgents() {
   const qc = useQueryClient();
+  const [, setLocation] = useLocation();
   const [rejectOpen, setRejectOpen] = useState(false);
   const [moreInfoOpen, setMoreInfoOpen] = useState(false);
   const [targetApp, setTargetApp] = useState<Application | null>(null);
   const [reason, setReason] = useState("");
+  const [approvedAgent, setApprovedAgent] = useState<ApprovedAgentInfo | null>(null);
 
   const { data, isLoading } = useQuery<{ applications: Application[]; profiles: AgentProfile[] }>({
     queryKey: ["admin-agents"],
@@ -339,11 +362,18 @@ export default function AdminAgents() {
   const approveMutation = useMutation({
     mutationFn: async (id: number) => {
       const r = await authedFetch(`/api/admin/agents/applications/${id}/approve`, { method: "POST" });
-      const body = await r.json() as { error?: string };
+      const body = await r.json() as { error?: string; profile?: ApprovedAgentInfo; alreadyApproved?: boolean };
       if (!r.ok) throw new Error(body.error ?? "Approve failed");
       return body;
     },
-    onSuccess: () => { toast.success("Wakiilka waa la ansixiyay! Agent approved."); qc.invalidateQueries({ queryKey: ["admin-agents"] }); },
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: ["admin-agents"] });
+      if (data.profile) {
+        setApprovedAgent({ ...data.profile, alreadyApproved: data.alreadyApproved });
+      } else {
+        toast.success("Wakiilka waa la ansixiyay! Agent approved.");
+      }
+    },
     onError: (err) => toast.error((err as Error).message),
   });
 
@@ -392,7 +422,7 @@ export default function AdminAgents() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <Bil so="Wakiillada" en="Agents" size="2xl" />
+        <Bil so="Codsiyada Wakiillada" en="Agent Applications" size="2xl" />
         {pendingApps.length > 0 && (
           <Badge className="bg-amber-500 text-white animate-pulse">
             {pendingApps.length} codsiyad sugayaa — pending
@@ -554,6 +584,80 @@ export default function AdminAgents() {
             <Button variant="outline" onClick={() => setMoreInfoOpen(false)}>Ka noqo</Button>
             <Button disabled={moreInfoMutation.isPending} onClick={() => targetApp && moreInfoMutation.mutate({ id: targetApp.id, note: reason })}>
               {moreInfoMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Dir — Send"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Approval confirmation dialog ── */}
+      <Dialog open={!!approvedAgent} onOpenChange={(open) => { if (!open) setApprovedAgent(null); }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-green-700">
+              <CheckCircle className="h-5 w-5" />
+              {approvedAgent?.alreadyApproved ? "Already Approved" : "Agent Approved Successfully"}
+            </DialogTitle>
+          </DialogHeader>
+
+          {approvedAgent && (
+            <div className="space-y-4 py-2">
+              {/* Agent summary card */}
+              <div className="rounded-xl border bg-green-50 border-green-200 p-4 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-green-200 flex items-center justify-center text-green-800 font-bold text-sm">
+                    {(approvedAgent.fullName ?? approvedAgent.email ?? "?")[0].toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="font-semibold text-base">{approvedAgent.fullName ?? "—"}</p>
+                    <p className="text-xs font-mono text-muted-foreground">{approvedAgent.agentId}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Email</p>
+                    <p className="break-all">{approvedAgent.email ?? "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Phone</p>
+                    <p className="font-mono">{approvedAgent.phoneE164 ?? approvedAgent.mobileNumber ?? "—"}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Role</p>
+                    <p className="text-green-700 font-medium">Somaliland Agent</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground font-medium">Status</p>
+                    <span className="inline-flex items-center gap-1 text-green-700 font-medium">
+                      <span className="h-2 w-2 rounded-full bg-green-500 inline-block" />
+                      Active
+                    </span>
+                  </div>
+                  {approvedAgent.city && (
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">City</p>
+                      <p>{approvedAgent.city}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                This agent can now log in to the Agent Dashboard and will appear in the agent assignment dropdown on orders.
+              </p>
+            </div>
+          )}
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={() => setApprovedAgent(null)} className="sm:flex-1">
+              Close
+            </Button>
+            <Button
+              className="sm:flex-1"
+              onClick={() => { setApprovedAgent(null); setLocation("/admin/orders"); }}
+            >
+              <ShoppingBag className="h-4 w-4 mr-2" />
+              Assign Agent to Order
             </Button>
           </DialogFooter>
         </DialogContent>

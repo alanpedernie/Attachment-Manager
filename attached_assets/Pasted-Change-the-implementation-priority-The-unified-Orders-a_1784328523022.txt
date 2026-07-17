@@ -1,0 +1,113 @@
+Change the implementation priority.
+
+The unified Orders and Image Requests refactor is still approved and can continue in the background.
+
+However, the FIRST priority is to make the real Agent Application approval workflow fully operational in production.
+
+My colleague has already submitted an Agent Application. I need to review and approve that existing application and convert him into a real Somaliland Agent — not a test agent and not a manually created temporary role.
+
+====================================================
+PRIORITY 1 — REAL AGENT APPLICATION APPROVAL
+====================================================
+
+Please inspect the existing Agent Application workflow and fix it end-to-end.
+
+Admin must have a clear page called:
+
+Agent Applications
+
+It must show all real submitted applications from the production database, including:
+
+- Applicant full name
+- Email
+- Phone number
+- City/location
+- Application date
+- Experience or application answers
+- Current application status
+
+Admin must be able to open an application and choose:
+
+- Approve
+- Reject
+- Request more information
+
+====================================================
+WHEN ADMIN APPROVES
+====================================================
+
+Approval must perform one safe, atomic operation:
+
+1. Find or create the applicant’s real user account.
+2. Change the user role to the existing production Somaliland Agent role.
+3. Mark the application as Approved.
+4. Create or activate the required agent profile.
+5. Preserve the applicant’s real name, email, phone number and application details.
+6. Make the agent immediately appear in the “Assign Somaliland Agent” dropdown on real orders.
+7. Give the approved agent access to the real Agent Dashboard.
+8. Ensure the agent can only see orders assigned to them.
+9. Prevent duplicate agent accounts or duplicate agent profiles.
+
+Do not create a test agent.
+Do not seed fake data.
+Do not create a separate temporary agent system.
+
+Use the applicant’s existing real application and real account.
+
+====================================================
+IMPORTANT EDGE CASES
+====================================================
+
+Please handle these cases safely:
+
+- The applicant already has a customer account.
+- The application email and account email match.
+- The application phone number and account phone number match.
+- The applicant submitted before creating an account.
+- An admin clicks Approve twice.
+- An agent profile already partially exists.
+
+Approval must be idempotent and must not create duplicates.
+
+====================================================
+ADMIN CONFIRMATION
+====================================================
+
+After successful approval, show:
+
+“Agent approved successfully.”
+
+Also display:
+
+- Agent name
+- Agent email
+- Agent phone
+- Role: Somaliland Agent
+- Agent status: Active
+
+Include a button:
+
+“Assign Agent to Order”
+
+====================================================
+VERIFY WITH THE EXISTING APPLICATION
+====================================================
+
+Before considering this complete, verify that the already-submitted application is visible to Admin and can be approved successfully.
+
+Then verify that the approved colleague:
+
+- appears as an active Somaliland Agent,
+- appears in the assignment dropdown,
+- can log in to the real Agent Dashboard,
+- and does not have admin access.
+
+====================================================
+PRIORITY 2 — UNIFIED SOURCING WORKFLOW
+====================================================
+
+After the real agent approval workflow is working and verified, continue the previously approved task:
+
+“Unify Orders and Image Requests into one sourcing workflow.”
+
+Do not delete or migrate the old Image Request tables until the real Agent Application approval workflow has been tested successfully and a rollback-safe checkpoint has been created.
