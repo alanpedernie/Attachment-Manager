@@ -1,1 +1,2 @@
 - [Sourcing Pro project decisions](sourcing-pro.md) — Stack, auth, storage, roles, order statuses, schema decisions for this app.
+- [Zod v3/v4 drizzle-zod compatibility](zod-drizzle-compatibility.md) — drizzle-zod@0.8.3 uses zod/v4 internally; import z from 'zod/v4' in schema files that call .extend().

@@ -72,10 +72,15 @@ type AgentType = "local" | "diaspora";
 
 interface ApplicationData {
   id: number;
+  fullName?: string | null;
   status: string;
   applicationStage: string;
   adminNotes: string | null;
   createdAt: string;
+}
+
+function formatAppRef(id: number) {
+  return `APP-${String(id).padStart(5, "0")}`;
 }
 
 function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: boolean; onGoToOrders: () => void }) {
@@ -104,9 +109,14 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: bo
           </h2>
           <p className="text-muted-foreground text-sm">
             {justSubmitted
-              ? "Your application has been submitted and is now under review."
+              ? "Your agent application has been submitted successfully and is awaiting review."
               : "Your application is currently being reviewed."}
           </p>
+          {justSubmitted && (
+            <p className="text-xs text-muted-foreground italic">
+              Codsigaaga wakiilnimada si guul leh ayaa loo diray, wuxuuna sugayaa dib-u-eegis.
+            </p>
+          )}
         </div>
 
         {isLoading ? (
@@ -114,14 +124,41 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: bo
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         ) : (
-          <Card className="border-border/60">
-            <CardContent className="p-5 space-y-4">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Marxaladda Codsiga — Application Progress
-              </p>
-              <ApplicationProgress stage={stage} status={status} />
-            </CardContent>
-          </Card>
+          <>
+            {/* Application summary card */}
+            {app && (
+              <Card className="border-border/60 bg-muted/30">
+                <CardContent className="p-5 space-y-3">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    Xogta Codsiga — Application Details
+                  </p>
+                  <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
+                    {app.fullName && (
+                      <>
+                        <span className="text-muted-foreground">Magac / Name</span>
+                        <span className="font-medium truncate">{app.fullName}</span>
+                      </>
+                    )}
+                    <span className="text-muted-foreground">Tixraac / Reference</span>
+                    <span className="font-mono font-semibold text-primary">{formatAppRef(app.id)}</span>
+                    <span className="text-muted-foreground">Taariikhda / Submitted</span>
+                    <span>{new Date(app.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
+                    <span className="text-muted-foreground">Xaalad / Status</span>
+                    <span className="text-amber-600 font-medium">Pending Review</span>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            <Card className="border-border/60">
+              <CardContent className="p-5 space-y-4">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                  Marxaladda Codsiga — Application Progress
+                </p>
+                <ApplicationProgress stage={stage} status={status} />
+              </CardContent>
+            </Card>
+          </>
         )}
 
         {app?.adminNotes && status === "more_info_required" && (
@@ -159,6 +196,7 @@ export default function BecomeAgent() {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draftRestored, setDraftRestored] = useState(false);
+  const errorRef = useRef<HTMLDivElement>(null);
   // The draftKey for which we have completed a restore attempt.
   // Auto-save is gated on committedDraftKey === draftKey so that the default
   // empty form can never overwrite a saved draft in the same render cycle as
@@ -336,27 +374,40 @@ export default function BecomeAgent() {
 
   // ── Form submit ────────────────────────────────────────────────────────────
 
+  function failValidation(msg: string) {
+    setError(msg);
+    toast.error(msg, { duration: 5000 });
+    // Give React one tick to render the error alert, then scroll to it
+    setTimeout(() => {
+      errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
-    if (!form.agreedToTerms || !form.agreedToPrivacy) {
-      setError("You must agree to the terms and privacy policy / Waa inaad aqbasho shurucudda iyo xeerka sirta.");
+    if (!form.fullName.trim()) {
+      failValidation("Full name is required / Magaca buuxa waa in la galiyo.");
       return;
     }
     if (!form.phoneE164) {
-      setError("A valid phone number is required / Lambarka telefoonka ayaa loo baahan yahay.");
+      failValidation("A valid phone number is required / Lambarka telefoonka ayaa loo baahan yahay.");
       return;
     }
     if (agentType === "local" && !form.city) {
-      setError("City is required / Magaalada waa in la galiyo.");
+      failValidation("City is required / Magaalada waa in la galiyo.");
       return;
     }
     if (agentType === "local" && !form.zaadNumber.trim()) {
-      setError(
+      failValidation(
         "ZAAD number is required for local agents / " +
         "Wakiilka gudaha ah wuxuu u baahan yahay lambarka ZAAD.",
       );
+      return;
+    }
+    if (!form.agreedToTerms || !form.agreedToPrivacy) {
+      failValidation("You must agree to the terms and privacy policy / Waa inaad aqbasho shurucudda iyo xeerka sirta.");
       return;
     }
 
@@ -375,7 +426,7 @@ export default function BecomeAgent() {
           district: form.district || undefined,
           businessName: form.businessName || undefined,
           experience: form.experience || undefined,
-          whyAgent: form.whyAgent,
+          whyAgent: form.whyAgent || undefined,
           expectedCustomersMonthly: form.expectedCustomersMonthly
             ? parseInt(form.expectedCustomersMonthly, 10)
             : undefined,
@@ -399,10 +450,9 @@ export default function BecomeAgent() {
       });
 
       if (res.status === 401) {
-        setError(
-          "Fadhigaaga wuu dhacay. Fadlan mar kale gal.\n" +
-          "Your session has expired. Please sign in again.",
-        );
+        const msg = "Fadhigaaga wuu dhacay. Fadlan mar kale gal.\nYour session has expired. Please sign in again.";
+        failValidation(msg);
+        setLoading(false);
         return;
       }
 
@@ -413,7 +463,10 @@ export default function BecomeAgent() {
     } catch (err) {
       const msg = (err as Error).message;
       setError(msg);
-      toast.error(msg);
+      toast.error(msg, { duration: 6000 });
+      setTimeout(() => {
+        errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 50);
     } finally {
       setLoading(false);
     }
@@ -605,7 +658,7 @@ export default function BecomeAgent() {
               )}
 
               {error && (
-                <Alert variant="destructive">
+                <Alert ref={errorRef} variant="destructive">
                   <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
                   <AlertDescription className="whitespace-pre-line text-sm">{error}</AlertDescription>
                 </Alert>
