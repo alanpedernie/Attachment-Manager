@@ -110,7 +110,19 @@ function AppCard({
   approving: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  // Track whether we've already auto-advanced this card to under_review
+  const [autoAdvanced, setAutoAdvanced] = useState(false);
   const isPending = app.status === "pending" || app.status === "more_info_required";
+
+  function handleExpand() {
+    const willExpand = !expanded;
+    setExpanded(willExpand);
+    // Auto-advance to "Under Review" the first time admin opens a submitted application
+    if (willExpand && !autoAdvanced && isPending && app.applicationStage === "submitted") {
+      setAutoAdvanced(true);
+      onStageChange("under_review");
+    }
+  }
 
   return (
     <Card className="hover:shadow-md transition-shadow border-border/60">
@@ -173,7 +185,7 @@ function AppCard({
             )}
             <button
               type="button"
-              onClick={() => setExpanded(v => !v)}
+              onClick={handleExpand}
               className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}

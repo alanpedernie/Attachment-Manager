@@ -83,7 +83,7 @@ function formatAppRef(id: number) {
   return `APP-${String(id).padStart(5, "0")}`;
 }
 
-function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: boolean; onGoToOrders: () => void }) {
+function AgentPendingStatus({ justSubmitted, onGoToOrders, onGoToDashboard }: { justSubmitted: boolean; onGoToOrders: () => void; onGoToDashboard: () => void }) {
   const { data, isLoading } = useQuery<{ application: ApplicationData | null }>({
     queryKey: ["agent-application-status"],
     queryFn: async () => {
@@ -91,33 +91,78 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: bo
       if (!r.ok) return { application: null };
       return r.json() as Promise<{ application: ApplicationData | null }>;
     },
+    // Poll every 15 seconds so the status updates automatically when admin acts
+    refetchInterval: 15_000,
   });
 
   const app = data?.application;
   const stage = app?.applicationStage ?? "submitted";
   const status = app?.status ?? "pending";
+  const isApproved = status === "approved" || stage === "active";
+  const isRejected = status === "rejected";
+
+  // Derive a human-readable status label + colour
+  const statusLabel = isApproved
+    ? "Active — Firfircoon"
+    : status === "more_info_required"
+    ? "More Info Required"
+    : stage === "under_review"
+    ? "Under Review"
+    : stage === "identity_verification"
+    ? "Identity Verification"
+    : stage === "interview"
+    ? "Interview"
+    : "Pending Review";
+  const statusColour = isApproved
+    ? "text-green-600"
+    : isRejected
+    ? "text-destructive"
+    : status === "more_info_required"
+    ? "text-orange-600"
+    : "text-amber-600";
 
   return (
     <Layout>
       <div className="max-w-xl mx-auto px-4 py-12 space-y-6">
-        <div className="text-center space-y-3">
-          <div className="flex justify-center">
-            <CheckCircle2 className="h-14 w-14 text-primary" />
-          </div>
-          <h2 className="text-2xl font-bold">
-            {justSubmitted ? "Codsigaaga waa la gudbiyay" : "Codsigaagu waa la eegayaa"}
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            {justSubmitted
-              ? "Your agent application has been submitted successfully and is awaiting review."
-              : "Your application is currently being reviewed."}
-          </p>
-          {justSubmitted && (
-            <p className="text-xs text-muted-foreground italic">
-              Codsigaaga wakiilnimada si guul leh ayaa loo diray, wuxuuna sugayaa dib-u-eegis.
+
+        {/* ── Approved hero ── */}
+        {isApproved ? (
+          <div className="text-center space-y-4">
+            <div className="flex justify-center">
+              <div className="h-20 w-20 rounded-full bg-green-100 flex items-center justify-center">
+                <CheckCircle2 className="h-10 w-10 text-green-600" />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-green-700">
+              Hambalyo! Codsigaaga waa la ansixiyay 🎉
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Congratulations — you are now an active Somaliland Agent. Click below to access your dashboard.
             </p>
-          )}
-        </div>
+            <Button size="lg" className="mt-2 w-full sm:w-auto" onClick={onGoToDashboard}>
+              Aad guddiga Wakiilka — Go to Agent Dashboard
+            </Button>
+          </div>
+        ) : (
+          <div className="text-center space-y-3">
+            <div className="flex justify-center">
+              <CheckCircle2 className="h-14 w-14 text-primary" />
+            </div>
+            <h2 className="text-2xl font-bold">
+              {justSubmitted ? "Codsigaaga waa la gudbiyay" : "Codsigaagu waa la eegayaa"}
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              {justSubmitted
+                ? "Your agent application has been submitted successfully and is awaiting review."
+                : "Your application is currently being reviewed."}
+            </p>
+            {justSubmitted && (
+              <p className="text-xs text-muted-foreground italic">
+                Codsigaaga wakiilnimada si guul leh ayaa loo diray, wuxuuna sugayaa dib-u-eegis.
+              </p>
+            )}
+          </div>
+        )}
 
         {isLoading ? (
           <div className="flex justify-center py-6">
@@ -127,7 +172,7 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: bo
           <>
             {/* Application summary card */}
             {app && (
-              <Card className="border-border/60 bg-muted/30">
+              <Card className={`border-border/60 ${isApproved ? "bg-green-50 border-green-200" : "bg-muted/30"}`}>
                 <CardContent className="p-5 space-y-3">
                   <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                     Xogta Codsiga — Application Details
@@ -144,7 +189,7 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: bo
                     <span className="text-muted-foreground">Taariikhda / Submitted</span>
                     <span>{new Date(app.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span>
                     <span className="text-muted-foreground">Xaalad / Status</span>
-                    <span className="text-amber-600 font-medium">Pending Review</span>
+                    <span className={`font-medium ${statusColour}`}>{statusLabel}</span>
                   </div>
                 </CardContent>
               </Card>
@@ -155,7 +200,7 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: bo
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                   Marxaladda Codsiga — Application Progress
                 </p>
-                <ApplicationProgress stage={stage} status={status} />
+                <ApplicationProgress stage={isApproved ? "active" : stage} status={status} />
               </CardContent>
             </Card>
           </>
@@ -171,14 +216,25 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders }: { justSubmitted: bo
           </Alert>
         )}
 
-        <div className="text-center space-y-2">
-          <p className="text-xs text-muted-foreground">
-            Waxaan kugu soo wari doonnaa marka go'aan la gaaro. We'll notify you when a decision is made.
+        {!isApproved && (
+          <div className="text-center space-y-2">
+            <p className="text-xs text-muted-foreground">
+              {isRejected
+                ? "Waxaad codsan kartaa 30 maalmood kadib. You may reapply after 30 days."
+                : "Waxaan kugu soo wari doonnaa marka go'aan la gaaro. We'll notify you when a decision is made."}
+            </p>
+            <Button variant="outline" onClick={onGoToOrders} className="mt-2">
+              Ku noqo dalabaadka — Back to Orders
+            </Button>
+          </div>
+        )}
+
+        {/* Subtle polling indicator */}
+        {!isApproved && !isLoading && (
+          <p className="text-center text-[11px] text-muted-foreground/50">
+            Auto-refreshing every 15 s
           </p>
-          <Button variant="outline" onClick={onGoToOrders} className="mt-2">
-            Ku noqo dalabaadka — Back to Orders
-          </Button>
-        </div>
+        )}
       </div>
     </Layout>
   );
@@ -486,19 +542,15 @@ export default function BecomeAgent() {
     );
   }
 
-  if (submitted || user.role === "agent_pending") {
-    return <AgentPendingStatus justSubmitted={submitted} onGoToOrders={() => setLocation("/orders")} />;
-  }
-
-  if (["agent", "senior_agent", "staff"].includes(user.role ?? "")) {
+  // Show the status page for: pending applicants, just-submitted users, and newly-approved
+  // agents (so they can see the Approved → Active progression before going to dashboard).
+  if (submitted || user.role === "agent_pending" || user.role === "agent" || user.role === "senior_agent") {
     return (
-      <Layout>
-        <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-          <Badge className="mb-4">Wakiil aad u ansixantahay — Approved Agent</Badge>
-          <p className="text-muted-foreground">Aad ayaad u ansixantahay. You are already an approved agent.</p>
-          <Button className="mt-4" onClick={() => setLocation("/agent")}>Aad guddiga — Go to Agent Dashboard</Button>
-        </div>
-      </Layout>
+      <AgentPendingStatus
+        justSubmitted={submitted}
+        onGoToOrders={() => setLocation("/orders")}
+        onGoToDashboard={() => setLocation("/agent")}
+      />
     );
   }
 

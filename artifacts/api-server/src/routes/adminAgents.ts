@@ -292,9 +292,9 @@ router.post('/admin/agents/applications/:id/approve', async (req, res): Promise<
     profile = inserted;
   }
 
-  // Update application status + user role (always safe to re-apply)
+  // Update application status + stage + user role (always safe to re-apply)
   await db.update(agentApplicationsTable)
-    .set({ status: 'approved', reviewedBy: req.user!.id, reviewedAt: new Date() })
+    .set({ status: 'approved', applicationStage: 'active', reviewedBy: req.user!.id, reviewedAt: new Date() })
     .where(eq(agentApplicationsTable.id, appId));
   await db.update(usersTable).set({ role: 'agent' }).where(eq(usersTable.id, app.userId));
 
