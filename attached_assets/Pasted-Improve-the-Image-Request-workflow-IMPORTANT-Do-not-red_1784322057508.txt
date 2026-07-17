@@ -1,0 +1,116 @@
+Improve the Image Request workflow.
+
+IMPORTANT:
+Do not redesign the application.
+Do not create a new system.
+Extend the existing Image Request and All Orders workflow.
+
+----------------------------------------------------
+ADMIN CAN SEE CUSTOMER IMAGES
+----------------------------------------------------
+
+Fix the image display.
+
+Admin must be able to:
+
+- View every uploaded image.
+- Click an image to view it full screen.
+- Download the image if needed.
+
+----------------------------------------------------
+ADMIN REPLY TO CUSTOMER
+----------------------------------------------------
+
+When Admin opens an Image Request, add a new section:
+
+Reply to Customer
+
+Admin should be able to write a message.
+
+Examples:
+
+- We found your product.
+- We are still searching.
+- We found a better alternative.
+- Your quotation is ready.
+- Please confirm the quantity.
+- Please send more pictures.
+
+Admin should also be able to enter:
+
+- Price
+- Currency
+- Lead Time
+- Availability
+
+Click:
+
+Send Reply
+
+The reply must be saved in the conversation history.
+
+----------------------------------------------------
+CUSTOMER EXPERIENCE
+----------------------------------------------------
+
+Customers with an account receive replies inside:
+
+Dalbo Inbox
+
+Customers without an account should see:
+
+"Your request has been updated."
+
+Offer two choices:
+
+1. Create a free Dalbo account to view your quotation and communicate inside the app.
+
+2. Contact your assigned Dalbo Agent.
+
+If an agent has been assigned, display:
+
+- Agent name
+- Agent phone number
+- Call Agent button
+
+If no agent is assigned, hide the Call Agent button.
+
+----------------------------------------------------
+ACCOUNT LINKING
+----------------------------------------------------
+
+When a guest later creates an account using the same phone number, automatically connect all previous Image Requests to that account.
+
+Nothing should be lost.
+
+----------------------------------------------------
+ORDER HISTORY
+----------------------------------------------------
+
+Keep every Admin reply and every customer reply inside one conversation thread.
+
+The timeline should show:
+
+Customer submitted request
+
+↓
+
+Admin replied
+
+↓
+
+Customer replied
+
+↓
+
+Quotation sent
+
+↓
+
+Order confirmed
+
+Everything must stay attached to the same Image Request.
+
+Do not redesign the interface.
+
+Keep everything lightweight and mobile-first.
