@@ -1,0 +1,157 @@
+Before writing any new code, please investigate the architecture of the sourcing workflow.
+
+From testing the application, it appears there may now be two different systems:
+
+1. Standard Orders
+2. Image Requests
+
+This is causing inconsistent behaviour.
+
+For example:
+
+- Standard Orders already support messaging.
+- Image Requests display uploaded images correctly.
+- Quotations exist.
+- Agent assignment exists.
+- However, the customer communication workflow is inconsistent depending on which type of request was created.
+
+Instead of creating another messaging feature, please determine whether these are two separate workflows.
+
+If they are, propose and implement the cleanest solution.
+
+====================================================
+GOAL
+====================================================
+
+There should only be ONE sourcing workflow.
+
+Whether the customer:
+
+- uploads a picture,
+- pastes an Alibaba link,
+- pastes a 1688 link,
+- or submits a manual request,
+
+the system should create the SAME type of sourcing case.
+
+The source of the request can differ, but the workflow should remain identical.
+
+====================================================
+EVERY SOURCING CASE MUST SUPPORT
+====================================================
+
+✔ Customer information
+
+✔ Uploaded images
+
+✔ Product details
+
+✔ Conversation history
+
+✔ Public messages
+
+✔ Internal notes
+
+✔ Somaliland Agent assignment
+
+✔ International Sourcing Partner assignment
+
+✔ Quotation builder
+
+✔ Status tracking
+
+✔ Order confirmation
+
+Everything should exist on the same record.
+
+====================================================
+DO NOT DUPLICATE FEATURES
+====================================================
+
+If messaging already exists,
+
+reuse it.
+
+If quotations already exist,
+
+reuse them.
+
+If agent assignment already exists,
+
+reuse it.
+
+Do not create another version of these components.
+
+====================================================
+IMAGE REQUESTS
+====================================================
+
+Uploading a picture should simply be another way of creating a sourcing case.
+
+It should NOT create a different type of object with different behaviour.
+
+====================================================
+TECHNICAL REVIEW
+====================================================
+
+Please explain:
+
+- Are Orders and Image Requests different database models?
+
+- Are they different pages?
+
+- Are they different API endpoints?
+
+- Are they using different message tables?
+
+- Which architectural decision is preventing one unified workflow?
+
+====================================================
+FINAL GOAL
+====================================================
+
+Dalbo should have ONE sourcing engine.
+
+Every sourcing request should follow exactly the same lifecycle:
+
+Customer submits request
+
+↓
+
+Admin reviews
+
+↓
+
+Assign Somaliland Agent (optional)
+
+↓
+
+Assign International Sourcing Partner (optional)
+
+↓
+
+Conversation
+
+↓
+
+Quotation
+
+↓
+
+Customer approval
+
+↓
+
+Purchase
+
+↓
+
+Shipping
+
+↓
+
+Completed
+
+This architecture will be easier to maintain, easier to scale, and prevent features from working in one workflow but missing in another.
+
+Please refactor where appropriate instead of continuing to build duplicate systems.
