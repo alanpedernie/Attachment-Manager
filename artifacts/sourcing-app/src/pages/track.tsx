@@ -143,7 +143,7 @@ export default function TrackRequest() {
         </Card>
       )}
 
-      {/* ISP product photos */}
+      {/* ISP product photos — served via a public endpoint (no auth needed here) */}
       {data.ispFiles.length > 0 && (
         <div>
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
@@ -151,7 +151,7 @@ export default function TrackRequest() {
           </p>
           <div className="grid grid-cols-3 gap-2">
             {data.ispFiles.map((f) => {
-              const src = `${import.meta.env.BASE_URL}api/storage/objects/${f.objectPath.replace(/^\/objects\//, "")}`;
+              const src = `/api/image-requests/${data.ref}/isp-files/${f.id}`;
               return (
                 <a key={f.id} href={src} target="_blank" rel="noreferrer">
                   <div className="aspect-square rounded-lg overflow-hidden border bg-muted hover:opacity-90 transition-opacity">

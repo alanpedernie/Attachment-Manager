@@ -23,6 +23,7 @@
  *   POST  /isp/image-requests/:id/messages  — send message
  */
 
+import { Readable } from "stream";
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { db } from "@workspace/db";
@@ -244,6 +245,55 @@ router.get("/image-requests/:ref", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "image-request status fetch error");
     res.status(500).json({ error: "Failed to fetch request" });
+  }
+});
+
+// ─── Public: serve a single ISP-uploaded file for the tracking page ──────────
+// No auth required — ISP product photos are intentionally shared with customers
+// via the public /track/:ref page.
+
+router.get("/image-requests/:ref/isp-files/:fileId", async (req, res) => {
+  const { ref, fileId } = req.params;
+  const fid = parseInt(fileId, 10);
+  if (isNaN(fid)) return res.status(400).json({ error: "Invalid fileId" });
+
+  try {
+    const [request] = await db
+      .select({ id: imageRequestsTable.id })
+      .from(imageRequestsTable)
+      .where(eq(imageRequestsTable.ref, ref.toUpperCase()));
+    if (!request) return res.status(404).json({ error: "Not found" });
+
+    const [file] = await db
+      .select()
+      .from(imageRequestFilesTable)
+      .where(
+        and(
+          eq(imageRequestFilesTable.id, fid),
+          eq(imageRequestFilesTable.requestId, request.id),
+          eq(imageRequestFilesTable.uploadedBy, "isp"),
+        ),
+      );
+    if (!file) return res.status(404).json({ error: "File not found" });
+
+    const objectFile = await objectStorageService.getObjectEntityFile(
+      file.objectPath,
+    );
+    const response = await objectStorageService.downloadObject(objectFile);
+
+    res.status(response.status);
+    response.headers.forEach((value: string, key: string) =>
+      res.setHeader(key, value),
+    );
+    if (response.body) {
+      const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
+      nodeStream.pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (err) {
+    req.log.error({ err }, "isp-files public serve error");
+    res.status(500).json({ error: "Failed to serve file" });
   }
 });
 

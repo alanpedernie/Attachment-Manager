@@ -8,6 +8,7 @@ import {
   UserCheck, Download, ZoomIn,
 } from "lucide-react";
 import { authedFetch } from "@/lib/authed-fetch";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -138,6 +139,8 @@ function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
 }
 
 // ─── Clickable image ──────────────────────────────────────────────────────────
+// Uses ProtectedImage which fetches via authedFetch (Bearer token) + blob URL.
+// Plain <img src="..."> always 401s because the API requires an Authorization header.
 
 function RequestImage({
   objectPath,
@@ -146,20 +149,21 @@ function RequestImage({
 }: {
   objectPath: string;
   label?: string;
-  onLightbox: (src: string) => void;
+  onLightbox: (blobUrl: string) => void;
 }) {
-  const src = `${import.meta.env.BASE_URL}api/storage/objects/${objectPath.replace(/^\/objects\//, "")}`;
   return (
-    <div
-      className="relative aspect-square rounded-lg overflow-hidden border bg-muted cursor-zoom-in group"
-      onClick={() => onLightbox(src)}
-    >
-      <img src={src} alt={label ?? "Product image"} className="w-full h-full object-cover" />
-      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+    <div className="relative aspect-square rounded-lg overflow-hidden border bg-muted cursor-zoom-in group">
+      <ProtectedImage
+        objectPath={objectPath}
+        alt={label ?? "Product image"}
+        className="w-full h-full object-cover"
+        onClick={(blobUrl) => onLightbox(blobUrl)}
+      />
+      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center pointer-events-none">
         <ZoomIn className="h-5 w-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
       </div>
       {label && (
-        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] px-1.5 py-0.5">
+        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[10px] px-1.5 py-0.5 pointer-events-none">
           {label}
         </div>
       )}
@@ -802,10 +806,9 @@ export default function AdminImageRequests() {
                       {/* Thumbnail */}
                       {r.files.length > 0 ? (
                         <div className="h-14 w-14 shrink-0 rounded-lg overflow-hidden border bg-muted">
-                          <img
-                            src={`${import.meta.env.BASE_URL}api/storage/objects/${r.files[0].objectPath.replace(/^\/objects\//, "")}`}
+                          <ProtectedImage
+                            objectPath={r.files[0].objectPath}
                             className="w-full h-full object-cover"
-                            alt=""
                           />
                         </div>
                       ) : (

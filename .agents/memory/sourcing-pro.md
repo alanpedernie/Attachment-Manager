@@ -7,10 +7,25 @@ description: Stack, auth, storage, roles, order statuses, schema decisions, and 
 - Monorepo: pnpm workspaces
 - Frontend: React + Vite + Wouter + TanStack Query + Tailwind + shadcn/ui (`artifacts/sourcing-app`)
 - Backend: Express + Drizzle ORM + PostgreSQL via Supabase (`artifacts/api-server`)
-- Auth: Supabase Auth (server-side user creation, `email_confirm: true` to skip rate limits), session via Passport
+- Auth: Supabase Auth (server-side user creation, `email_confirm: true` to skip rate limits), JWT via Bearer token only (NO cookies/sessions)
 - Storage: Replit Object Storage (presigned URLs for uploads), served via `/api/storage/objects/:path`
 - DB push: `pnpm --filter @workspace/db run push-force` (drizzle-kit, no migration files)
 - i18n: custom `t()` helper with Somali/English bilingual strings
+
+## CRITICAL: Image display — Bearer-token-only auth
+The API authenticates via `Authorization: Bearer <token>` ONLY. There are no cookies or sessions.
+Plain `<img src="...">` tags ALWAYS return 401 because browsers never send Authorization headers for image requests.
+
+**Solution:** Use `ProtectedImage` component (`artifacts/sourcing-app/src/components/ProtectedImage.tsx`):
+- Fetches the image via `authedFetch` (Bearer token)
+- Creates a blob URL via `URL.createObjectURL(blob)`
+- Renders the `<img>` with the blob URL
+- Revokes the blob URL on unmount
+
+**For public pages (track page):** ISP product photos are served via a dedicated public endpoint:
+`GET /api/image-requests/:ref/isp-files/:fileId` — no auth required, validates file belongs to the ref and was uploaded by ISP.
+
+**Use ProtectedImage everywhere in the authenticated app.** Never use `<img src="/api/storage/...">` directly.
 
 ## Roles
 - `admin`, `staff` — full admin access
@@ -27,13 +42,15 @@ pending_review → info_requested → quoted → accepted → payment_submitted 
 - `image_request_messages`: requestId, senderRole ("admin"|"isp"|"customer"), content, isInternal
 - Status values: new → reviewing → assigned → price_being_checked → waiting_for_customer → approved → closed
 - Public tracking page: `/track/:ref` (no auth, uses `GET /api/image-requests/:ref`)
+- ISP photos on track page served via public endpoint `GET /api/image-requests/:ref/isp-files/:fileId`
 - Account linking: registration page has optional phone field; after `register()`, calls `POST /api/image-requests/link` with phoneNumber to connect past requests to the new user id
 - Logged-in customers see linked requests in Dalbo Inbox on dashboard (fetches `GET /api/image-requests/my`)
 - Admin "Reply to Customer": `POST /api/admin/image-requests/:id/reply` — atomically saves price/currency/leadTime/availability + inserts a public message
-- Lightbox: clicking any image in admin detail panel opens fullscreen overlay with download button
+- Lightbox: clicking any image in admin detail panel opens fullscreen overlay with download button; receives blob URL from ProtectedImage onClick callback
 
 ## Key route ordering note
 `GET /image-requests/my` and `POST /image-requests/link` must be registered BEFORE `GET /image-requests/:ref` in Express to avoid param conflict.
+`GET /image-requests/:ref/isp-files/:fileId` does NOT conflict with `GET /image-requests/:ref` (longer path, different segments).
 
 ## Admin orders list
 `artifacts/sourcing-app/src/pages/admin/orders/index.tsx` fetches both regular orders AND image requests, merges by date descending. Image requests show "Image Request" badge; link to `/admin/image-requests`. Hidden when platform or status filter is active.
@@ -46,3 +63,6 @@ SMTP vars configured: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_ADMIN_EMA
 
 ## Why linkedUserId is plain text (no Drizzle FK)
 Avoids circular imports between schema files. The column still works for equality queries. The actual FK constraint at DB level can be added via raw SQL if needed.
+
+## API TypeScript errors (pre-existing, non-blocking)
+The API server builds with esbuild (not tsc). Several pre-existing TS errors exist (missing exports like `agentApplicationsTable`, `emailFailuresTable`, and `ispId` column issues in admin routes). These do NOT block the build or runtime. Do not try to fix them unless specifically tasked — they reflect schema/export issues in other parts of the codebase.

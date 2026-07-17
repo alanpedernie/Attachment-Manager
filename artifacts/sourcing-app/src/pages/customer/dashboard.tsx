@@ -15,6 +15,7 @@ import { StatusBadge, PlatformBadge } from "@/components/shared";
 import { Bil } from "@/components/bil";
 import { format } from "date-fns";
 import { authedFetch } from "@/lib/authed-fetch";
+import { ProtectedImage } from "@/components/ProtectedImage";
 
 interface AgentLink {
   agentId: string;
@@ -273,13 +274,12 @@ export default function CustomerDashboard() {
                 return (
                   <Link key={ir.id} href={`/track/${ir.ref}`}>
                     <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/60 border border-border/40 transition-colors cursor-pointer">
-                      {/* Thumbnail */}
+                      {/* Thumbnail — uses ProtectedImage to send Bearer token */}
                       <div className="h-10 w-10 shrink-0 rounded-lg overflow-hidden border bg-muted">
                         {thumb ? (
-                          <img
-                            src={`${import.meta.env.BASE_URL}api/storage/objects/${thumb.objectPath.replace(/^\/objects\//, "")}`}
+                          <ProtectedImage
+                            objectPath={thumb.objectPath}
                             className="w-full h-full object-cover"
-                            alt=""
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center">
