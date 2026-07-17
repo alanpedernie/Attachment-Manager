@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
-  Loader2, ImageIcon, Search, Filter, Send, Lock, Eye, ChevronRight,
-  CheckCircle2, XCircle, Clock, X, Users, Globe, Edit2, Check,
+  Loader2, ImageIcon, Search, Filter, Send, Lock, Eye,
+  CheckCircle2, XCircle, X, Globe, RefreshCw, AlertCircle,
+  UserCheck,
 } from "lucide-react";
 import { authedFetch } from "@/lib/authed-fetch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,9 +16,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog, DialogContent, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -48,10 +46,10 @@ interface ImageRequest {
   quantity?: number;
   description?: string;
   status: IRStatus;
-  assignedAgentId?: number;
-  assignedIspId?: string;
+  assignedAgentId?: number | null;
+  assignedIspId?: string | null;
   internalNotes?: string;
-  foundProduct?: boolean;
+  foundProduct?: boolean | null;
   finalPrice?: string;
   availability?: string;
   leadTime?: string;
@@ -65,6 +63,15 @@ interface IspUser {
   email: string | null;
   firstName: string | null;
   lastName: string | null;
+}
+
+interface Agent {
+  id: number;
+  agentId: string;
+  fullName: string | null;
+  city: string | null;
+  status: string;
+  email: string | null;
 }
 
 // ─── Status helpers ───────────────────────────────────────────────────────────
@@ -107,22 +114,34 @@ function RequestImage({ objectPath, label }: { objectPath: string; label?: strin
 function DetailPanel({
   request,
   ispUsers,
+  agents,
   onClose,
   onRefresh,
 }: {
   request: ImageRequest;
   ispUsers: IspUser[];
+  agents: Agent[];
   onClose: () => void;
   onRefresh: () => void;
 }) {
   const qc = useQueryClient();
   const { data: detail, isLoading: detailLoading } = useQuery<ImageRequest>({
     queryKey: ["admin-ir-detail", request.id],
-    queryFn: () => authedFetch(`/api/admin/image-requests/${request.id}`).then((r) => r.json()),
+    queryFn: async () => {
+      const r = await authedFetch(`/api/admin/image-requests/${request.id}`);
+      if (!r.ok) {
+        const b = await r.json().catch(() => ({}));
+        throw new Error((b as any).error || `HTTP ${r.status}`);
+      }
+      return r.json();
+    },
   });
 
   const [status, setStatus] = useState<IRStatus>(request.status);
   const [ispId, setIspId] = useState<string>(request.assignedIspId ?? "none");
+  const [agentId, setAgentId] = useState<string>(
+    request.assignedAgentId != null ? String(request.assignedAgentId) : "none"
+  );
   const [notes, setNotes] = useState(request.internalNotes ?? "");
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -139,20 +158,27 @@ function DetailPanel({
   async function save() {
     setIsSaving(true);
     try {
-      await authedFetch(`/api/admin/image-requests/${request.id}`, {
+      const r = await authedFetch(`/api/admin/image-requests/${request.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status,
           assignedIspId: ispId === "none" ? null : ispId,
+          assignedAgentId: agentId === "none" ? null : parseInt(agentId, 10),
           internalNotes: notes,
         }),
       });
+      if (!r.ok) {
+        const b = await r.json().catch(() => ({}));
+        throw new Error((b as any).error || `HTTP ${r.status}`);
+      }
       toast.success("Updated");
       qc.invalidateQueries({ queryKey: ["admin-image-requests"] });
       qc.invalidateQueries({ queryKey: ["admin-ir-detail", request.id] });
       onRefresh();
-    } catch { toast.error("Failed to save"); }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to save");
+    }
     finally { setIsSaving(false); }
   }
 
@@ -160,14 +186,20 @@ function DetailPanel({
     if (!message.trim()) return;
     setIsSendingMsg(true);
     try {
-      await authedFetch(`/api/admin/image-requests/${request.id}/messages`, {
+      const r = await authedFetch(`/api/admin/image-requests/${request.id}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: message.trim(), isInternal }),
       });
+      if (!r.ok) {
+        const b = await r.json().catch(() => ({}));
+        throw new Error((b as any).error || `HTTP ${r.status}`);
+      }
       setMessage("");
       qc.invalidateQueries({ queryKey: ["admin-ir-detail", request.id] });
-    } catch { toast.error("Failed to send"); }
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to send");
+    }
     finally { setIsSendingMsg(false); }
   }
 
@@ -182,6 +214,9 @@ function DetailPanel({
           </div>
           <p className="text-sm font-semibold">{d.customerName}</p>
           <p className="text-xs text-muted-foreground">{d.phoneNumber} · {d.city}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Submitted {format(new Date(d.createdAt), "MMM d, yyyy 'at' HH:mm")}
+          </p>
         </div>
         <Button variant="ghost" size="icon" className="shrink-0 -mt-1" onClick={onClose}>
           <X className="h-4 w-4" />
@@ -204,7 +239,7 @@ function DetailPanel({
 
         {/* Request details */}
         <div className="grid sm:grid-cols-2 gap-3 text-sm">
-          {d.quantity && (
+          {d.quantity != null && (
             <div className="bg-muted/40 rounded-lg p-3">
               <p className="text-xs text-muted-foreground">Quantity</p>
               <p className="font-semibold">{d.quantity}</p>
@@ -258,6 +293,7 @@ function DetailPanel({
             <CardTitle className="text-sm text-red-700">Admin Controls</CardTitle>
           </CardHeader>
           <CardContent className="px-4 pb-4 space-y-3">
+            {/* Status */}
             <div>
               <Label className="text-xs mb-1 block">Status</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as IRStatus)}>
@@ -269,8 +305,29 @@ function DetailPanel({
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Assign Somaliland Agent */}
             <div>
-              <Label className="text-xs mb-1 block">Assign ISP</Label>
+              <Label className="text-xs mb-1 block">Assign Somaliland Agent</Label>
+              <Select value={agentId} onValueChange={setAgentId}>
+                <SelectTrigger className="h-8 text-sm">
+                  <SelectValue placeholder="— None —" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">— None —</SelectItem>
+                  {agents.map(a => (
+                    <SelectItem key={a.id} value={String(a.id)}>
+                      {a.fullName || a.email || a.agentId}
+                      {a.city ? ` · ${a.city}` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Assign ISP */}
+            <div>
+              <Label className="text-xs mb-1 block">Assign International Sourcing Partner</Label>
               <Select value={ispId} onValueChange={setIspId}>
                 <SelectTrigger className="h-8 text-sm"><SelectValue placeholder="— None —" /></SelectTrigger>
                 <SelectContent>
@@ -283,6 +340,8 @@ function DetailPanel({
                 </SelectContent>
               </Select>
             </div>
+
+            {/* Internal notes */}
             <div>
               <Label className="text-xs mb-1 block">Internal Notes (hidden from customer)</Label>
               <Textarea
@@ -292,6 +351,7 @@ function DetailPanel({
                 placeholder="Admin notes…"
               />
             </div>
+
             <Button size="sm" className="w-full" onClick={save} disabled={isSaving}>
               {isSaving ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Save Changes
@@ -314,7 +374,7 @@ function DetailPanel({
                   <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground mb-1">
                     <span className="font-semibold capitalize">{msg.senderRole}</span>
                     {msg.isInternal && <Lock className="h-2.5 w-2.5 text-amber-600" />}
-                    <span>· {format(new Date(msg.createdAt), "HH:mm")}</span>
+                    <span>· {format(new Date(msg.createdAt), "MMM d, HH:mm")}</span>
                   </div>
                   {msg.content}
                 </div>
@@ -365,20 +425,53 @@ export default function AdminImageRequests() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [selected, setSelected] = useState<ImageRequest | null>(null);
 
-  const { data: requests = [], isLoading } = useQuery<ImageRequest[]>({
+  const {
+    data: requests = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+  } = useQuery<ImageRequest[]>({
     queryKey: ["admin-image-requests"],
-    queryFn: () => authedFetch("/api/admin/image-requests").then((r) => r.json()),
-    enabled: user?.role === "admin",
+    queryFn: async () => {
+      const r = await authedFetch("/api/admin/image-requests");
+      if (!r.ok) {
+        const body = await r.json().catch(() => ({}));
+        throw new Error((body as any).error || `Server returned ${r.status}`);
+      }
+      const data = await r.json();
+      if (!Array.isArray(data)) {
+        throw new Error("Unexpected response from server");
+      }
+      return data;
+    },
+    enabled: user?.role === "admin" || user?.role === "staff",
     refetchInterval: 30_000,
+    retry: 2,
   });
 
   const { data: ispUsers = [] } = useQuery<IspUser[]>({
     queryKey: ["admin-isp-users"],
-    queryFn: () => authedFetch("/api/admin/isp-users").then((r) => r.json()),
-    enabled: user?.role === "admin",
+    queryFn: async () => {
+      const r = await authedFetch("/api/admin/isp-users");
+      if (!r.ok) return [];
+      return r.json();
+    },
+    enabled: user?.role === "admin" || user?.role === "staff",
   });
 
-  const filtered = requests.filter((r) => {
+  const { data: agents = [] } = useQuery<Agent[]>({
+    queryKey: ["admin-image-request-agents"],
+    queryFn: async () => {
+      const r = await authedFetch("/api/admin/image-request-agents");
+      if (!r.ok) return [];
+      return r.json();
+    },
+    enabled: user?.role === "admin" || user?.role === "staff",
+  });
+
+  const filtered = (Array.isArray(requests) ? requests : []).filter((r) => {
     const matchStatus = filterStatus === "all" || r.status === filterStatus;
     const q = search.toLowerCase();
     const matchSearch = !q ||
@@ -389,7 +482,23 @@ export default function AdminImageRequests() {
     return matchStatus && matchSearch;
   });
 
-  if (!user || user.role !== "admin") return null;
+  if (!user || (user.role !== "admin" && user.role !== "staff")) return null;
+
+  // Helper: display name for ISP
+  function ispName(id: string | null | undefined): string | null {
+    if (!id) return null;
+    const u = ispUsers.find(u => u.id === id);
+    if (!u) return id;
+    return [u.firstName, u.lastName].filter(Boolean).join(" ") || u.email || id;
+  }
+
+  // Helper: display name for agent
+  function agentName(id: number | null | undefined): string | null {
+    if (id == null) return null;
+    const a = agents.find(a => a.id === id);
+    if (!a) return `Agent #${id}`;
+    return a.fullName || a.email || a.agentId;
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
@@ -398,9 +507,19 @@ export default function AdminImageRequests() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Image Product Requests</h1>
           <p className="text-muted-foreground text-sm mt-0.5">
-            {requests.length} total · {requests.filter(r => r.status === "new").length} new
+            {isLoading ? "Loading…" : isError ? "Failed to load" : `${requests.length} total · ${(requests as ImageRequest[]).filter(r => r.status === "new").length} new`}
           </p>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => { refetch(); qc.invalidateQueries({ queryKey: ["admin-image-requests"] }); }}
+          disabled={isFetching}
+          className="gap-2 self-start sm:self-auto"
+        >
+          <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+          Refresh
+        </Button>
       </div>
 
       {/* Filters */}
@@ -410,7 +529,7 @@ export default function AdminImageRequests() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by ref, name, phone…"
+            placeholder="Search by ref, name, phone, city…"
             className="pl-9 h-9"
           />
         </div>
@@ -432,70 +551,119 @@ export default function AdminImageRequests() {
       <div className={`grid ${selected ? "lg:grid-cols-2" : "grid-cols-1"} gap-5 items-start`}>
         {/* List */}
         <div className="space-y-3">
+
+          {/* Loading */}
           {isLoading && (
             <div className="flex justify-center py-16">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           )}
-          {!isLoading && filtered.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <ImageIcon className="h-12 w-12 text-muted-foreground/30 mb-4" />
-              <p className="text-muted-foreground font-medium">No image requests yet</p>
-              <p className="text-xs text-muted-foreground mt-1">They'll appear here when customers submit them.</p>
+
+          {/* Error state */}
+          {!isLoading && isError && (
+            <div className="flex flex-col items-center justify-center py-16 text-center gap-3">
+              <AlertCircle className="h-10 w-10 text-destructive/60" />
+              <div>
+                <p className="font-semibold text-destructive">Failed to load requests</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {(error as Error)?.message || "Unknown error"}
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => refetch()} className="gap-2">
+                <RefreshCw className="h-3.5 w-3.5" /> Try again
+              </Button>
             </div>
           )}
-          {filtered.map((r) => (
-            <Card
-              key={r.id}
-              className={`cursor-pointer transition-all hover:shadow-md ${selected?.id === r.id ? "ring-2 ring-primary" : ""}`}
-              onClick={() => setSelected(r)}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 min-w-0">
-                    {/* Thumbnail */}
-                    {r.files.length > 0 ? (
-                      <div className="h-14 w-14 shrink-0 rounded-lg overflow-hidden border bg-muted">
-                        <img
-                          src={`${import.meta.env.BASE_URL}api/storage/objects/${r.files[0].objectPath.replace(/^\/objects\//, "")}`}
-                          className="w-full h-full object-cover"
-                          alt=""
-                        />
+
+          {/* Empty state — only when not loading, no error, and no results */}
+          {!isLoading && !isError && filtered.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-20 text-center">
+              <ImageIcon className="h-12 w-12 text-muted-foreground/30 mb-4" />
+              <p className="text-muted-foreground font-medium">
+                {search || filterStatus !== "all" ? "No matching requests" : "No image requests yet"}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {search || filterStatus !== "all"
+                  ? "Try clearing the filters."
+                  : "They'll appear here when customers submit them."}
+              </p>
+            </div>
+          )}
+
+          {/* Request cards */}
+          {!isError && filtered.map((r) => {
+            const isp = ispName(r.assignedIspId);
+            const agent = agentName(r.assignedAgentId);
+            return (
+              <Card
+                key={r.id}
+                className={`cursor-pointer transition-all hover:shadow-md ${selected?.id === r.id ? "ring-2 ring-primary" : ""}`}
+                onClick={() => setSelected(r)}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      {/* Thumbnail */}
+                      {r.files.length > 0 ? (
+                        <div className="h-14 w-14 shrink-0 rounded-lg overflow-hidden border bg-muted">
+                          <img
+                            src={`${import.meta.env.BASE_URL}api/storage/objects/${r.files[0].objectPath.replace(/^\/objects\//, "")}`}
+                            className="w-full h-full object-cover"
+                            alt=""
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-14 w-14 shrink-0 rounded-lg bg-muted flex items-center justify-center">
+                          <ImageIcon className="h-5 w-5 text-muted-foreground/40" />
+                        </div>
+                      )}
+
+                      {/* Info */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                          <span className="font-mono text-xs font-bold text-primary">{r.ref}</span>
+                          <StatusBadge status={r.status} />
+                        </div>
+                        <p className="font-semibold text-sm truncate">{r.customerName}</p>
+                        <p className="text-xs text-muted-foreground">{r.phoneNumber} · {r.city}</p>
+                        {r.quantity != null && (
+                          <p className="text-xs text-muted-foreground">Qty: {r.quantity}</p>
+                        )}
+                        {/* Assignments */}
+                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
+                          {agent && (
+                            <span className="flex items-center gap-1 text-[10px] text-violet-600 font-medium">
+                              <UserCheck className="h-3 w-3" />{agent}
+                            </span>
+                          )}
+                          {isp && (
+                            <span className="flex items-center gap-1 text-[10px] text-violet-600 font-medium">
+                              <Globe className="h-3 w-3" />{isp}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    ) : (
-                      <div className="h-14 w-14 shrink-0 rounded-lg bg-muted flex items-center justify-center">
-                        <ImageIcon className="h-5 w-5 text-muted-foreground/40" />
+                    </div>
+
+                    {/* Right column: date + image count */}
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="text-[10px] text-muted-foreground whitespace-nowrap">
+                        {format(new Date(r.createdAt), "MMM d, HH:mm")}
+                      </span>
+                      <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                        <ImageIcon className="h-3 w-3" />
+                        {r.files.length}
                       </div>
-                    )}
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                        <span className="font-mono text-xs font-bold text-primary">{r.ref}</span>
-                        <StatusBadge status={r.status} />
-                      </div>
-                      <p className="font-semibold text-sm truncate">{r.customerName}</p>
-                      <p className="text-xs text-muted-foreground">{r.phoneNumber} · {r.city}</p>
-                      {r.quantity && <p className="text-xs text-muted-foreground">Qty: {r.quantity}</p>}
                     </div>
                   </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                      {format(new Date(r.createdAt), "MMM d")}
-                    </span>
-                    <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                      <ImageIcon className="h-3 w-3" />
-                      {r.files.length}
-                    </div>
-                    {r.assignedIspId && (
-                      <Globe className="h-3.5 w-3.5 text-violet-500" />
-                    )}
-                  </div>
-                </div>
-                {r.description && (
-                  <p className="text-xs text-muted-foreground mt-2 line-clamp-1">{r.description}</p>
-                )}
-              </CardContent>
-            </Card>
-          ))}
+
+                  {r.description && (
+                    <p className="text-xs text-muted-foreground mt-2 line-clamp-1">{r.description}</p>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
 
         {/* Detail panel */}
@@ -505,8 +673,14 @@ export default function AdminImageRequests() {
               <DetailPanel
                 request={selected}
                 ispUsers={ispUsers}
+                agents={agents}
                 onClose={() => setSelected(null)}
-                onRefresh={() => qc.invalidateQueries({ queryKey: ["admin-image-requests"] })}
+                onRefresh={() => {
+                  qc.invalidateQueries({ queryKey: ["admin-image-requests"] });
+                  // Update selected with refreshed data
+                  const updated = (requests as ImageRequest[]).find(r => r.id === selected.id);
+                  if (updated) setSelected(updated);
+                }}
               />
             </Card>
           </div>

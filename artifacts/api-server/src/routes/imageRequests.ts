@@ -26,6 +26,8 @@ import {
   imageRequestsTable,
   imageRequestFilesTable,
   imageRequestMessagesTable,
+  agentProfilesTable,
+  usersTable,
 } from "@workspace/db";
 import { eq, desc, and } from "drizzle-orm";
 import { ObjectStorageService } from "../lib/objectStorage";
@@ -36,11 +38,11 @@ const objectStorageService = new ObjectStorageService();
 // ─── Guards ───────────────────────────────────────────────────────────────────
 
 function requireAdmin(req: any, res: any): boolean {
-  if (!req.isAuthenticated?.()) {
+  if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return false;
   }
-  if (req.user?.role !== "admin") {
+  if (req.user.role !== "admin" && req.user.role !== "staff") {
     res.status(403).json({ error: "Forbidden" });
     return false;
   }
@@ -48,12 +50,12 @@ function requireAdmin(req: any, res: any): boolean {
 }
 
 function requireIsp(req: any, res: any): boolean {
-  if (!req.isAuthenticated?.()) {
+  if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
     return false;
   }
-  const r = req.user?.role;
-  if (r !== "international_sourcing_partner" && r !== "admin") {
+  const r = req.user.role;
+  if (r !== "international_sourcing_partner" && r !== "admin" && r !== "staff") {
     res.status(403).json({ error: "Forbidden" });
     return false;
   }
@@ -164,6 +166,31 @@ router.get("/image-requests/:ref", async (req, res) => {
   }
 });
 
+// ─── Admin: list agents for assignment dropdown ───────────────────────────────
+
+router.get("/admin/image-request-agents", async (req, res) => {
+  if (!requireAdmin(req, res)) return;
+  try {
+    const agents = await db
+      .select({
+        id: agentProfilesTable.id,
+        agentId: agentProfilesTable.agentId,
+        fullName: agentProfilesTable.fullName,
+        city: agentProfilesTable.city,
+        status: agentProfilesTable.status,
+        email: usersTable.email,
+      })
+      .from(agentProfilesTable)
+      .leftJoin(usersTable, eq(usersTable.id, agentProfilesTable.userId))
+      .where(eq(agentProfilesTable.status, "active"))
+      .orderBy(agentProfilesTable.fullName);
+    res.json(agents);
+  } catch (err) {
+    req.log.error({ err }, "admin image-request-agents error");
+    res.status(500).json({ error: "Failed to fetch agents" });
+  }
+});
+
 // ─── Admin: list all requests ─────────────────────────────────────────────────
 
 router.get("/admin/image-requests", async (req, res) => {
@@ -174,7 +201,7 @@ router.get("/admin/image-requests", async (req, res) => {
       .from(imageRequestsTable)
       .orderBy(desc(imageRequestsTable.createdAt));
 
-    // Attach file counts
+    // Attach files for each request
     const withFiles = await Promise.all(
       requests.map(async (r) => {
         const files = await db
