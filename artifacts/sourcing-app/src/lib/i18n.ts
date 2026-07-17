@@ -247,6 +247,10 @@ const translations: Record<string, BiText> = {
   // ─── International Sourcing Partner ─────────────────────────────────────────
   "isp.dashboard":            { so: "Guddiga ISP",               en: "ISP Dashboard" },
   "isp.orders":               { so: "Dalabaadka",                en: "My Orders" },
+  "isp.imageRequests":        { so: "Codsiyada Sawirka",         en: "Image Requests" },
+
+  // ─── Admin image requests ────────────────────────────────────────────────────
+  "admin.imageRequests":      { so: "Codsiyada Sawirka",         en: "Image Requests" },
 
   // ─── Admin agent management ────────────────────────────────────────────────
   "admin.agents":             { so: "Wakiillada",               en: "Agents" },

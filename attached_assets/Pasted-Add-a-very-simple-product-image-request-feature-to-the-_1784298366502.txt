@@ -1,0 +1,177 @@
+Add a very simple product image request feature to the homepage.
+
+IMPORTANT:
+Do NOT redesign the website.
+Do NOT remove or break existing features.
+Do NOT create AI functionality.
+Do NOT create expensive background processes.
+Keep the implementation lightweight and mobile-first.
+
+----------------------------------------------------
+HOMEPAGE IMAGE REQUEST
+----------------------------------------------------
+
+Add a prominent section near the top of the homepage, visible immediately when the customer enters the website.
+
+Somali heading:
+
+"Sawirka alaabta aad raadinayso soo geli"
+
+Somali supporting text:
+
+"Sawir noo soo dir, annaguna waxaan kuu raadinaynaa qiimaha, helitaanka iyo waqtiga diyaarinta."
+
+English heading:
+
+"Upload a picture of what you are looking for"
+
+English supporting text:
+
+"Send us a picture and we will help find the product, price, availability and lead time."
+
+Add a large button:
+
+Somali:
+"Sawir Soo Geli"
+
+English:
+"Upload Picture"
+
+The customer should be able to:
+
+- Upload one or more product images.
+- Take a new photo using the phone camera.
+- Preview images before submitting.
+- Remove an incorrect image.
+- Add a short optional description.
+- Enter quantity if known.
+- Enter name.
+- Enter phone number.
+- Select city.
+- Submit the request without creating an account.
+
+Keep the form extremely simple.
+
+Only require:
+
+- At least one image.
+- Name.
+- Phone number.
+- City.
+
+Quantity and description must be optional.
+
+----------------------------------------------------
+AFTER SUBMISSION
+----------------------------------------------------
+
+After submission, show:
+
+Somali:
+
+"Codsigaaga waan helnay. Kooxdayadu way kula soo xiriiri doonaan."
+
+English:
+
+"We received your request. Our team will contact you."
+
+Generate a simple request reference number.
+
+Example:
+
+DYF-1024
+
+----------------------------------------------------
+ADMIN DASHBOARD
+----------------------------------------------------
+
+Create a new admin section called:
+
+"Image Product Requests"
+
+Admin should see:
+
+- Request reference number.
+- Uploaded images.
+- Customer name.
+- Phone number.
+- City.
+- Quantity.
+- Description.
+- Submission date.
+- Assigned Somaliland Agent.
+- Assigned International Sourcing Partner.
+- Internal notes.
+- Request status.
+
+Statuses:
+
+- New
+- Reviewing
+- Assigned
+- Price Being Checked
+- Waiting for Customer
+- Approved
+- Closed
+
+Admin must be able to assign the request to:
+
+- A Somaliland Agent.
+- An International Sourcing Partner.
+
+----------------------------------------------------
+INTERNATIONAL SOURCING PARTNER
+----------------------------------------------------
+
+Assigned International Sourcing Partners should be able to:
+
+- View the customer's uploaded images.
+- View quantity and description.
+- Ask the customer simple product questions through the request chat.
+- Add price.
+- Add lead time.
+- Add availability.
+- Upload additional product photos or videos.
+- Add private internal notes for Admin.
+
+They must not expose supplier details to the customer.
+
+----------------------------------------------------
+CUSTOMER VIEW
+----------------------------------------------------
+
+The customer should only receive simple information:
+
+- Product found or not found.
+- Final price.
+- Availability.
+- Lead time.
+- Product photos or videos.
+- Messages from Dalbo iyo Faa'iido.
+
+Do not show:
+
+- Supplier names.
+- Factory details.
+- Alibaba or 1688 links.
+- Supplier contact information.
+- Internal costs.
+- Internal notes.
+
+----------------------------------------------------
+DESIGN
+----------------------------------------------------
+
+Match the existing Dalbo iyo Faa'iido design.
+
+Make the image upload area large, clear and easy to tap.
+
+Use a camera and image icon.
+
+Make it work well on basic Android phones and slow internet connections.
+
+Compress uploaded images before storage when possible.
+
+Do not upload the same file twice if the customer taps submit multiple times.
+
+Do not change any unrelated pages or features.

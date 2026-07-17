@@ -1,9 +1,16 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { toast } from "sonner";
 import {
   Package,
   Plane,
@@ -35,6 +42,10 @@ import {
   PackageCheck,
   Menu,
   X,
+  Camera,
+  Trash2,
+  Loader2,
+  ImageIcon,
 } from "lucide-react";
 
 // ─── Data ──────────────────────────────────────────────────────────────────────
@@ -213,6 +224,415 @@ function FeaturedProductCard({ product }: { product: FeaturedProduct }) {
         )}
       </div>
     </Link>
+  );
+}
+
+// ─── Somaliland cities ────────────────────────────────────────────────────────
+
+const CITIES = [
+  "Hargeisa", "Berbera", "Burao", "Borama", "Erigavo",
+  "Zeila", "Las Anod", "Sheikh", "Odweyne", "Gabiley",
+  "Lughaye", "Baki", "Arabsiyo", "Other",
+];
+
+// ─── Client-side image compression ───────────────────────────────────────────
+
+async function compressImage(file: File, maxPx = 1400, quality = 0.82): Promise<Blob> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxPx / Math.max(img.width, img.height));
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
+      canvas.toBlob((blob) => resolve(blob ?? file), "image/jpeg", quality);
+    };
+    img.onerror = () => resolve(file);
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ─── Image Request Section ────────────────────────────────────────────────────
+
+interface PreviewFile {
+  id: string;
+  preview: string;
+  file: File;
+}
+
+function ImageRequestSection() {
+  const [open, setOpen] = useState(false);
+  const [submitted, setSubmitted] = useState<{ ref: string } | null>(null);
+
+  // Form state
+  const [previews, setPreviews] = useState<PreviewFile[]>([]);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [city, setCity] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [description, setDescription] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const addFiles = useCallback((files: FileList | null) => {
+    if (!files) return;
+    const toAdd = Array.from(files).slice(0, 10 - previews.length);
+    toAdd.forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setPreviews((prev) => {
+          if (prev.length >= 10) return prev;
+          return [...prev, { id: crypto.randomUUID(), preview: e.target!.result as string, file }];
+        });
+      };
+      reader.readAsDataURL(file);
+    });
+  }, [previews.length]);
+
+  function removeImage(id: string) {
+    setPreviews((prev) => prev.filter((p) => p.id !== id));
+  }
+
+  function resetForm() {
+    setPreviews([]);
+    setName("");
+    setPhone("");
+    setCity("");
+    setQuantity("");
+    setDescription("");
+    setSubmitted(null);
+  }
+
+  async function uploadFile(file: File): Promise<string> {
+    const compressed = await compressImage(file);
+    const res = await fetch(`${import.meta.env.BASE_URL}api/image-requests/upload-url`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (!res.ok) throw new Error("Failed to get upload URL");
+    const { uploadURL, objectPath } = await res.json();
+    const uploadRes = await fetch(uploadURL, {
+      method: "PUT",
+      headers: { "Content-Type": "image/jpeg" },
+      body: compressed,
+    });
+    if (!uploadRes.ok) throw new Error("Failed to upload image");
+    return objectPath as string;
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (previews.length === 0) { toast.error("Please add at least one image"); return; }
+    if (!name.trim()) { toast.error("Please enter your name"); return; }
+    if (!phone.trim()) { toast.error("Please enter your phone number"); return; }
+    if (!city) { toast.error("Please select your city"); return; }
+
+    setIsSubmitting(true);
+    try {
+      // Upload all images in parallel
+      const objectPaths = await Promise.all(previews.map((p) => uploadFile(p.file)));
+
+      // Submit request
+      const res = await fetch(`${import.meta.env.BASE_URL}api/image-requests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerName: name.trim(),
+          phoneNumber: phone.trim(),
+          city,
+          quantity: quantity ? parseInt(quantity, 10) : undefined,
+          description: description.trim() || undefined,
+          objectPaths,
+        }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as any).error || "Submission failed");
+      }
+
+      const { ref } = await res.json();
+      setSubmitted({ ref });
+    } catch (err: any) {
+      toast.error(err?.message || "Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <section className="py-10 sm:py-14 bg-[hsl(221,60%,22%)] relative overflow-hidden">
+      {/* Subtle background pattern */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute top-0 right-0 h-64 w-64 rounded-full bg-amber-400/10 blur-3xl" />
+        <div className="absolute bottom-0 left-0 h-48 w-48 rounded-full bg-white/5 blur-2xl" />
+      </div>
+
+      <div className="relative container mx-auto px-4 sm:px-6 max-w-5xl">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 md:gap-10">
+          {/* Text */}
+          <div className="flex-1 text-white">
+            <div className="flex items-center gap-2 mb-3">
+              <Camera className="h-5 w-5 text-amber-400" />
+              <span className="text-amber-400 text-xs font-bold uppercase tracking-widest">Sawir Soo Dir</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight mb-2">
+              Sawirka alaabta aad raadinayso soo geli
+            </h2>
+            <p className="text-white/70 text-sm sm:text-base font-medium leading-relaxed mb-1">
+              Upload a picture of what you are looking for
+            </p>
+            <p className="text-white/55 text-sm leading-relaxed hidden sm:block">
+              Sawir noo soo dir, annaguna waxaan kuu raadinaynaa qiimaha, helitaanka iyo waqtiga diyaarinta.
+            </p>
+            <p className="text-white/40 text-xs leading-relaxed hidden sm:block">
+              Send us a picture and we will help find the product, price, availability and lead time.
+            </p>
+          </div>
+
+          {/* CTA */}
+          <div className="flex flex-col items-start md:items-center gap-3 shrink-0">
+            <Sheet open={open} onOpenChange={(o) => { setOpen(o); if (!o) resetForm(); }}>
+              <SheetTrigger asChild>
+                <button
+                  className="group relative flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-white/30 bg-white/10 hover:bg-white/15 hover:border-amber-400/60 transition-all duration-200 cursor-pointer px-10 py-8 w-full md:w-64 text-white"
+                >
+                  <div className="h-16 w-16 rounded-2xl bg-amber-400/20 border border-amber-400/30 flex items-center justify-center group-hover:bg-amber-400/30 transition-colors">
+                    <Camera className="h-8 w-8 text-amber-400" />
+                  </div>
+                  <div className="text-center">
+                    <p className="font-bold text-base">Sawir Soo Geli</p>
+                    <p className="text-white/60 text-xs mt-0.5">Upload Picture</p>
+                  </div>
+                </button>
+              </SheetTrigger>
+
+              {/* Upload form sheet */}
+              <SheetContent
+                side="bottom"
+                className="h-[95dvh] sm:h-[90vh] rounded-t-3xl overflow-y-auto p-0 flex flex-col"
+              >
+                <SheetTitle className="sr-only">Upload Product Image</SheetTitle>
+
+                {submitted ? (
+                  /* ── Success state ── */
+                  <div className="flex flex-col items-center justify-center flex-1 p-8 text-center gap-6">
+                    <div className="h-20 w-20 rounded-full bg-emerald-100 flex items-center justify-center">
+                      <CheckCircle2 className="h-10 w-10 text-emerald-600" />
+                    </div>
+                    <div>
+                      <p className="text-xl font-bold text-foreground mb-1">Codsigaaga waan helnay</p>
+                      <p className="text-muted-foreground text-sm">We received your request. Our team will contact you.</p>
+                    </div>
+                    <div className="bg-[hsl(221,60%,22%)] text-white rounded-2xl px-8 py-4 text-center">
+                      <p className="text-xs text-white/60 mb-1">Reference Number</p>
+                      <p className="text-3xl font-black tracking-wider text-amber-400">{submitted.ref}</p>
+                      <p className="text-xs text-white/50 mt-1">Keep this number to track your request</p>
+                    </div>
+                    <Button
+                      onClick={() => { resetForm(); setOpen(false); }}
+                      className="w-full max-w-xs"
+                    >
+                      Done
+                    </Button>
+                  </div>
+                ) : (
+                  /* ── Upload form ── */
+                  <form onSubmit={handleSubmit} className="flex flex-col flex-1">
+                    {/* Header */}
+                    <div className="px-6 pt-6 pb-4 border-b shrink-0">
+                      <h2 className="text-lg font-bold">Sawirka alaabta soo geli</h2>
+                      <p className="text-muted-foreground text-xs mt-0.5">Upload a picture of what you are looking for</p>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+
+                      {/* Image upload area */}
+                      <div>
+                        <Label className="text-sm font-semibold mb-2 block">
+                          Sawirka Alaabta <span className="text-destructive">*</span>
+                          <span className="font-normal text-muted-foreground ml-1">— Product Images</span>
+                        </Label>
+
+                        {/* Preview grid */}
+                        {previews.length > 0 && (
+                          <div className="grid grid-cols-3 gap-2 mb-3">
+                            {previews.map((p) => (
+                              <div key={p.id} className="relative aspect-square rounded-xl overflow-hidden border bg-muted">
+                                <img src={p.preview} alt="" className="w-full h-full object-cover" />
+                                <button
+                                  type="button"
+                                  onClick={() => removeImage(p.id)}
+                                  className="absolute top-1 right-1 h-5 w-5 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ))}
+                            {previews.length < 10 && (
+                              <button
+                                type="button"
+                                onClick={() => fileInputRef.current?.click()}
+                                className="aspect-square rounded-xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/50 transition-colors flex flex-col items-center justify-center gap-1 text-muted-foreground"
+                              >
+                                <Camera className="h-5 w-5" />
+                                <span className="text-[10px] font-medium">Add more</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Big upload button when no images */}
+                        {previews.length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="w-full rounded-2xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/30 transition-colors py-10 flex flex-col items-center justify-center gap-3 text-muted-foreground"
+                          >
+                            <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+                              <Camera className="h-8 w-8 text-primary" />
+                            </div>
+                            <div className="text-center">
+                              <p className="font-semibold text-sm text-foreground">Sawir Soo Geli — Upload Images</p>
+                              <p className="text-xs text-muted-foreground mt-1">Tap to use camera or choose from gallery</p>
+                            </div>
+                          </button>
+                        )}
+
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="image/*"
+                          multiple
+                          capture="environment"
+                          className="hidden"
+                          onChange={(e) => addFiles(e.target.files)}
+                        />
+                        <p className="text-[11px] text-muted-foreground mt-1.5">
+                          Up to 10 images. Waxaad ka qaadi kartaa sawir kameerada ama gallery-ga.
+                        </p>
+                      </div>
+
+                      {/* Name */}
+                      <div>
+                        <Label htmlFor="ir-name" className="text-sm font-semibold mb-1 block">
+                          Magacaaga <span className="text-destructive">*</span>
+                          <span className="font-normal text-muted-foreground ml-1">— Your Name</span>
+                        </Label>
+                        <Input
+                          id="ir-name"
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder="Gali magacaaga..."
+                          className="h-11 text-base"
+                          autoComplete="name"
+                        />
+                      </div>
+
+                      {/* Phone */}
+                      <div>
+                        <Label htmlFor="ir-phone" className="text-sm font-semibold mb-1 block">
+                          Lambarka Telefoonka <span className="text-destructive">*</span>
+                          <span className="font-normal text-muted-foreground ml-1">— Phone Number</span>
+                        </Label>
+                        <Input
+                          id="ir-phone"
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="e.g. 063 400 0000"
+                          className="h-11 text-base"
+                          autoComplete="tel"
+                          inputMode="tel"
+                        />
+                      </div>
+
+                      {/* City */}
+                      <div>
+                        <Label className="text-sm font-semibold mb-1 block">
+                          Magaalada <span className="text-destructive">*</span>
+                          <span className="font-normal text-muted-foreground ml-1">— City</span>
+                        </Label>
+                        <Select value={city} onValueChange={setCity}>
+                          <SelectTrigger className="h-11 text-base">
+                            <SelectValue placeholder="Dooro magaaladaada — Select your city" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CITIES.map((c) => (
+                              <SelectItem key={c} value={c}>{c}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Quantity (optional) */}
+                      <div>
+                        <Label htmlFor="ir-qty" className="text-sm font-semibold mb-1 block">
+                          Tirada <span className="text-muted-foreground font-normal text-xs">(ikhtiyaari — optional)</span>
+                          <span className="font-normal text-muted-foreground ml-1">— Quantity</span>
+                        </Label>
+                        <Input
+                          id="ir-qty"
+                          type="number"
+                          min="1"
+                          value={quantity}
+                          onChange={(e) => setQuantity(e.target.value)}
+                          placeholder="Tirada alaabta — e.g. 5"
+                          className="h-11 text-base"
+                          inputMode="numeric"
+                        />
+                      </div>
+
+                      {/* Description (optional) */}
+                      <div>
+                        <Label htmlFor="ir-desc" className="text-sm font-semibold mb-1 block">
+                          Faahfaahin <span className="text-muted-foreground font-normal text-xs">(ikhtiyaari — optional)</span>
+                          <span className="font-normal text-muted-foreground ml-1">— Description</span>
+                        </Label>
+                        <Textarea
+                          id="ir-desc"
+                          value={description}
+                          onChange={(e) => setDescription(e.target.value)}
+                          placeholder="Faahfaahin kooban oo ku saabsan alaabta... Any details about the product (color, size, material, etc.)"
+                          className="resize-none h-24 text-sm"
+                        />
+                      </div>
+
+                    </div>
+
+                    {/* Submit button pinned to bottom */}
+                    <div className="p-5 border-t bg-background shrink-0">
+                      <Button
+                        type="submit"
+                        className="w-full h-13 text-base font-bold bg-amber-500 hover:bg-amber-400 text-[hsl(221,60%,18%)] shadow-lg"
+                        disabled={isSubmitting || previews.length === 0}
+                      >
+                        {isSubmitting ? (
+                          <><Loader2 className="h-5 w-5 animate-spin mr-2" /> Uploading...</>
+                        ) : (
+                          <><Camera className="h-5 w-5 mr-2" /> Sawir Soo Dir — Submit Request</>
+                        )}
+                      </Button>
+                      <p className="text-center text-xs text-muted-foreground mt-2">
+                        No account needed · Koonto ma u baahna
+                      </p>
+                    </div>
+                  </form>
+                )}
+              </SheetContent>
+            </Sheet>
+
+            <p className="text-white/50 text-xs text-center hidden md:block max-w-52">
+              No account needed — submit in under a minute.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -433,6 +853,9 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* ── Image Request ── */}
+        <ImageRequestSection />
 
         {/* ── What We Do ── */}
         <section className="py-16 sm:py-20 bg-white border-b">

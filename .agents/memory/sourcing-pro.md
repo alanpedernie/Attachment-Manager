@@ -119,6 +119,29 @@ pending → confirmed → dispatched → delivered | cancelled
 ### Daily check-in points: Day 1-2=5, Day 3-4=10, Day 5=15, Day 6=20, Day 7=50 (bonus). Reset on miss.
 ### Supplier fields (supplierName, supplierCost) NEVER exposed to customers in gallery API
 
+## Image Product Requests (2026-07-17)
+Anonymous customers upload photos of products from the homepage. No account needed.
+
+### DB tables (lib/db/src/schema/imageRequests.ts)
+- `image_requests` — main request (ref, customerName, phoneNumber, city, quantity, description, status, assignedIspId, internalNotes, foundProduct, finalPrice, availability, leadTime)
+- `image_request_files` — uploaded files, uploadedBy: "customer" | "isp"
+- `image_request_messages` — chat; isInternal=true = admin/ISP only
+
+### Reference format: `DYF-XXXX` (zero-padded id, e.g. DYF-0003)
+
+### Statuses: new → reviewing → assigned → price_being_checked → waiting_for_customer → approved → closed
+
+### API (artifacts/api-server/src/routes/imageRequests.ts)
+Public (no auth): POST /image-requests/upload-url, POST /image-requests, GET /image-requests/:ref
+Admin: GET/PATCH /admin/image-requests, GET/PATCH /admin/image-requests/:id, POST /admin/image-requests/:id/messages
+ISP: GET/PATCH /isp/image-requests, GET /isp/image-requests/:id, PATCH /isp/image-requests/:id/sourcing, POST /isp/image-requests/:id/messages
+
+### Frontend
+- Homepage: ImageRequestSection component (bottom Sheet form, client-side Canvas compression, presigned upload)
+- Admin: /admin/image-requests (split list+detail panel, status/ISP assignment, messages)
+- ISP: /isp/image-requests (assigned requests, sourcing form, customer chat)
+- Guard pattern: `if (!requireAdmin(req, res)) return;` inline (not Express middleware)
+
 ## New Routes Added (2026-07-15)
 - GET /agents/leaderboard (public) — topLocal, topDiaspora, highestRated, mostOrders
 - GET /agents/:agentId (public) — active agent public profile

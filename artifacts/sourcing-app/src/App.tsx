@@ -56,6 +56,8 @@ import AgentPublicProfile from '@/pages/agents/profile';
 import TrustSafety from '@/pages/trust-safety';
 import IspDashboard from '@/pages/isp/dashboard';
 import IspOrderDetail from '@/pages/isp/orders/detail';
+import IspImageRequests from '@/pages/isp/image-requests';
+import AdminImageRequests from '@/pages/admin/image-requests/index';
 import AgentDashboard from '@/pages/agent/dashboard';
 import AgentCustomers from '@/pages/agent/customers';
 import AgentOrders from '@/pages/agent/orders/index';
@@ -121,6 +123,13 @@ function Router() {
       <Route path="/orders/:id">
         <Layout>
           <RequireAuth><OrderDetail /></RequireAuth>
+        </Layout>
+      </Route>
+
+      {/* ISP image requests */}
+      <Route path="/isp/image-requests">
+        <Layout>
+          <RequireAuth isp><IspImageRequests /></RequireAuth>
         </Layout>
       </Route>
 
@@ -247,6 +256,11 @@ function Router() {
       <Route path="/admin/banners">
         <Layout>
           <RequireAuth admin><AdminBanners /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/admin/image-requests">
+        <Layout>
+          <RequireAuth admin><AdminImageRequests /></RequireAuth>
         </Layout>
       </Route>
       <Route path="/admin/business-requests">
