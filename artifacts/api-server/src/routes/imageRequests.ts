@@ -212,6 +212,10 @@ router.get("/admin/image-requests", async (req, res) => {
       })
     );
 
+    req.log.info(
+      { count: withFiles.length, adminId: req.user.id },
+      "admin image-requests list"
+    );
     res.json(withFiles);
   } catch (err) {
     req.log.error({ err }, "admin image-requests list error");

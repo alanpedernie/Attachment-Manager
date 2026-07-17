@@ -447,9 +447,27 @@ export default function AdminImageRequests() {
       return data;
     },
     enabled: user?.role === "admin" || user?.role === "staff",
-    refetchInterval: 30_000,
-    retry: 2,
+    // Always treat cached data as stale so the list refetches on every mount
+    // and on window focus — overrides the global staleTime: 30_000.
+    staleTime: 0,
+    // Clear the cache as soon as the component unmounts so stale empty data
+    // is never served when the admin navigates back to this page.
+    gcTime: 0,
+    refetchOnMount: true,
+    refetchOnWindowFocus: true,
+    refetchInterval: 15_000,
+    retry: 1,
   });
+
+  // Belt-and-suspenders: hard-invalidate the cache the moment the component
+  // mounts so any leftover entry from a previous failed attempt is discarded
+  // and a fresh fetch is always triggered.
+  useEffect(() => {
+    if (user?.role === "admin" || user?.role === "staff") {
+      qc.invalidateQueries({ queryKey: ["admin-image-requests"] });
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { data: ispUsers = [] } = useQuery<IspUser[]>({
     queryKey: ["admin-isp-users"],
@@ -459,6 +477,7 @@ export default function AdminImageRequests() {
       return r.json();
     },
     enabled: user?.role === "admin" || user?.role === "staff",
+    staleTime: 60_000,
   });
 
   const { data: agents = [] } = useQuery<Agent[]>({
@@ -469,6 +488,7 @@ export default function AdminImageRequests() {
       return r.json();
     },
     enabled: user?.role === "admin" || user?.role === "staff",
+    staleTime: 60_000,
   });
 
   const filtered = (Array.isArray(requests) ? requests : []).filter((r) => {
