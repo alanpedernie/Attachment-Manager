@@ -1,0 +1,191 @@
+URGENT PRODUCTION BUG — PRODUCT IMAGES ARE STILL BROKEN
+
+Everything else in the Product Gallery is working.
+
+The only remaining critical problem is that product images do not display.
+
+The products are created successfully, but every product card shows a broken image icon instead of the uploaded product image.
+
+Do not add new features.
+Do not redesign the gallery.
+Do not apply another temporary frontend fallback.
+
+Please investigate and permanently fix the complete product image pipeline from upload to display.
+
+====================================================
+CURRENT PRODUCTION SYMPTOM
+====================================================
+
+Admin can create products.
+
+The product name, Somali name, price, status, and merchandising settings are saved correctly.
+
+However, product thumbnails and full product images are not visible.
+
+The browser shows a broken image icon.
+
+This affects real products already created in production.
+
+====================================================
+TRACE THE COMPLETE IMAGE FLOW
+====================================================
+
+Please inspect every stage:
+
+1. Product image file selection
+2. Frontend upload request
+3. Backend upload endpoint
+4. Storage bucket and object path
+5. Database field where the image reference is saved
+6. Public URL or signed URL generation
+7. API response returned to the frontend
+8. Product list thumbnail rendering
+9. Product detail image rendering
+10. Admin gallery rendering
+11. Customer gallery rendering
+12. Mobile Safari and Android Chrome compatibility
+
+Do not assume the file uploaded correctly.
+Verify the actual stored object exists.
+
+====================================================
+CHECK FOR THESE LIKELY CAUSES
+====================================================
+
+Please explicitly check:
+
+- The database stores a local blob URL instead of a persistent storage URL
+- The database stores an expired signed URL
+- The image object exists but the bucket is private
+- The image path is missing the bucket prefix
+- The frontend uses the wrong property name
+- The API strips the image field
+- The image URL requires authentication
+- Storage returns 401, 403, or 404
+- The object path contains spaces or unsupported characters
+- Existing products reference an old storage bucket
+- Production and development use different buckets
+- The image is uploaded before the product ID exists and the final path is never updated
+- The browser blocks mixed HTTP/HTTPS content
+- The image component does not support the returned URL format
+- CORS or content-type headers are incorrect
+- The file is uploaded but metadata is not committed to the product record
+
+====================================================
+PERMANENT STORAGE REQUIREMENT
+====================================================
+
+Product images must be stored in permanent object storage.
+
+Do not store:
+
+- base64 images in normal database text fields
+- browser blob URLs
+- temporary local filesystem paths
+- expiring URLs as the permanent database value
+
+The database should store a stable object key or permanent storage path.
+
+Generate the correct public or signed delivery URL when the product is fetched.
+
+If the storage bucket is private, create a secure backend image-serving endpoint or refresh signed URLs automatically.
+
+====================================================
+EXISTING PRODUCTS MUST BE REPAIRED
+====================================================
+
+Do not only fix future uploads.
+
+Inspect the existing real product records with broken images.
+
+For each existing product:
+
+- identify the saved image reference
+- determine whether the storage object still exists
+- repair the reference if possible
+- migrate old image paths to the current format
+- show a clear Admin warning only when the original image file is genuinely missing
+
+If the existing image object cannot be recovered, add an Admin action:
+
+“Replace Product Image”
+
+This action must upload the replacement, update the product record, and immediately refresh the product card.
+
+====================================================
+UPLOAD EXPERIENCE
+====================================================
+
+When Admin uploads a product image:
+
+1. Show a local preview.
+2. Show upload progress.
+3. Confirm the storage upload succeeded.
+4. Save the stable image reference.
+5. Confirm the product save succeeded.
+6. Display the real stored image after saving.
+
+If upload fails:
+
+- do not silently create the product with a broken image
+- show the exact error
+- preserve the rest of the completed form
+- allow retrying the image upload
+
+====================================================
+IMAGE DISPLAY REQUIREMENTS
+====================================================
+
+The same stored image must display correctly in:
+
+- Admin product list
+- Admin product editor
+- Customer product gallery
+- Product detail page
+- Featured products
+- Search results
+- Agent view, when permitted
+
+Use a consistent reusable ProductImage component.
+
+Include:
+
+- object-fit: cover for thumbnails
+- object-fit: contain for full product view
+- loading state
+- fallback placeholder only when no image exists
+- no broken-image browser icon
+
+====================================================
+SECURITY
+====================================================
+
+Admin-only financial information must remain private.
+
+Fixing the image access must not make admin APIs or private business data public.
+
+Only product images intended for the public gallery may be publicly accessible.
+
+====================================================
+MANDATORY PRODUCTION TEST
+====================================================
+
+Do not mark this task complete until all of these are verified on the published domain:
+
+1. Upload a new real product image from iPhone.
+2. Save the product.
+3. Refresh the Admin product list.
+4. Confirm the thumbnail appears.
+5. Open the product.
+6. Confirm the full image appears.
+7. Open the customer gallery while logged out.
+8. Confirm the image appears there.
+9. Test on Safari.
+10. Test on Android Chrome.
+11. Confirm there are no 401, 403, or 404 image requests.
+12. Confirm an existing broken product can be repaired.
+13. Republish and test again after deployment.
+
+Please report the exact root cause that was found and the permanent fix applied.
+
+Create a rollback-safe checkpoint before changing storage paths or database image fields.

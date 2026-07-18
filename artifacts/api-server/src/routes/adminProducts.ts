@@ -206,6 +206,35 @@ router.post("/admin/products/:id/images", authMiddleware, requireAdmin, async (r
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// PATCH /api/admin/products/:id/images/:imgId — update image (set as cover, etc.)
+// ─────────────────────────────────────────────────────────────────────────────
+router.patch("/admin/products/:id/images/:imgId", authMiddleware, requireAdmin, async (req: Request, res: Response) => {
+  const productId = parseInt(req.params.id);
+  const imgId = parseInt(req.params.imgId);
+  const { isCover } = req.body;
+  try {
+    if (isCover) {
+      // Clear previous cover image for this product first
+      await db.update(productImagesTable)
+        .set({ isCover: false })
+        .where(eq(productImagesTable.productId, productId));
+    }
+    const [image] = await db.update(productImagesTable)
+      .set({ isCover: isCover ?? false })
+      .where(and(
+        eq(productImagesTable.id, imgId),
+        eq(productImagesTable.productId, productId),
+      ))
+      .returning();
+    if (!image) return res.status(404).json({ error: "Image not found" });
+    res.json({ image });
+  } catch (err) {
+    console.error("Update image error:", err);
+    res.status(500).json({ error: "Failed to update image" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // DELETE /api/admin/products/:id/images/:imgId — remove image
 // ─────────────────────────────────────────────────────────────────────────────
 router.delete("/admin/products/:id/images/:imgId", authMiddleware, requireAdmin, async (req: Request, res: Response) => {

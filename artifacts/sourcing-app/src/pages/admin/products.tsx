@@ -226,7 +226,7 @@ function formToPayload(f: FormData) {
 
 const imgUrl = (path: string) =>
   path.startsWith("/objects/")
-    ? `${BASE}api/storage/objects/${path.slice("/objects/".length)}`
+    ? `${BASE}api/gallery/image${path}`
     : path;
 
 function useDebounce<T>(value: T, delay: number): T {

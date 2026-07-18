@@ -38,7 +38,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const imgUrl = (path: string) =>
   path.startsWith("/objects/")
-    ? `${import.meta.env.BASE_URL}api/storage/objects/${path.slice("/objects/".length)}`
+    ? `${import.meta.env.BASE_URL}api/gallery/image${path}`
     : path;
 
 interface ProductImage {

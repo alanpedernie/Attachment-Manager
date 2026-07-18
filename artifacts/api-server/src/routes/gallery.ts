@@ -1,8 +1,9 @@
 /**
  * Gallery API
- * Public: browse products, product detail, track views
+ * Public: browse products, product detail, track views, serve product images
  * Authenticated: save/remove favorites, get recently viewed
  */
+import { Readable } from "stream";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import {
@@ -10,8 +11,64 @@ import {
 } from "@workspace/db";
 import { eq, and, desc, asc, ilike, inArray, sql, count } from "drizzle-orm";
 import { authMiddleware } from "../middlewares/authMiddleware";
+import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
+
+const objectStorageService = new ObjectStorageService();
 
 const router: IRouter = Router();
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GET /api/gallery/image/objects/*filePath — serve a product image publicly
+//
+// Product images are public gallery content; they must be viewable by
+// unauthenticated visitors without a Bearer token.  Plain <img> tags do NOT
+// send Authorization headers, so we cannot route through /storage/objects/*
+// (which gates on req.isAuthenticated()).
+//
+// Security: we validate that the requested objectPath is registered in the
+// product_images table before streaming.  Arbitrary private-storage paths
+// that are NOT product images cannot be fetched through this endpoint.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/gallery/image/objects/*filePath", async (req: Request, res: Response) => {
+  try {
+    const raw = req.params.filePath;
+    const filePath = Array.isArray(raw) ? raw.join("/") : raw;
+    const objectPath = `/objects/${filePath}`;
+
+    // Security: only paths registered in product_images are allowed
+    const [image] = await db
+      .select({ id: productImagesTable.id })
+      .from(productImagesTable)
+      .where(eq(productImagesTable.objectPath, objectPath));
+
+    if (!image) {
+      res.status(404).json({ error: "Image not found" });
+      return;
+    }
+
+    const file = await objectStorageService.getObjectEntityFile(objectPath);
+    const response = await objectStorageService.downloadObject(file);
+
+    res.status(response.status);
+    response.headers.forEach((value: string, key: string) => res.setHeader(key, value));
+    // Allow caching by public CDNs/browsers (product images do not change)
+    res.setHeader("Cache-Control", "public, max-age=86400");
+
+    if (response.body) {
+      const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
+      nodeStream.pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (err) {
+    if (err instanceof ObjectNotFoundError) {
+      res.status(404).json({ error: "Image not found in storage" });
+      return;
+    }
+    console.error("Product image serve error:", err);
+    res.status(500).json({ error: "Failed to serve image" });
+  }
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/gallery  — browse products (public)
