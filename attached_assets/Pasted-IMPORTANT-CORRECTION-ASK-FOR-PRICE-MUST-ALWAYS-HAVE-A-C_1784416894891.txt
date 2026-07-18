@@ -1,0 +1,153 @@
+IMPORTANT CORRECTION — ASK FOR PRICE MUST ALWAYS HAVE A CONTACT METHOD
+
+The current change makes phone, email, and account creation optional.
+
+That creates a serious problem:
+
+Admin may receive an Ask for Price request with no way to contact the customer.
+
+Please change the flow so registration remains optional, but every guest inquiry must include at least ONE valid contact method.
+
+====================================================
+CONTACT RULE
+====================================================
+
+For logged-in users:
+
+- Use the verified email and/or phone number from their account automatically.
+- Pre-fill the form.
+- Allow them to update the preferred contact method if needed.
+
+For guest users:
+
+Require at least one of:
+
+- Phone number
+- Email address
+
+Do not require both.
+
+Validation rule:
+
+phone provided OR email provided OR authenticated user
+
+If none are available, prevent submission and show:
+
+Somali:
+“Fadlan geli lambarka telefoonka ama iimaylka si aan kuugu soo dirno qiimaha.”
+
+English:
+“Please enter a phone number or email so we can send you the quotation.”
+
+====================================================
+SIMPLE ASK FOR PRICE FORM
+====================================================
+
+When the customer taps:
+
+“Weydii Qiimaha / Ask for Price”
+
+Open a simple form showing:
+
+- Selected product image
+- Quantity
+- Phone number (optional if email is provided)
+- Email address (optional if phone is provided)
+- Preferred contact method:
+  - Phone
+  - Email
+  - Dalbo Inbox, for logged-in users
+- Optional size
+- Optional colour
+- Optional message
+
+Do not require name, city, account creation, product description, supplier details, or other unnecessary fields.
+
+====================================================
+AFTER SUBMISSION
+====================================================
+
+Create the sourcing inquiry linked to the exact product.
+
+Show:
+
+- Success message
+- Request reference number
+- Confirmation of where the quotation will be sent
+
+Examples:
+
+“We will send your quotation to +252…”
+or
+“We will send your quotation to name@example.com.”
+
+For logged-in users:
+
+- Also place the request in Dalbo Inbox.
+
+For guests:
+
+- Offer account creation after submission, but do not force it.
+
+Message:
+
+Somali:
+“Samee akoon bilaash ah si aad ula socoto codsigan iyo jawaabaha.”
+
+English:
+“Create a free account to track this request and receive replies in your Dalbo Inbox.”
+
+====================================================
+ACCOUNT LINKING
+====================================================
+
+If a guest later creates an account using the same phone number or email:
+
+- Automatically link the previous inquiry to the new account.
+- Preserve the product image, messages, quotation, and reference number.
+- Do not create a duplicate inquiry.
+
+====================================================
+ADMIN VIEW
+====================================================
+
+Admin must clearly see:
+
+- Customer phone, if provided
+- Customer email, if provided
+- Preferred contact method
+- Whether the customer is a guest or registered user
+- Request reference number
+- Product image
+- Quantity
+- Optional message
+
+Admin must be able to reply through:
+
+- Dalbo Inbox for registered users
+- Email when email is provided
+- Phone or assigned local agent when phone is provided
+
+====================================================
+IMPORTANT
+====================================================
+
+Do not require account creation before Ask for Price.
+
+Do not allow anonymous inquiries with no contact information.
+
+The correct balance is:
+
+Easy for the customer
++
+Admin always has a way to reply
+
+Please verify the full flow for:
+
+1. Guest with phone only
+2. Guest with email only
+3. Guest with both
+4. Logged-in customer
+5. Guest who later creates an account
+
+Do not mark complete until all five cases work.

@@ -1,6 +1,6 @@
 import { Readable } from "stream";
 import { Router, type IRouter } from "express";
-import { eq, and, sql, isNull } from "drizzle-orm";
+import { eq, and, or, sql, isNull } from "drizzle-orm";
 import { db } from "@workspace/db";
 import {
   ordersTable,
@@ -153,22 +153,33 @@ router.get("/orders/track/:ref/isp-files/:imageId", async (req, res) => {
   }
 });
 
-// ─── Authenticated: link guest orders by phone to the current user ─────────────
+// ─── Authenticated: link guest orders by phone and/or email to the current user ──
 
 router.post("/orders/link", async (req: any, res) => {
   if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
 
   const { phoneNumber } = req.body;
-  if (!phoneNumber?.trim()) return res.status(400).json({ error: "phoneNumber required" });
+  // Also auto-link by the authenticated user's email (always available after login)
+  const userEmail: string | null = req.user?.email?.trim() || null;
+  const phone: string | null = phoneNumber?.trim() || null;
+
+  if (!phone && !userEmail) return res.status(400).json({ error: "phoneNumber required" });
 
   try {
+    // Build OR condition: match by phone OR by email (whichever we have)
+    const conditions = [isNull(ordersTable.linkedUserId)];
+    const contactConditions: any[] = [];
+    if (phone) contactConditions.push(eq(ordersTable.customerPhone, phone));
+    if (userEmail) contactConditions.push(eq((ordersTable as any).customerEmail, userEmail));
+
+    const whereClause = contactConditions.length === 1
+      ? and(conditions[0], contactConditions[0])
+      : and(conditions[0], or(contactConditions[0], contactConditions[1]));
+
     const result = await db
       .update(ordersTable)
       .set({ linkedUserId: req.user.id })
-      .where(and(
-        eq(ordersTable.customerPhone, phoneNumber.trim()),
-        isNull(ordersTable.linkedUserId)
-      ))
+      .where(whereClause)
       .returning({ id: ordersTable.id });
 
     res.json({ linked: result.length });

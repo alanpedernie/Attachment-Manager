@@ -444,10 +444,31 @@ router.get("/gallery-favorites", authMiddleware, async (req: Request, res: Respo
 // ─────────────────────────────────────────────────────────────────────────────
 router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
   const { slug } = req.params;
-  const { customerPhone, quantity, customerNotes } = req.body ?? {};
+  const {
+    customerPhone,
+    customerEmail,
+    preferredContact,
+    quantity,
+    size,
+    color,
+    customerNotes,
+  } = req.body ?? {};
+
+  const user = (req as any).user ?? null;
+  const isAuthenticated = !!user;
+
+  // Guests must supply at least one contact method
+  const phone = customerPhone?.toString().trim() || null;
+  const email = customerEmail?.toString().trim() || (isAuthenticated ? (user.email ?? null) : null);
+
+  if (!isAuthenticated && !phone && !email) {
+    return res.status(400).json({
+      error: "Fadlan geli lambarka telefoonka ama iimaylka si aan kuugu soo dirno qiimaha. / Please enter a phone number or email so we can send you the quotation.",
+    });
+  }
 
   try {
-    // Fetch product + cover image
+    // Fetch product
     const [product] = await db
       .select({
         id: productsTable.id,
@@ -472,8 +493,6 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
         eq(productImagesTable.isCover, true),
       ));
 
-    // Determine customer identity
-    const user = (req as any).user ?? null;
     const customerId: string | null = user?.id ?? null;
     const customerName: string | null = user
       ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || null
@@ -482,15 +501,24 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
     const qty = Math.max(1, parseInt(String(quantity ?? 1), 10) || 1);
     const displayName = product.name ?? product.nameSo ?? "Alaab Cusub";
 
+    // Resolve preferred contact: authenticated users default to "inbox"
+    const resolvedPreferred: string = isAuthenticated
+      ? "inbox"
+      : (preferredContact?.toString() || (phone ? "phone" : "email"));
+
     // Create sourcing order
     const [order] = await db.insert(ordersTable).values({
       platform: "product_inquiry",
       productId: product.id,
       productName: displayName,
       customerId,
-      customerPhone: customerPhone.toString().trim(),
+      customerPhone: phone,
+      customerEmail: email,
       customerName,
+      preferredContact: resolvedPreferred,
       quantity: qty,
+      size: size?.toString().trim() || null,
+      color: color?.toString().trim() || null,
       customerNotes: customerNotes?.toString().trim() || null,
       status: "pending_review",
     } as any).returning();
@@ -499,7 +527,7 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
     const ref = `DYF-${order.id.toString().padStart(4, "0")}`;
     await db.update(ordersTable).set({ ref } as any).where(eq(ordersTable.id, order.id));
 
-    // Attach cover image so admin sees the product in the order
+    // Attach product cover image
     if (coverImg?.objectPath) {
       await db.insert(orderImagesTable).values({
         orderId: order.id,
@@ -514,6 +542,16 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
       .where(eq(productsTable.id, product.id))
       .catch(() => {});
 
+    // Build contact confirmation message for the customer
+    let contactConfirmation = "";
+    if (resolvedPreferred === "inbox") {
+      contactConfirmation = "Codsigaagu wuxuu ku jiraa Dalbo Inbox-kaaga. / Your request is in your Dalbo Inbox.";
+    } else if (resolvedPreferred === "email" && email) {
+      contactConfirmation = `Waxaan ku soo diri doonaa qiimaha ${email} / We will send your quotation to ${email}.`;
+    } else if (phone) {
+      contactConfirmation = `Waxaan ku soo diri doonaa qiimaha ${phone} / We will send your quotation to ${phone}.`;
+    }
+
     // Notify admin
     const adminEmail = process.env.SMTP_ADMIN_EMAIL;
     if (adminEmail) {
@@ -523,15 +561,15 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
         html: `<p>Macmiil cusub ayaa qiimaha weydiiyay alaabtan.</p>
 <p><strong>Ref:</strong> ${ref}<br>
 <strong>Alaabta / Product:</strong> ${displayName}<br>
-<strong>Taleefanka / Phone:</strong> ${customerPhone}<br>
-<strong>Xaddiga / Quantity:</strong> ${qty}${customerNotes ? `<br><strong>Farriin / Message:</strong> ${customerNotes}` : ""}</p>
+${phone ? `<strong>Taleefanka / Phone:</strong> ${phone}<br>` : ""}${email ? `<strong>Iimaylka / Email:</strong> ${email}<br>` : ""}<strong>Xiriirka / Preferred:</strong> ${resolvedPreferred}<br>
+<strong>Xaddiga / Quantity:</strong> ${qty}${size ? `<br><strong>Xajmiga / Size:</strong> ${size}` : ""}${color ? `<br><strong>Midabka / Color:</strong> ${color}` : ""}${customerNotes ? `<br><strong>Farriin / Message:</strong> ${customerNotes}` : ""}</p>
 <p>Log in to review: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Inquiry</a></p>`,
         context: "product_inquiry_submitted",
         orderId: order.id,
       }).catch(() => {});
     }
 
-    res.json({ ok: true, ref, id: order.id });
+    res.json({ ok: true, ref, id: order.id, contactConfirmation });
   } catch (err) {
     console.error("Product inquiry error:", err);
     res.status(500).json({ error: "Failed to submit inquiry" });

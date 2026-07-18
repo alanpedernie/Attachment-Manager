@@ -12,9 +12,12 @@ export const ordersTable = pgTable("orders", {
   ref: text("ref").unique(),
   // Guest customer details (populated when customerId is null)
   customerPhone: text("customer_phone"),
+  customerEmail: text("customer_email"),
   customerName: text("customer_name"),
   customerCity: text("customer_city"),
-  // Links a guest order to a registered account by phone number
+  // How the customer wants to receive the quotation: "phone" | "email" | "inbox"
+  preferredContact: text("preferred_contact"),
+  // Links a guest order to a registered account by phone number or email
   linkedUserId: text("linked_user_id"),
   platform: text("platform").notNull(), // Alibaba | AliExpress | SHEIN | Amazon | Other | image
   status: text("status").notNull().default("pending_review"),

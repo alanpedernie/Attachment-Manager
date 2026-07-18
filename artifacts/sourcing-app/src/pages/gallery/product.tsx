@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Heart, Share2, ArrowLeft, CheckCircle2, ShoppingBag,
   Clock, Weight, Layers, MessageCircle, AlertTriangle, Loader2,
-  Phone,
+  Phone, Mail,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -204,25 +204,48 @@ function InquiryModal({
   coverImageUrl?: string | null;
 }) {
   const { user } = useAuth();
+  const isLoggedIn = !!user;
   const [phone, setPhone] = useState((user as any)?.phoneNumber ?? "");
+  const [email, setEmail] = useState(user?.email ?? "");
+  const [preferredContact, setPreferredContact] = useState<"phone"|"email"|"inbox">(isLoggedIn ? "inbox" : "phone");
   const [quantity, setQuantity] = useState("1");
+  const [size, setSize] = useState("");
+  const [color, setColor] = useState("");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [ref, setRef] = useState("");
+  const [contactConfirmation, setContactConfirmation] = useState("");
 
   const displayName = product.name?.trim() || product.nameSo?.trim() || null;
 
+  const handlePhoneChange = (v: string) => {
+    setPhone(v);
+    if (!isLoggedIn && !email.trim()) setPreferredContact("phone");
+  };
+  const handleEmailChange = (v: string) => {
+    setEmail(v);
+    if (!isLoggedIn && !phone.trim()) setPreferredContact("email");
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isLoggedIn && !phone.trim() && !email.trim()) {
+      toast.error("Fadlan geli lambarka telefoonka ama iimaylka si aan kuugu soo dirno qiimaha. / Please enter a phone number or email so we can send you the quotation.");
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch(`${import.meta.env.BASE_URL}api/gallery/${product.slug}/inquiry`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          customerPhone: phone.trim(),
+          customerPhone: phone.trim() || undefined,
+          customerEmail: email.trim() || undefined,
+          preferredContact,
           quantity: Math.max(1, parseInt(quantity) || 1),
+          size: size.trim() || undefined,
+          color: color.trim() || undefined,
           customerNotes: message.trim() || undefined,
         }),
       });
@@ -232,6 +255,7 @@ function InquiryModal({
       }
       const data = await res.json();
       setRef(data.ref ?? "");
+      setContactConfirmation(data.contactConfirmation ?? "");
       setDone(true);
     } catch (err: any) {
       toast.error(err.message ?? "Khalad ayaa dhacay / Something went wrong");
@@ -242,13 +266,17 @@ function InquiryModal({
 
   const handleClose = () => {
     onClose();
-    // Reset after close animation
-    setTimeout(() => { setDone(false); setRef(""); setMessage(""); setQuantity("1"); }, 300);
+    setTimeout(() => {
+      setDone(false); setRef(""); setMessage(""); setQuantity("1");
+      setSize(""); setColor(""); setContactConfirmation("");
+    }, 300);
   };
+
+  const bothFilled = !isLoggedIn && phone.trim().length > 0 && email.trim().length > 0;
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-base font-bold">
             {done ? "✅ Codsigaaga la helay!" : "Weydii Qiimaha / Ask for Price"}
@@ -258,18 +286,25 @@ function InquiryModal({
         {done ? (
           <div className="space-y-4 py-2">
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-6 h-6 text-green-600" />
+              <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
               </div>
-              <p className="font-semibold text-green-800">Codsigaaga la helay!</p>
+              <p className="font-semibold text-emerald-800">Codsigaaga la helay!</p>
               <p className="text-sm text-muted-foreground">Your inquiry has been received.</p>
               {ref && (
-                <p className="text-xs bg-gray-100 rounded-lg px-3 py-1.5 font-mono font-bold">{ref}</p>
+                <p className="text-sm bg-gray-100 rounded-lg px-3 py-1.5 font-mono font-bold">{ref}</p>
               )}
-              <p className="text-xs text-muted-foreground">
-                Waxaan ku soo diri doonaa qiimaha — Admin will send you the price soon.
-              </p>
+              {contactConfirmation && (
+                <p className="text-xs text-muted-foreground px-2">{contactConfirmation}</p>
+              )}
             </div>
+            {!isLoggedIn && (
+              <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 space-y-1.5">
+                <p className="text-xs text-blue-900 font-semibold">Samee akoon bilaash ah</p>
+                <p className="text-xs text-blue-700">si aad ula socoto codsigan iyo jawaabaha.</p>
+                <p className="text-xs text-blue-600">Create a free account to track this request and receive replies in your Dalbo Inbox.</p>
+              </div>
+            )}
             <Button className="w-full rounded-full" onClick={handleClose}>
               Xidh / Close
             </Button>
@@ -293,57 +328,76 @@ function InquiryModal({
               </div>
             )}
 
-            {/* Phone — optional */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-semibold">
-                Taleefanka / Phone Number{" "}
-                <span className="text-muted-foreground font-normal text-xs">(ikhtiyaari / optional)</span>
-              </Label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  type="tel"
-                  placeholder="+252 63 000 0000"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="pl-9 rounded-full"
-                />
+            {/* Contact */}
+            {isLoggedIn ? (
+              <div className="bg-emerald-50 rounded-xl px-4 py-3 space-y-0.5">
+                <p className="text-xs text-emerald-800 font-semibold">Koontadaada / Signed in account</p>
+                {user?.email && <p className="text-xs text-emerald-700">✉️ {user.email}</p>}
+                <p className="text-xs text-emerald-500 mt-1">Jawaabta waxaad ku hesho Dalbo Inbox-kaaga / Reply will appear in your Dalbo Inbox.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-muted-foreground">Xiriir / Contact — geli mid ama labada / provide at least one</p>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input type="tel" placeholder="Taleefan / Phone: +252 63 000 0000"
+                    value={phone} onChange={(e) => handlePhoneChange(e.target.value)}
+                    className="pl-9 rounded-full text-sm" />
+                </div>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input type="email" placeholder="Iimayl / Email: name@example.com"
+                    value={email} onChange={(e) => handleEmailChange(e.target.value)}
+                    className="pl-9 rounded-full text-sm" />
+                </div>
+                {bothFilled && (
+                  <div className="space-y-1">
+                    <p className="text-xs text-muted-foreground">Sida ugu wanaagsana / Preferred reply method</p>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setPreferredContact("phone")}
+                        className={`flex-1 py-1.5 rounded-full text-xs font-semibold border transition-colors ${preferredContact === "phone" ? "bg-[#1e2d5a] text-white border-[#1e2d5a]" : "border-gray-300 text-gray-600 hover:border-gray-400"}`}>
+                        📞 Phone
+                      </button>
+                      <button type="button" onClick={() => setPreferredContact("email")}
+                        className={`flex-1 py-1.5 rounded-full text-xs font-semibold border transition-colors ${preferredContact === "email" ? "bg-[#1e2d5a] text-white border-[#1e2d5a]" : "border-gray-300 text-gray-600 hover:border-gray-400"}`}>
+                        ✉️ Email
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Quantity + Size + Color */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-muted-foreground">Qty</Label>
+                <Input type="number" min="1" value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)} className="rounded-full text-sm h-9" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-muted-foreground">Xajmi / Size</Label>
+                <Input placeholder="e.g. M, L" value={size}
+                  onChange={(e) => setSize(e.target.value)} className="rounded-full text-sm h-9" />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold text-muted-foreground">Midab / Color</Label>
+                <Input placeholder="e.g. Red" value={color}
+                  onChange={(e) => setColor(e.target.value)} className="rounded-full text-sm h-9" />
               </div>
             </div>
 
-            {/* Quantity */}
             <div className="space-y-1.5">
               <Label className="text-sm font-semibold">
-                Xaddiga / Quantity
+                Farriin / Message <span className="text-muted-foreground font-normal text-xs">(ikhtiyaari / optional)</span>
               </Label>
-              <Input
-                type="number"
-                min="1"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
-                className="rounded-full w-28"
-              />
+              <Textarea rows={3} placeholder="Xagga midabka, xajmiga, ama wax kale… / Color, size, or any other details…"
+                value={message} onChange={(e) => setMessage(e.target.value)} className="rounded-xl resize-none text-sm" />
             </div>
 
-            {/* Optional message */}
-            <div className="space-y-1.5">
-              <Label className="text-sm font-semibold">
-                Farriin (ikhtiyaari) / Message (optional)
-              </Label>
-              <Textarea
-                rows={3}
-                placeholder="Xagga midabka, xajmiga, ama wax kale… / Color, size, or any other details…"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                className="rounded-xl resize-none"
-              />
-            </div>
-
-            <Button
-              type="submit"
+            <Button type="submit"
               className="w-full bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full font-bold py-5 text-base"
-              disabled={submitting}
-            >
+              disabled={submitting}>
               {submitting ? (
                 <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Soo dir…</>
               ) : (

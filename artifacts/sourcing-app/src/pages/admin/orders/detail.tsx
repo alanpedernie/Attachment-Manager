@@ -258,9 +258,10 @@ export default function AdminOrderDetail() {
             <p className="text-muted-foreground">Customer: {order.customerName} ({order.customerEmail})</p>
           ) : (
             <p className="text-muted-foreground">
-              Guest: <strong>{order.customerName || (order as any).customerName}</strong>
-              {(order as any).customerPhone && <> · {(order as any).customerPhone}</>}
-              {(order as any).customerCity && <> · {(order as any).customerCity}</>}
+              Guest
+              {(order as any).customerPhone && <> · 📞 {(order as any).customerPhone}</>}
+              {(order as any).customerEmail && <> · ✉️ {(order as any).customerEmail}</>}
+              {(order as any).preferredContact && <> · via <strong>{(order as any).preferredContact === "inbox" ? "Dalbo Inbox" : (order as any).preferredContact}</strong></>}
             </p>
           )}
         </div>
@@ -377,13 +378,25 @@ export default function AdminOrderDetail() {
                   <span className="text-muted-foreground">Platform</span>
                   <PlatformBadge platform={order.platform} className="scale-90 origin-right" />
                 </div>
-                {/* Guest customer info for image orders */}
+                {/* Guest customer contact info */}
                 {!(order as any).customerId && (
                   <>
                     {(order as any).customerPhone && (
                       <div className="flex justify-between border-b pb-2">
                         <span className="text-muted-foreground">Phone</span>
-                        <span className="font-medium">{(order as any).customerPhone}</span>
+                        <span className="font-medium">📞 {(order as any).customerPhone}</span>
+                      </div>
+                    )}
+                    {(order as any).customerEmail && (
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-muted-foreground">Email</span>
+                        <span className="font-medium">✉️ {(order as any).customerEmail}</span>
+                      </div>
+                    )}
+                    {(order as any).preferredContact && (
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-muted-foreground">Preferred Contact</span>
+                        <span className="font-medium capitalize">{(order as any).preferredContact === "inbox" ? "Dalbo Inbox" : (order as any).preferredContact}</span>
                       </div>
                     )}
                     {(order as any).customerCity && (
