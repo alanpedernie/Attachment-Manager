@@ -224,7 +224,6 @@ function QuickInquiryModal({ product, open, onClose }: {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone.trim()) { toast.error("Fadlan gali taleefankaaga / Please enter your phone number"); return; }
     if (!product) return;
     setSubmitting(true);
     try {
@@ -744,11 +743,8 @@ function ImageRequestSection() {
   const [open, setOpen] = useState(false);
   const [submitted, setSubmitted] = useState<{ ref: string } | null>(null);
   const [previews, setPreviews] = useState<PreviewFile[]>([]);
-  const [name, setName]             = useState("");
   const [phone, setPhone]           = useState("");
-  const [city, setCity]             = useState("");
-  const [quantity, setQuantity]     = useState("");
-  const [description, setDescription] = useState("");
+  const [message, setMessage]       = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const addFiles = useCallback((files: FileList | null) => {
@@ -766,7 +762,7 @@ function ImageRequestSection() {
   function removeImage(id: string) { setPreviews((p) => p.filter((x) => x.id !== id)); }
 
   function resetForm() {
-    setPreviews([]); setName(""); setPhone(""); setCity(""); setQuantity(""); setDescription(""); setSubmitted(null);
+    setPreviews([]); setPhone(""); setMessage(""); setSubmitted(null);
   }
 
   async function uploadFile(file: File): Promise<string> {
@@ -782,9 +778,6 @@ function ImageRequestSection() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (previews.length === 0) { toast.error("Sawir ku dar / Add at least one image"); return; }
-    if (!name.trim())  { toast.error("Magacaaga geli / Enter your name"); return; }
-    if (!phone.trim()) { toast.error("Taleefankaaga geli / Enter your phone number"); return; }
-    if (!city)         { toast.error("Magaaladaada dooro / Select your city"); return; }
     setIsSubmitting(true);
     try {
       const objectPaths = await Promise.all(previews.map((p) => uploadFile(p.file)));
@@ -792,9 +785,10 @@ function ImageRequestSection() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          platform: "image", customerName: name.trim(), customerPhone: phone.trim(),
-          customerCity: city, quantity: quantity ? parseInt(quantity, 10) : undefined,
-          customerNotes: description.trim() || undefined, objectPaths,
+          platform: "image",
+          customerPhone: phone.trim() || undefined,
+          customerNotes: message.trim() || undefined,
+          objectPaths,
         }),
       });
       if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as any).error || "Submission failed"); }
@@ -872,15 +866,18 @@ function ImageRequestSection() {
                   <form onSubmit={handleSubmit} className="flex flex-col flex-1">
                     <div className="px-6 pt-6 pb-4 border-b shrink-0">
                       <h2 className="text-lg font-bold">Sawirka alaabta soo geli</h2>
-                      <p className="text-muted-foreground text-xs mt-0.5">Upload a picture of what you are looking for</p>
+                      {/* Simple bilingual instruction */}
+                      <p className="text-sm text-foreground mt-2 leading-relaxed">
+                        Soo geli hal sawir oo alaabta ah. Haddii aad rabto waxaad ku dari kartaa lambarka telefoonka ama fariin gaaban.
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Upload one product photo. You may optionally add your phone number or a short message.
+                      </p>
                     </div>
+
                     <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
                       {/* Image picker */}
                       <div>
-                        <Label className="text-sm font-semibold mb-2 block">
-                          Sawirka Alaabta <span className="text-destructive">*</span>
-                          <span className="font-normal text-muted-foreground ml-1">— Product Images</span>
-                        </Label>
                         <input id="ir-file" type="file" accept="image/*" multiple className="sr-only"
                           onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
                         {previews.length > 0 ? (
@@ -901,46 +898,42 @@ function ImageRequestSection() {
                             )}
                           </div>
                         ) : (
-                          <label htmlFor="ir-file" className="w-full rounded-2xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/30 transition-colors py-10 flex flex-col items-center justify-center gap-3 text-muted-foreground cursor-pointer">
+                          <label htmlFor="ir-file" className="w-full rounded-2xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/30 transition-colors py-12 flex flex-col items-center justify-center gap-3 text-muted-foreground cursor-pointer">
                             <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center">
                               <Camera className="h-8 w-8 text-primary" />
                             </div>
                             <div className="text-center">
-                              <p className="font-semibold text-sm text-foreground">Sawir Soo Geli — Upload Images</p>
-                              <p className="text-xs text-muted-foreground mt-1">Tap to use camera or choose from gallery</p>
+                              <p className="font-semibold text-sm text-foreground">Sawirka Soo Geli — Tap to Upload</p>
+                              <p className="text-xs text-muted-foreground mt-1">Use camera or choose from gallery</p>
                             </div>
                           </label>
                         )}
                       </div>
 
+                      {/* Phone — optional */}
                       <div>
-                        <Label htmlFor="ir-name" className="text-sm font-semibold mb-1 block">Magacaaga <span className="text-destructive">*</span> <span className="font-normal text-muted-foreground">— Your Name</span></Label>
-                        <Input id="ir-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Gali magacaaga..." className="h-11 text-base" autoComplete="name" />
+                        <Label htmlFor="ir-phone" className="text-sm font-semibold mb-1 block">
+                          Lambarka Telefoonka
+                          <span className="font-normal text-muted-foreground ml-1">— Phone Number</span>
+                          <span className="text-muted-foreground font-normal text-xs ml-1">(ikhtiyaari / optional)</span>
+                        </Label>
+                        <div className="relative">
+                          <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                          <Input id="ir-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
+                            placeholder="e.g. 063 400 0000" className="h-11 text-base pl-10" autoComplete="tel" inputMode="tel" />
+                        </div>
                       </div>
 
+                      {/* Message — optional */}
                       <div>
-                        <Label htmlFor="ir-phone" className="text-sm font-semibold mb-1 block">Taleefanka <span className="text-destructive">*</span> <span className="font-normal text-muted-foreground">— Phone Number</span></Label>
-                        <Input id="ir-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 063 400 0000" className="h-11 text-base" autoComplete="tel" inputMode="tel" />
-                      </div>
-
-                      <div>
-                        <Label className="text-sm font-semibold mb-1 block">Magaalada <span className="text-destructive">*</span> <span className="font-normal text-muted-foreground">— City</span></Label>
-                        <Select value={city} onValueChange={setCity}>
-                          <SelectTrigger className="h-11 text-base"><SelectValue placeholder="Dooro magaaladaada — Select your city" /></SelectTrigger>
-                          <SelectContent>{CITIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-                        </Select>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="ir-qty" className="text-sm font-semibold mb-1 block">Tirada <span className="text-muted-foreground font-normal text-xs">(ikhtiyaari)</span> <span className="font-normal text-muted-foreground">— Quantity</span></Label>
-                        <Input id="ir-qty" type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="e.g. 5" className="h-11 text-base" inputMode="numeric" />
-                      </div>
-
-                      <div>
-                        <Label htmlFor="ir-desc" className="text-sm font-semibold mb-1 block">Faahfaahin <span className="text-muted-foreground font-normal text-xs">(ikhtiyaari)</span> <span className="font-normal text-muted-foreground">— Description</span></Label>
-                        <Textarea id="ir-desc" value={description} onChange={(e) => setDescription(e.target.value)}
-                          placeholder="Faahfaahin kooban oo ku saabsan alaabta... / Any details (color, size, material, etc.)"
-                          className="resize-none h-24 text-sm" />
+                        <Label htmlFor="ir-msg" className="text-sm font-semibold mb-1 block">
+                          Fariin Gaaban
+                          <span className="font-normal text-muted-foreground ml-1">— Short Message</span>
+                          <span className="text-muted-foreground font-normal text-xs ml-1">(ikhtiyaari / optional)</span>
+                        </Label>
+                        <Textarea id="ir-msg" value={message} onChange={(e) => setMessage(e.target.value)}
+                          placeholder="Midabka, xajmiga, ama wax kale… / Color, size, or any other detail…"
+                          className="resize-none h-20 text-sm" />
                       </div>
                     </div>
 
@@ -950,7 +943,7 @@ function ImageRequestSection() {
                         disabled={isSubmitting || previews.length === 0}>
                         {isSubmitting
                           ? <><Loader2 className="h-5 w-5 animate-spin mr-2" />Uploading…</>
-                          : <><Camera className="h-5 w-5 mr-2" />Soo Gudbi Sawir — Submit Request</>}
+                          : <><Camera className="h-5 w-5 mr-2" />Soo Dir Sawirka — Send Request</>}
                       </Button>
                       <p className="text-center text-xs text-muted-foreground mt-2">Koonto ma u baahna · No account needed</p>
                     </div>

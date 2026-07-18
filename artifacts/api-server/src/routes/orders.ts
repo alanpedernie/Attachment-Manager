@@ -248,9 +248,9 @@ router.get("/orders", async (req, res): Promise<void> => {
 // POST /orders - create order (authenticated or guest for platform=image)
 const guestOrderSchema = z.object({
   platform: z.literal("image"),
-  customerName: z.string().min(2).max(100),
-  customerPhone: z.string().min(5).max(30),
-  customerCity: z.string().min(1).max(80),
+  customerName: z.string().min(2).max(100).optional(),
+  customerPhone: z.string().min(5).max(30).optional(),
+  customerCity: z.string().min(1).max(80).optional(),
   quantity: z.number().int().positive().optional(),
   customerNotes: z.string().max(1000).optional(),
   objectPaths: z.array(z.string()).min(1).max(10),
@@ -300,12 +300,10 @@ router.post("/orders", async (req, res): Promise<void> => {
       if (adminEmail) {
         sendTrackedEmail({
           to: adminEmail,
-          subject: `New image request ${ref} — ${customerName}`,
+          subject: `New image request ${ref}`,
           html: `<p>A new image sourcing request has been submitted.</p>
 <p><strong>Ref:</strong> ${ref}<br>
-<strong>Customer:</strong> ${customerName}<br>
-<strong>Phone:</strong> ${customerPhone}<br>
-<strong>City:</strong> ${customerCity}</p>
+${customerName ? `<strong>Customer:</strong> ${customerName}<br>` : ''}${customerPhone ? `<strong>Phone:</strong> ${customerPhone}<br>` : ''}${customerCity ? `<strong>City:</strong> ${customerCity}<br>` : ''}</p>
 <p>Log in to review it: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Order</a></p>`,
           context: 'image_request_submitted',
           orderId: order.id,

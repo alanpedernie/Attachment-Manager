@@ -215,10 +215,6 @@ function InquiryModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!phone.trim()) {
-      toast.error("Fadlan gali taleefankaaga / Please enter your phone number");
-      return;
-    }
     setSubmitting(true);
     try {
       const res = await fetch(`${import.meta.env.BASE_URL}api/gallery/${product.slug}/inquiry`, {
@@ -297,10 +293,11 @@ function InquiryModal({
               </div>
             )}
 
-            {/* Phone */}
+            {/* Phone — optional */}
             <div className="space-y-1.5">
               <Label className="text-sm font-semibold">
-                Taleefanka / Phone Number *
+                Taleefanka / Phone Number{" "}
+                <span className="text-muted-foreground font-normal text-xs">(ikhtiyaari / optional)</span>
               </Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -310,7 +307,6 @@ function InquiryModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="pl-9 rounded-full"
-                  required
                 />
               </div>
             </div>

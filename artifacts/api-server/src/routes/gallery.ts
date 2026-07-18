@@ -446,10 +446,6 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
   const { slug } = req.params;
   const { customerPhone, quantity, customerNotes } = req.body ?? {};
 
-  if (!customerPhone?.toString().trim()) {
-    return res.status(400).json({ error: "customerPhone is required" });
-  }
-
   try {
     // Fetch product + cover image
     const [product] = await db
