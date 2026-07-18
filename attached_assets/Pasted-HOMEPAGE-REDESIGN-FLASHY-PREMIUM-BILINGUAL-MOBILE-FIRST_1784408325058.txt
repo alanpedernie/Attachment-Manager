@@ -1,0 +1,444 @@
+HOMEPAGE REDESIGN — FLASHY, PREMIUM, BILINGUAL, MOBILE-FIRST
+
+Please redesign the PUBLIC homepage and the Member Benefits popup.
+
+The goal is to make Dalbo iyo Faa’iido feel exciting, modern, premium, colourful, and shopping-focused — not plain, corporate, or text-heavy.
+
+IMPORTANT:
+
+- Keep the existing Dalbo iyo Faa’iido brand identity.
+- Do not copy SHEIN or any other company exactly.
+- Create an original design.
+- Keep all customer-facing homepage content bilingual:
+  Somali first, English second.
+- Do not redesign Admin, Agent, or International Partner pages.
+- Browsing must remain available without registration.
+- Registration must be encouraged through real benefits, never forced.
+
+====================================================
+1. FULLY BILINGUAL MEMBER BENEFITS POPUP
+====================================================
+
+The current popup is only partly bilingual.
+
+Every single line must appear in both Somali and English.
+
+Use Somali first, followed by English.
+
+Popup headline:
+
+“Xubin noqo oo dalabkaaga fududee”
+“Create a free account and make ordering easier”
+
+Subtitle:
+
+“Samee akoon bilaash ah si aad dalabkaaga, fariimahaaga iyo qiimeyaashaada hal meel uga maamusho.”
+“Create a free account to manage your requests, messages, and quotations in one place.”
+
+Benefits:
+
+- “La soco codsiyada qiimaha”
+  “Track price requests”
+
+- “Hel qiimeyaasha iyo jawaabaha”
+  “Receive quotations and replies”
+
+- “Kaydi alaabta aad jeceshahay”
+  “Save favourite products”
+
+- “Arag taariikhda dalabyada”
+  “View your order history”
+
+- “Dalbo si dhakhso leh marka xigta”
+  “Order faster next time”
+
+- “Hel dalabyo gaar u ah xubnaha”
+  “Receive member-only offers”
+
+Primary button:
+
+“Samee Akoon Bilaash ah”
+“Create Free Account”
+
+Secondary button:
+
+“Sii Wad Daawashada”
+“Continue Browsing”
+
+Do not leave any English-only or Somali-only benefit text inside the popup.
+
+====================================================
+2. MAKE THE POPUP FLASHY BUT NOT ANNOYING
+====================================================
+
+The popup should feel exciting and premium.
+
+Use:
+
+- A modern bottom-sheet design
+- Soft gradient background
+- Deep navy, warm gold, emerald, ivory, and subtle rose accents
+- Large rounded corners
+- Clean icons for each benefit
+- Strong headline hierarchy
+- Subtle entrance animation
+- Soft shadow
+- Clear close button
+- Animated primary CTA
+- Small decorative shapes or glow effects
+
+Do not:
+
+- Cover the full screen
+- Use flashing effects
+- Use aggressive countdowns
+- Use fake discounts
+- Make it difficult to close
+- Show it immediately when the homepage loads
+
+Display rules:
+
+- Show after approximately 8–12 seconds
+- Or after the visitor has browsed several products
+- Show only once per session
+- Do not show again immediately after dismissal
+- Never show it to logged-in users
+
+====================================================
+3. REDESIGN THE HOMEPAGE TO FEEL LIKE A REAL MARKETPLACE
+====================================================
+
+The current homepage feels too dark, flat, and text-heavy.
+
+Create a more colourful, dynamic, and premium shopping homepage.
+
+The homepage should immediately show:
+
+- Attractive real products
+- Product categories
+- A clear “Ask for Price” flow
+- The benefits of becoming a member
+
+Use a balanced colour system:
+
+- Deep navy for trust
+- Warm gold for premium highlights
+- Emerald for positive actions
+- Ivory and warm beige backgrounds
+- Soft rose or burgundy accents for fashion and wedding sections
+- White product cards for contrast
+
+Avoid using one dark blue colour across the entire page.
+
+====================================================
+4. NEW HERO SECTION
+====================================================
+
+Replace the current large text-heavy hero with a visually stronger shopping hero.
+
+Use:
+
+- One strong background image or rotating promotional visuals
+- Gradient overlay for readability
+- Short bilingual headline
+- Two clear CTAs
+- Country or sourcing badges
+
+Suggested headline:
+
+“Adduunka Ka Dalbo — Si Fudud oo Ammaan ah”
+“Order from Around the World — Simply and Safely”
+
+Suggested supporting text:
+
+“Ka hel alaab Shiinaha, Turkiga, Dubai iyo suuqyo kale.”
+“Find products from China, Türkiye, Dubai, and other global markets.”
+
+Primary CTA:
+
+“Soo Gudbi Sawir”
+“Upload a Product Image”
+
+Secondary CTA:
+
+“Daawo Alaabta”
+“Browse Products”
+
+Show small sourcing badges:
+
+- China
+- Türkiye
+- Dubai
+- Global Sourcing
+
+Keep the hero compact enough that customers can see products shortly after landing.
+
+====================================================
+5. SHOW PRODUCTS IMMEDIATELY ON THE HOMEPAGE
+====================================================
+
+Published products must appear directly on the homepage.
+
+Add visually distinct sections such as:
+
+- “Alaab Cusub / New Arrivals”
+- “Aroos & Meher / Wedding & Bridal”
+- “Dharka Dumarka / Women’s Fashion”
+- “Alaabta Caanka ah / Trending”
+- “Xulasho Premium ah / Premium Collection”
+- “Alaab La Doortay / Featured Products”
+
+Each section should use:
+
+- Horizontal mobile carousel or attractive product grid
+- Large product images
+- Smooth scrolling
+- Section-specific accent colours
+- “View All” button
+
+For image-only products:
+
+Show:
+
+- Product image
+- Category badge when useful
+- Favourite icon
+- “Weydii Qiimaha / Ask for Price”
+
+Do not show:
+
+- $0.00
+- Empty names
+- Empty descriptions
+- Broken placeholders
+- “Order Now”
+
+The only customer action for products should remain:
+
+“Weydii Qiimaha / Ask for Price”
+
+====================================================
+6. PRODUCT CARD DESIGN
+====================================================
+
+Make product cards more visually attractive.
+
+Use:
+
+- Large image-first layout
+- Rounded corners
+- Soft shadows
+- Category badges
+- Heart icon
+- Small premium, trending, or new badges
+- Subtle hover or tap animation
+- Consistent image ratios
+- Clean spacing
+
+The product image should be the main focus.
+
+If a product has no name or price, the card must still look intentional and complete.
+
+====================================================
+7. CATEGORY DISCOVERY
+====================================================
+
+Add a colourful category row near the top of the homepage.
+
+Example categories:
+
+- Wedding
+- Women’s Fashion
+- Men’s Fashion
+- Beauty
+- Shoes
+- Electronics
+- Home
+- New Arrivals
+
+Use:
+
+- Circular or rounded category images
+- Bilingual labels
+- Horizontal scrolling on mobile
+- Distinct accent colours
+
+A product may appear in multiple categories without duplication.
+
+====================================================
+8. MEMBER BENEFIT BANNER ON THE HOMEPAGE
+====================================================
+
+Add a smaller bilingual member-benefit banner between product sections.
+
+Suggested text:
+
+“Samee akoon bilaash ah si aad ula socoto qiimeyaasha, fariimaha iyo dalabyada.”
+“Create a free account to track quotations, messages, and orders.”
+
+Benefits can be shown as small icons:
+
+- Track requests
+- Save favourites
+- Receive replies
+- View order history
+
+Buttons:
+
+- “Samee Akoon Bilaash ah / Create Free Account”
+- “Wax Badan Baro / Learn More”
+
+The banner should feel colourful and premium, not like a plain information box.
+
+====================================================
+9. FAVOURITES
+====================================================
+
+Allow visitors to tap the heart icon.
+
+If the visitor is not logged in:
+
+- Save the favourite temporarily for the current session
+- Show a small bilingual message:
+
+“Samee akoon bilaash ah si aad alaabtan si joogto ah u kaydiso.”
+“Create a free account to save this product permanently.”
+
+Do not block browsing.
+
+After registration, transfer temporary favourites to the new account where possible.
+
+====================================================
+10. BILINGUAL CONSISTENCY
+====================================================
+
+All public homepage content must follow the same bilingual pattern:
+
+Somali first
+English second
+
+This includes:
+
+- Buttons
+- Product-section headings
+- Category labels
+- Popup benefits
+- Member banners
+- Empty states
+- Success messages
+- Error messages
+- Favourite prompts
+- Ask for Price forms
+
+Do not mix languages inconsistently.
+
+====================================================
+11. MOBILE-FIRST EXPERIENCE
+====================================================
+
+Most visitors will use phones.
+
+Optimize for:
+
+- iPhone Safari
+- Android Chrome
+- WeChat browser where relevant
+- Slow mobile connections
+- One-handed use
+- Large tap targets
+- Readable bilingual text
+- Smooth horizontal carousels
+
+Avoid oversized text blocks and excessive vertical scrolling.
+
+====================================================
+12. PERFORMANCE
+====================================================
+
+Keep the homepage fast.
+
+Use:
+
+- Responsive image sizes
+- Optimized thumbnails
+- Lazy loading
+- Loading skeletons
+- Limited product count per section
+- No broken image icons
+- No heavy animation libraries unless already available
+
+====================================================
+13. REGISTRATION FLOW
+====================================================
+
+When a visitor clicks Create Free Account:
+
+- Preserve the product or homepage position they came from
+- Preserve any selected favourite
+- Preserve any pending Ask for Price request
+- Return them to the relevant product or homepage section after registration
+
+Do not send them to an unrelated empty dashboard.
+
+====================================================
+14. ADMIN CONTROL
+====================================================
+
+Reuse the existing merchandising controls:
+
+- Featured
+- Trending
+- New Arrival
+- Premium
+- Best Seller
+- Pinned
+- Hidden
+- Display Order
+- Multiple categories
+
+Admin should control which products appear in homepage sections.
+
+Do not create duplicate product records.
+
+====================================================
+FINAL EXPERIENCE
+====================================================
+
+The homepage should feel:
+
+- Colourful
+- Premium
+- Modern
+- Fashion-focused
+- Trustworthy
+- Easy to browse
+- Clearly bilingual
+- More exciting than the current dark layout
+
+The intended flow is:
+
+Visitor opens homepage
+
+↓
+
+Immediately sees attractive products and categories
+
+↓
+
+Browses freely
+
+↓
+
+Sees a colourful bilingual member-benefit message
+
+↓
+
+May create a free account voluntarily
+
+↓
+
+Clicks “Weydii Qiimaha / Ask for Price” on a product
+
+The design should persuade through beauty and usefulness, never through pressure.
+
+Create a rollback-safe checkpoint before implementation.
