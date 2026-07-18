@@ -1,0 +1,247 @@
+HOMEPAGE IMPROVEMENT — MEMBER BENEFITS + PRODUCT DISCOVERY
+
+Please improve the public homepage so first-time visitors immediately understand:
+
+1. They can browse attractive products without creating an account.
+2. Creating a free account gives them useful benefits.
+3. Registration is optional and must never block browsing.
+
+Do not copy SHEIN’s branding or exact design.
+Create an original Dalbo iyo Faa’iido version using our existing colors, typography, and mobile-first layout.
+
+====================================================
+1. HOMEPAGE PRODUCT DISCOVERY
+====================================================
+
+Show real published products directly on the homepage.
+
+The visitor should see products immediately after the main hero section, without opening the full gallery first.
+
+Add homepage sections such as:
+
+- New Arrivals
+- Wedding & Bridal
+- Women’s Fashion
+- Trending
+- Featured Products
+
+Each section should use a horizontal mobile carousel or clean product grid.
+
+Each product card should show:
+
+- Product image
+- Product name only when available
+- Category or small badge when useful
+- “Ask for Price” button
+
+For image-only products:
+
+- Show the image normally
+- Do not display an empty name
+- Do not display $0.00
+- Show only:
+  “Ask for Price”
+  Somali: “Weydii Qiimaha”
+
+Clicking a product should open its product detail page.
+
+Clicking “Ask for Price” should open the existing inquiry flow linked to that exact product and image.
+
+====================================================
+2. ADMIN CONTROL OF HOMEPAGE PRODUCTS
+====================================================
+
+Admin must control which products appear on the homepage.
+
+Reuse the existing merchandising settings where possible:
+
+- Featured
+- Pinned
+- Trending
+- New Arrival
+- Best Seller
+- Display Order
+- Hidden
+
+Do not create duplicate products for the homepage.
+
+The same product record should appear in:
+
+- Homepage
+- Product Gallery
+- Category pages
+- Search results
+
+Add an Admin homepage preview if practical.
+
+====================================================
+3. OPTIONAL MEMBER-BENEFIT POPUP
+====================================================
+
+Add a gentle registration benefit popup for visitors who are not logged in.
+
+Important:
+
+- It must not appear immediately.
+- Wait approximately 8–12 seconds, or show it after the visitor has viewed several products.
+- Show it only once per browsing session.
+- Do not show it again immediately after the visitor closes it.
+- The customer must be able to close it easily.
+- Browsing must continue normally after closing it.
+- It must not cover the entire mobile screen.
+
+Suggested headline:
+
+Somali:
+“Xubin noqo oo dalabkaaga fududee”
+
+English:
+“Create a free account and make ordering easier”
+
+Suggested benefits:
+
+- Track all your price requests
+- Receive quotations in your Dalbo Inbox
+- Save favourite products
+- Order faster next time
+- Keep your order and message history
+- Receive member-only offers when available
+
+Buttons:
+
+Primary:
+“Create Free Account”
+Somali: “Samee Akoon Bilaash ah”
+
+Secondary:
+“Continue Browsing”
+Somali: “Sii Wad Daawashada”
+
+Do not use pressure language such as:
+
+- Register now or lose access
+- You must sign up
+- Limited time unless there is a genuine campaign
+- Fake discounts or fake countdown timers
+
+====================================================
+4. SMALL MEMBER BENEFIT BANNER
+====================================================
+
+Also add a smaller non-intrusive homepage banner so the benefits remain visible even when the popup is closed.
+
+Example:
+
+“Free account: track requests, receive quotations, save favourites, and order faster.”
+
+Buttons:
+
+- Create Free Account
+- Learn More
+
+This banner should fit naturally between homepage product sections.
+
+====================================================
+5. FAVOURITES AS A REGISTRATION MOTIVATOR
+====================================================
+
+Allow visitors to tap a heart icon on products.
+
+If the visitor is not logged in:
+
+- Keep the selected favourite temporarily during the session.
+- Open a small message:
+
+“Create a free account to save this product permanently.”
+
+Do not block the visitor from continuing to browse.
+
+After registration, attach the temporarily saved favourites to the new account when possible.
+
+====================================================
+6. REGISTRATION CONVERSION
+====================================================
+
+After the visitor creates an account:
+
+- Return them to the product or homepage position they came from.
+- Preserve the product they were viewing.
+- Preserve any pending “Ask for Price” request.
+- Do not send them to an unrelated empty dashboard.
+
+The account benefits should be real:
+
+- Dalbo Inbox
+- Request tracking
+- Saved products
+- Faster future inquiries
+- Order history
+
+====================================================
+7. PERFORMANCE AND IMAGE QUALITY
+====================================================
+
+The homepage must remain fast on mobile connections.
+
+Use:
+
+- Optimized product thumbnails
+- Lazy loading below the fold
+- Responsive image sizes
+- Loading skeletons
+- No broken image icons
+
+Do not load every product at once.
+
+Load a limited number per homepage section, with:
+
+“View All”
+
+====================================================
+8. ANALYTICS
+====================================================
+
+Track these events without collecting unnecessary private information:
+
+- Homepage product viewed
+- Product opened
+- Ask for Price clicked
+- Registration popup shown
+- Registration popup closed
+- Create Account clicked
+- Registration completed
+
+Admin should eventually be able to see which homepage sections generate the most inquiries.
+
+====================================================
+FINAL CUSTOMER EXPERIENCE
+====================================================
+
+The homepage flow should be:
+
+Visitor arrives
+
+↓
+
+Immediately sees attractive real products
+
+↓
+
+Browses freely without an account
+
+↓
+
+Understands the benefits of a free account
+
+↓
+
+May create an account voluntarily
+
+↓
+
+Can ask for a price on any product
+
+The goal is persuasion through usefulness, not forced registration.
+
+Do not redesign unrelated Admin, Agent, or International Partner pages.
+Create a rollback-safe checkpoint before implementation.

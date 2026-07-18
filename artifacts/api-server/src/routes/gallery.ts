@@ -118,6 +118,8 @@ router.get("/gallery", async (req: Request, res: Response) => {
 
     if (status)   conditions.push(eq(productsTable.status, status));
     if (featured === "true") conditions.push(eq(productsTable.isFeatured, true));
+    // tag filter: matches if the product's tags array contains the given tag slug
+    if (tag) conditions.push(sql`${productsTable.tags} @> ARRAY[${tag}]::text[]`);
     if (q) conditions.push(ilike(productsTable.name, `%${q}%`));
 
     const orderCol = sort === "popular"     ? desc(productsTable.viewCount)
