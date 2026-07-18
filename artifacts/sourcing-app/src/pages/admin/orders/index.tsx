@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { Link, useSearch } from "wouter";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import {
   useListAllOrders,
   getListAllOrdersQueryKey,
   AdminOrder
 } from "@workspace/api-client-react";
-import { authedFetch } from "@/lib/authed-fetch";
 import { format } from "date-fns";
 import { StatusBadge, PlatformBadge } from "@/components/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -19,22 +16,9 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow
 } from "@/components/ui/table";
-import { Loader2, Search, ArrowRight, Clock } from "lucide-react";
+import { Loader2, Search, ArrowRight, Clock, Camera } from "lucide-react";
 import { Bil } from "@/components/bil";
 import { t } from "@/lib/i18n";
-
-type ImageRequestRow = {
-  id: number;
-  ref: string;
-  customerName: string;
-  phoneNumber: string;
-  city: string;
-  quantity: number | null;
-  description: string | null;
-  status: string;
-  createdAt: string;
-  files: { id: number; objectPath: string }[];
-};
 
 const STALE_DAYS = 3;
 const TERMINAL_STATUSES = new Set(["delivered", "cancelled", "rejected"]);
@@ -57,40 +41,19 @@ export default function AdminOrders() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const params: { status?: string; platform?: string } = {};
-  // "stale" is a client-side filter; don't pass it to API
   if (statusFilter !== "all" && statusFilter !== "stale") params.status = statusFilter;
   if (platformFilter !== "all") params.platform = platformFilter;
 
-  const { data: orders, isLoading: ordersLoading } = useListAllOrders(params, {
+  const { data: orders, isLoading } = useListAllOrders(params, {
     query: {
       enabled: user?.role === "admin",
       queryKey: getListAllOrdersQueryKey(params)
     }
   });
 
-  // Fetch image requests — only shown when no platform/status filter is active
-  // (image requests live outside the platform taxonomy and use their own status values)
-  const { data: imageRequests = [], isLoading: irLoading } = useQuery<ImageRequestRow[]>({
-    queryKey: ["admin-image-requests"],
-    queryFn: async () => {
-      const r = await authedFetch("/api/admin/image-requests");
-      if (!r.ok) return [];
-      const data = await r.json();
-      return Array.isArray(data) ? data : [];
-    },
-    enabled: user?.role === "admin",
-    staleTime: 0,
-  });
-
   if (!user || user.role !== "admin") {
     return <div className="p-8 text-center text-destructive">Unauthorized access</div>;
   }
-
-  const isLoading = ordersLoading || irLoading;
-
-  // Image requests only appear when neither filter is active (they have no platform,
-  // and their status values don't correspond to order status values)
-  const showImageRequests = platformFilter === "all" && statusFilter === "all";
 
   const q = searchQuery.toLowerCase();
 
@@ -100,31 +63,11 @@ export default function AdminOrders() {
       q === "" ||
       order.id.toString().includes(q) ||
       order.customerEmail?.toLowerCase().includes(q) ||
-      order.productName?.toLowerCase().includes(q)
+      order.customerName?.toLowerCase().includes(q) ||
+      order.productName?.toLowerCase().includes(q) ||
+      (order as any).ref?.toLowerCase().includes(q) ||
+      (order as any).customerPhone?.includes(q)
     );
-  });
-
-  const filteredIRs = showImageRequests && statusFilter !== "stale"
-    ? imageRequests.filter(ir =>
-        q === "" ||
-        ir.ref.toLowerCase().includes(q) ||
-        ir.customerName.toLowerCase().includes(q) ||
-        ir.phoneNumber.includes(q)
-      )
-    : [];
-
-  // Merge and sort newest first
-  type Row =
-    | { kind: "order"; order: AdminOrder }
-    | { kind: "ir"; ir: ImageRequestRow };
-
-  const merged: Row[] = [
-    ...filteredOrders.map(o => ({ kind: "order" as const, order: o })),
-    ...filteredIRs.map(ir => ({ kind: "ir" as const, ir })),
-  ].sort((a, b) => {
-    const ta = a.kind === "order" ? a.order.createdAt : a.ir.createdAt;
-    const tb = b.kind === "order" ? b.order.createdAt : b.ir.createdAt;
-    return new Date(tb).getTime() - new Date(ta).getTime();
   });
 
   return (
@@ -141,7 +84,7 @@ export default function AdminOrders() {
         <div className="relative flex-1 w-full">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Raadi ID, email, ama magaca alaabta… (Search by ID, email, or product)"
+            placeholder="Raadi ID, email, magac, taleefoon… (Search by ID, email, name, or phone)"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 w-full bg-background"
@@ -177,6 +120,7 @@ export default function AdminOrders() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Dhammaan — All</SelectItem>
+              <SelectItem value="image">📷 Image (Dalbo)</SelectItem>
               <SelectItem value="Alibaba">Alibaba</SelectItem>
               <SelectItem value="AliExpress">AliExpress</SelectItem>
               <SelectItem value="SHEIN">SHEIN</SelectItem>
@@ -195,63 +139,48 @@ export default function AdminOrders() {
         <>
           {/* Mobile card list */}
           <div className="md:hidden space-y-3">
-            {merged.map((row) => {
-              if (row.kind === "order") {
-                const order = row.order;
-                const stale = isStaleOrder(order);
-                return (
-                  <Link key={`o-${order.id}`} href={`/admin/orders/${order.id}`}>
-                    <div className={`bg-card border rounded-xl p-4 shadow-sm active:opacity-70 transition-opacity ${stale ? "border-amber-400 dark:border-amber-600" : ""}`}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium truncate">{order.productName || "—"}</p>
-                          <p className="text-xs text-muted-foreground">
-                            #{order.id.toString().padStart(5, "0")} · {order.customerEmail}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {format(new Date(order.createdAt), "MMM d, yyyy")}
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end gap-1 shrink-0">
-                          {stale && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 text-[10px] font-semibold px-2 py-0.5 leading-none">
-                              <Clock className="h-2.5 w-2.5" /> Stale
-                            </span>
-                          )}
-                          <StatusBadge status={order.status} />
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 mt-2">
-                        <PlatformBadge platform={order.platform} />
-                        <span className="text-xs text-muted-foreground">Tirada: {order.quantity}</span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              }
-
-              // Image request card
-              const ir = row.ir;
+            {filteredOrders.map((order) => {
+              const stale = isStaleOrder(order);
+              const isImageOrder = order.platform === "image";
               return (
-                <Link key={`ir-${ir.id}`} href="/admin/image-requests">
-                  <div className="bg-card border rounded-xl p-4 shadow-sm active:opacity-70 transition-opacity">
+                <Link key={order.id} href={`/admin/orders/${order.id}`}>
+                  <div className={`bg-card border rounded-xl p-4 shadow-sm active:opacity-70 transition-opacity ${stale ? "border-amber-400 dark:border-amber-600" : ""}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="font-medium truncate">{ir.customerName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {ir.ref} · {ir.phoneNumber}
-                        </p>
+                        {isImageOrder ? (
+                          <>
+                            <div className="flex items-center gap-1.5 mb-0.5">
+                              <Camera className="h-3.5 w-3.5 text-violet-500 shrink-0" />
+                              <p className="font-medium truncate">{(order as any).customerName || order.customerName || "—"}</p>
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {(order as any).ref || `#${order.id.toString().padStart(5, "0")}`} · {(order as any).customerPhone}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-medium truncate">{order.productName || "—"}</p>
+                            <p className="text-xs text-muted-foreground">
+                              #{order.id.toString().padStart(5, "0")} · {order.customerEmail}
+                            </p>
+                          </>
+                        )}
                         <p className="text-xs text-muted-foreground mt-0.5">
-                          {format(new Date(ir.createdAt), "MMM d, yyyy")}
+                          {format(new Date(order.createdAt), "MMM d, yyyy")}
                         </p>
                       </div>
-                      <StatusBadge status={ir.status} />
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {stale && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 text-[10px] font-semibold px-2 py-0.5 leading-none">
+                            <Clock className="h-2.5 w-2.5" /> Stale
+                          </span>
+                        )}
+                        <StatusBadge status={order.status} />
+                      </div>
                     </div>
                     <div className="flex items-center gap-2 mt-2">
-                      <Badge variant="secondary" className="text-[11px]">Image Request</Badge>
-                      {ir.quantity != null && (
-                        <span className="text-xs text-muted-foreground">Tirada: {ir.quantity}</span>
-                      )}
+                      <PlatformBadge platform={order.platform} />
+                      <span className="text-xs text-muted-foreground">Tirada: {order.quantity}</span>
                     </div>
                   </div>
                 </Link>
@@ -274,79 +203,66 @@ export default function AdminOrders() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {merged.map((row) => {
-                  if (row.kind === "order") {
-                    const order = row.order;
-                    const stale = isStaleOrder(order);
-                    return (
-                      <TableRow key={`o-${order.id}`} className={`group transition-colors ${stale ? "bg-amber-50/50 dark:bg-amber-950/20" : ""}`}>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          #{order.id.toString().padStart(5, "0")}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          <div className="font-medium">{order.customerName || "—"}</div>
-                          <div className="text-xs text-muted-foreground truncate max-w-[180px]">{order.customerEmail}</div>
-                        </TableCell>
-                        <TableCell className="font-medium max-w-[160px] truncate">
-                          {order.productName || "—"}
-                          <div className="text-xs text-muted-foreground font-normal">
-                            {t("product.quantity").so}: {order.quantity}
-                          </div>
-                        </TableCell>
-                        <TableCell><PlatformBadge platform={order.platform} /></TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
-                          {format(new Date(order.createdAt), "MMM d, yyyy")}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <StatusBadge status={order.status} />
-                            {stale && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 text-[10px] font-semibold px-2 py-0.5 leading-none w-fit">
-                                <Clock className="h-2.5 w-2.5" /> Stale {STALE_DAYS}d+
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button asChild variant="ghost" size="sm" className="group-hover:bg-primary group-hover:text-primary-foreground">
-                            <Link href={`/admin/orders/${order.id}`}>
-                              Fiiri <ArrowRight className="ml-1 h-4 w-4" />
-                            </Link>
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  }
-
-                  // Image request row
-                  const ir = row.ir;
+                {filteredOrders.map((order) => {
+                  const stale = isStaleOrder(order);
+                  const isImageOrder = order.platform === "image";
+                  const ref = (order as any).ref;
+                  const customerPhone = (order as any).customerPhone;
+                  const customerCity = (order as any).customerCity;
                   return (
-                    <TableRow key={`ir-${ir.id}`} className="group transition-colors">
+                    <TableRow key={order.id} className={`group transition-colors ${stale ? "bg-amber-50/50 dark:bg-amber-950/20" : ""}`}>
                       <TableCell className="font-mono text-xs text-muted-foreground">
-                        {ir.ref}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        <div className="font-medium">{ir.customerName}</div>
-                        <div className="text-xs text-muted-foreground">{ir.phoneNumber} · {ir.city}</div>
-                      </TableCell>
-                      <TableCell className="max-w-[160px]">
-                        <div className="truncate text-sm">{ir.description || "—"}</div>
-                        {ir.quantity != null && (
-                          <div className="text-xs text-muted-foreground font-normal">
-                            {t("product.quantity").so}: {ir.quantity}
-                          </div>
+                        {ref ? (
+                          <span className="font-bold text-primary">{ref}</span>
+                        ) : (
+                          `#${order.id.toString().padStart(5, "0")}`
                         )}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary" className="text-[11px] whitespace-nowrap">Image Request</Badge>
+                      <TableCell className="text-sm">
+                        {isImageOrder ? (
+                          <>
+                            <div className="font-medium flex items-center gap-1">
+                              <Camera className="h-3 w-3 text-violet-500 shrink-0" />
+                              {order.customerName || (order as any).customerName || "—"}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {customerPhone}{customerCity ? ` · ${customerCity}` : ""}
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div className="font-medium">{order.customerName || "—"}</div>
+                            <div className="text-xs text-muted-foreground truncate max-w-[180px]">{order.customerEmail}</div>
+                          </>
+                        )}
                       </TableCell>
+                      <TableCell className="font-medium max-w-[160px] truncate">
+                        {isImageOrder ? (
+                          <span className="text-muted-foreground text-xs italic">Image Request</span>
+                        ) : (
+                          order.productName || "—"
+                        )}
+                        <div className="text-xs text-muted-foreground font-normal">
+                          {t("product.quantity").so}: {order.quantity}
+                        </div>
+                      </TableCell>
+                      <TableCell><PlatformBadge platform={order.platform} /></TableCell>
                       <TableCell className="text-muted-foreground text-sm">
-                        {format(new Date(ir.createdAt), "MMM d, yyyy")}
+                        {format(new Date(order.createdAt), "MMM d, yyyy")}
                       </TableCell>
-                      <TableCell><StatusBadge status={ir.status} /></TableCell>
+                      <TableCell>
+                        <div className="flex flex-col gap-1">
+                          <StatusBadge status={order.status} />
+                          {stale && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 text-[10px] font-semibold px-2 py-0.5 leading-none w-fit">
+                              <Clock className="h-2.5 w-2.5" /> Stale {STALE_DAYS}d+
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-right">
                         <Button asChild variant="ghost" size="sm" className="group-hover:bg-primary group-hover:text-primary-foreground">
-                          <Link href="/admin/image-requests">
+                          <Link href={`/admin/orders/${order.id}`}>
                             Fiiri <ArrowRight className="ml-1 h-4 w-4" />
                           </Link>
                         </Button>
@@ -357,7 +273,7 @@ export default function AdminOrders() {
               </TableBody>
             </Table>
 
-            {merged.length === 0 && (
+            {filteredOrders.length === 0 && (
               <div className="py-12 text-center text-muted-foreground">
                 <p className="font-medium">Dalabaad la'aan</p>
                 <p className="text-sm">No orders match the current filters.</p>

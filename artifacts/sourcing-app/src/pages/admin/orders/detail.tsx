@@ -254,7 +254,15 @@ export default function AdminOrderDetail() {
             <h1 className="text-3xl font-bold tracking-tight">Order #{order.id.toString().padStart(5, "0")}</h1>
             <StatusBadge status={order.status} />
           </div>
-          <p className="text-muted-foreground">Customer: {order.customerName} ({order.customerEmail})</p>
+          {(order as any).customerId ? (
+            <p className="text-muted-foreground">Customer: {order.customerName} ({order.customerEmail})</p>
+          ) : (
+            <p className="text-muted-foreground">
+              Guest: <strong>{order.customerName || (order as any).customerName}</strong>
+              {(order as any).customerPhone && <> · {(order as any).customerPhone}</>}
+              {(order as any).customerCity && <> · {(order as any).customerCity}</>}
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {(order.status === "cancelled" || order.status === "cancellation_requested") && (
@@ -369,21 +377,48 @@ export default function AdminOrderDetail() {
                   <span className="text-muted-foreground">Platform</span>
                   <PlatformBadge platform={order.platform} className="scale-90 origin-right" />
                 </div>
+                {/* Guest customer info for image orders */}
+                {!(order as any).customerId && (
+                  <>
+                    {(order as any).customerPhone && (
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-muted-foreground">Phone</span>
+                        <span className="font-medium">{(order as any).customerPhone}</span>
+                      </div>
+                    )}
+                    {(order as any).customerCity && (
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-muted-foreground">City</span>
+                        <span className="font-medium">{(order as any).customerCity}</span>
+                      </div>
+                    )}
+                    {(order as any).ref && (
+                      <div className="flex justify-between border-b pb-2">
+                        <span className="text-muted-foreground">Ref</span>
+                        <span className="font-mono font-bold text-primary">{(order as any).ref}</span>
+                      </div>
+                    )}
+                  </>
+                )}
                 <div className="flex justify-between border-b pb-2">
                   <span className="text-muted-foreground">Quantity</span>
                   <span className="font-medium">{order.quantity}</span>
                 </div>
-                <div className="flex justify-between border-b pb-2">
-                  <span className="text-muted-foreground">Name</span>
-                  <span className="font-medium text-right max-w-[200px] truncate">{order.productName || "—"}</span>
-                </div>
-                <div className="flex justify-between border-b pb-2">
-                  <span className="text-muted-foreground">Color/Size</span>
-                  <span className="font-medium">{[order.color, order.size].filter(Boolean).join(" / ") || "—"}</span>
-                </div>
+                {order.productName && (
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-muted-foreground">Name</span>
+                    <span className="font-medium text-right max-w-[200px] truncate">{order.productName}</span>
+                  </div>
+                )}
+                {(order.color || order.size) && (
+                  <div className="flex justify-between border-b pb-2">
+                    <span className="text-muted-foreground">Color/Size</span>
+                    <span className="font-medium">{[order.color, order.size].filter(Boolean).join(" / ") || "—"}</span>
+                  </div>
+                )}
                 {order.customerNotes && (
                   <div>
-                    <span className="text-muted-foreground block mb-1">Notes</span>
+                    <span className="text-muted-foreground block mb-1">Notes / Description</span>
                     <p className="bg-secondary p-2 rounded text-xs">{order.customerNotes}</p>
                   </div>
                 )}

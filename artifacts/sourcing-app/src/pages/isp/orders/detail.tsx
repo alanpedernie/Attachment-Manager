@@ -15,13 +15,18 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Loader2, ArrowLeft, Send, Globe, Lock, ShieldCheck, Save, ExternalLink,
   MessageSquare, AlertTriangle, User, Package, ChevronDown, ChevronUp,
+  CheckCircle2, XCircle, Phone,
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
 type IspOrderDetail = {
   id: number;
-  customerId: string;
+  customerId: string | null;
+  ref: string | null;
+  customerPhone: string | null;
+  customerName: string | null;
+  customerCity: string | null;
   platform: string;
   status: string;
   productName: string | null;
@@ -35,10 +40,14 @@ type IspOrderDetail = {
   purchasedProductDetails: string | null;
   internalSourcingNotes: string | null;
   ispId: string | null;
+  foundProduct: boolean | null;
+  finalPrice: string | null;
+  availability: string | null;
+  leadTime: string | null;
   createdAt: string;
   updatedAt: string;
   customer: { email: string | null; firstName: string | null; lastName: string | null } | null;
-  images: { id: number; objectPath: string }[];
+  images: { id: number; objectPath: string; uploadedBy?: string }[];
   messages: IspMessage[];
   quotation: any | null;
   payment: any | null;
@@ -76,6 +85,10 @@ async function updateSourcing(orderId: number, data: {
   supplierLink?: string;
   purchasedProductDetails?: string;
   internalSourcingNotes?: string;
+  foundProduct?: boolean | null;
+  finalPrice?: string;
+  availability?: string;
+  leadTime?: string;
 }) {
   const res = await authedFetch(`/api/isp/orders/${orderId}/sourcing`, {
     method: "PATCH",
@@ -133,6 +146,10 @@ export default function IspOrderDetail() {
     supplierLink: "",
     purchasedProductDetails: "",
     internalSourcingNotes: "",
+    foundProduct: null as boolean | null,
+    finalPrice: "",
+    availability: "",
+    leadTime: "",
   });
 
   const { data: order, isLoading } = useQuery({
@@ -159,6 +176,10 @@ export default function IspOrderDetail() {
         supplierLink: order.supplierLink || "",
         purchasedProductDetails: order.purchasedProductDetails || "",
         internalSourcingNotes: order.internalSourcingNotes || "",
+        foundProduct: order.foundProduct ?? null,
+        finalPrice: order.finalPrice || "",
+        availability: order.availability || "",
+        leadTime: order.leadTime || "",
       });
     }
   }, [order]);
@@ -203,13 +224,23 @@ export default function IspOrderDetail() {
         </Link>
         <div className="flex items-center gap-3 mb-1">
           <h1 className="text-3xl font-bold tracking-tight">
-            Order #{order.id.toString().padStart(5, "0")}
+            {order.ref ? (
+              <span className="font-mono">{order.ref}</span>
+            ) : (
+              `Order #${order.id.toString().padStart(5, "0")}`
+            )}
           </h1>
           <StatusBadge status={order.status} />
         </div>
         <p className="text-muted-foreground">
-          Customer: {order.customer?.firstName} {order.customer?.lastName} ({order.customer?.email})
-          · Created {format(new Date(order.createdAt), "MMM d, yyyy")}
+          {order.customer ? (
+            <>Customer: {order.customer.firstName} {order.customer.lastName} ({order.customer.email})</>
+          ) : (
+            <>Guest: <strong>{order.customerName}</strong>
+              {order.customerPhone && <><Phone className="inline h-3 w-3 mx-1" />{order.customerPhone}</>}
+              {order.customerCity && <> · {order.customerCity}</>}</>
+          )}
+          {" · "} Created {format(new Date(order.createdAt), "MMM d, yyyy")}
         </p>
       </div>
 
@@ -361,6 +392,65 @@ export default function IspOrderDetail() {
                       rows={4}
                     />
                   </div>
+                  {/* Sourcing result fields — visible to customer on track page */}
+                  {order.platform === "image" && (
+                    <div className="border-t pt-4 space-y-3">
+                      <p className="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Sourcing Result (shown to customer)</p>
+                      <div className="flex items-center gap-3">
+                        <Label className="text-sm shrink-0">Found Product?</Label>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={sourcing.foundProduct === true ? "default" : "outline"}
+                            className={sourcing.foundProduct === true ? "bg-emerald-600 hover:bg-emerald-700" : ""}
+                            onClick={() => setSourcing({ ...sourcing, foundProduct: true })}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Yes
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={sourcing.foundProduct === false ? "destructive" : "outline"}
+                            onClick={() => setSourcing({ ...sourcing, foundProduct: false })}
+                          >
+                            <XCircle className="h-3.5 w-3.5 mr-1" /> No
+                          </Button>
+                          {sourcing.foundProduct !== null && (
+                            <Button type="button" size="sm" variant="ghost" onClick={() => setSourcing({ ...sourcing, foundProduct: null })}>
+                              Clear
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="grid sm:grid-cols-3 gap-3">
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Price (e.g. $25 USD)</Label>
+                          <Input
+                            value={sourcing.finalPrice}
+                            onChange={(e) => setSourcing({ ...sourcing, finalPrice: e.target.value })}
+                            placeholder="e.g. $25 USD"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Availability</Label>
+                          <Input
+                            value={sourcing.availability}
+                            onChange={(e) => setSourcing({ ...sourcing, availability: e.target.value })}
+                            placeholder="e.g. In stock"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs">Lead Time</Label>
+                          <Input
+                            value={sourcing.leadTime}
+                            onChange={(e) => setSourcing({ ...sourcing, leadTime: e.target.value })}
+                            placeholder="e.g. 7-10 days"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <div className="flex gap-3 pt-2">
                     <Button
                       className="bg-violet-600 hover:bg-violet-700 text-white"

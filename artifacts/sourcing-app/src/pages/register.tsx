@@ -40,7 +40,7 @@ export default function Register() {
       // If a phone number was provided, link any previous image requests made with that number
       if (phoneNumber.trim()) {
         try {
-          await authedFetch("/api/image-requests/link", {
+          await authedFetch("/api/orders/link", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ phoneNumber: phoneNumber.trim() }),

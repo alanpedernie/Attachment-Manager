@@ -307,7 +307,7 @@ function ImageRequestSection() {
 
   async function uploadFile(file: File): Promise<string> {
     const compressed = await compressImage(file);
-    const res = await fetch(`${import.meta.env.BASE_URL}api/image-requests/upload-url`, {
+    const res = await fetch(`${import.meta.env.BASE_URL}api/orders/upload-url`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
     });
@@ -335,15 +335,16 @@ function ImageRequestSection() {
       const objectPaths = await Promise.all(previews.map((p) => uploadFile(p.file)));
 
       // Submit request
-      const res = await fetch(`${import.meta.env.BASE_URL}api/image-requests`, {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          platform: "image",
           customerName: name.trim(),
-          phoneNumber: phone.trim(),
-          city,
+          customerPhone: phone.trim(),
+          customerCity: city,
           quantity: quantity ? parseInt(quantity, 10) : undefined,
-          description: description.trim() || undefined,
+          customerNotes: description.trim() || undefined,
           objectPaths,
         }),
       });

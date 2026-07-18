@@ -345,9 +345,12 @@ export const ListAllOrdersQueryParams = zod.object({
 
 export const ListAllOrdersResponseItem = zod.object({
   "id": zod.number(),
-  "customerId": zod.string(),
+  "customerId": zod.string().nullable().optional(),
+  "ref": zod.string().nullable().optional(),
   "customerEmail": zod.string().nullish(),
   "customerName": zod.string().nullish(),
+  "customerPhone": zod.string().nullable().optional(),
+  "customerCity": zod.string().nullable().optional(),
   "platform": zod.string(),
   "status": zod.string(),
   "productName": zod.string().nullish(),
@@ -359,6 +362,10 @@ export const ListAllOrdersResponseItem = zod.object({
   "supplierName": zod.string().nullish(),
   "supplierLink": zod.string().nullish(),
   "purchasedProductDetails": zod.string().nullish(),
+  "foundProduct": zod.boolean().nullable().optional(),
+  "finalPrice": zod.string().nullable().optional(),
+  "availability": zod.string().nullable().optional(),
+  "leadTime": zod.string().nullable().optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "imageCount": zod.number()
@@ -375,9 +382,12 @@ export const AdminGetOrderParams = zod.object({
 
 export const AdminGetOrderResponse = zod.object({
   "id": zod.number(),
-  "customerId": zod.string(),
+  "customerId": zod.string().nullable().optional(),
+  "ref": zod.string().nullable().optional(),
   "customerEmail": zod.string().nullish(),
   "customerName": zod.string().nullish(),
+  "customerPhone": zod.string().nullable().optional(),
+  "customerCity": zod.string().nullable().optional(),
   "platform": zod.string(),
   "status": zod.string(),
   "productName": zod.string().nullish(),
@@ -389,12 +399,18 @@ export const AdminGetOrderResponse = zod.object({
   "supplierName": zod.string().nullish(),
   "supplierLink": zod.string().nullish(),
   "purchasedProductDetails": zod.string().nullish(),
+  "ispId": zod.string().nullable().optional(),
+  "foundProduct": zod.boolean().nullable().optional(),
+  "finalPrice": zod.string().nullable().optional(),
+  "availability": zod.string().nullable().optional(),
+  "leadTime": zod.string().nullable().optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "images": zod.array(zod.object({
   "id": zod.number(),
   "orderId": zod.number(),
   "objectPath": zod.string(),
+  "uploadedBy": zod.string().optional(),
   "createdAt": zod.coerce.date()
 })),
   "messages": zod.array(zod.object({
@@ -404,6 +420,7 @@ export const AdminGetOrderResponse = zod.object({
   "senderRole": zod.string(),
   "senderName": zod.string().nullish(),
   "content": zod.string(),
+  "isInternal": zod.boolean().optional(),
   "createdAt": zod.coerce.date()
 })),
   "quotation": zod.union([zod.object({
@@ -435,12 +452,16 @@ export const AdminUpdateOrderBody = zod.object({
   "status": zod.string().optional(),
   "supplierName": zod.string().nullish(),
   "supplierLink": zod.string().nullish(),
-  "purchasedProductDetails": zod.string().nullish()
+  "purchasedProductDetails": zod.string().nullish(),
+  "foundProduct": zod.boolean().nullable().optional(),
+  "finalPrice": zod.string().nullish(),
+  "availability": zod.string().nullish(),
+  "leadTime": zod.string().nullish()
 })
 
 export const AdminUpdateOrderResponse = zod.object({
   "id": zod.number(),
-  "customerId": zod.string(),
+  "customerId": zod.string().nullable().optional(),
   "customerEmail": zod.string().nullish(),
   "customerName": zod.string().nullish(),
   "platform": zod.string(),

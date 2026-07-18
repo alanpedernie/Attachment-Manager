@@ -1,0 +1,138 @@
+URGENT PRODUCTION BUG — AGENT APPLICATION SUBMIT BUTTON DOES NOTHING
+
+Do not work on the unified Orders/Image Requests refactor until this is fixed and verified.
+
+A real logged-in user has completed the Agent Application form and accepted both required agreements.
+
+When they tap:
+
+“Dir codsiga — Submit Application”
+
+nothing happens.
+
+There is no success message, no error message, no redirect, and no application appears for Admin.
+
+This must be investigated as a real production bug, not as a UI feature request.
+
+====================================================
+USER DETAILS FOR TESTING
+====================================================
+
+The applicant is logged in with:
+
+cadnankabud@gmail.com
+
+The form contains real applicant data and saved progress is visible.
+
+Do not create a test application.
+Use this real user and the existing saved application data to verify the fix.
+
+====================================================
+INVESTIGATE THE COMPLETE SUBMISSION FLOW
+====================================================
+
+Please trace the submission from beginning to end:
+
+1. Confirm the Submit Application button has an active click/submit handler.
+2. Confirm it is inside the correct form or explicitly calls the submit function.
+3. Check whether any hidden validation error prevents submission.
+4. Check all required fields and identify any invalid or missing field.
+5. Check whether the identity document field is truly optional.
+6. Check whether both agreement values are sent correctly.
+7. Check browser console errors.
+8. Check network/API requests when the button is tapped.
+9. Check the backend route used to create agent applications.
+10. Check authentication/session handling.
+11. Check database insert errors and constraints.
+12. Check whether duplicate or draft records block submission.
+13. Check whether mobile Android browsers are affected specifically.
+
+Do not only inspect the frontend.
+Verify the backend and database too.
+
+====================================================
+FIX REQUIRED
+====================================================
+
+When the user presses Submit Application:
+
+- Disable the button temporarily to prevent duplicate taps.
+- Show a loading state such as “Submitting…”
+- Validate the form.
+- Scroll to and highlight any invalid field.
+- Show a clear error message if submission fails.
+- Submit the application to the production database.
+- Preserve the applicant’s saved information.
+- Mark the application status as “Pending Review”.
+- Prevent duplicate applications from repeated taps.
+- Show a clear success screen after completion.
+
+Success message:
+
+“Your agent application has been submitted successfully and is awaiting review.”
+
+Somali:
+
+“Codsigaaga wakiilnimada si guul leh ayaa loo diray, wuxuuna sugayaa dib-u-eegis.”
+
+After successful submission, redirect the applicant to an application status page showing:
+
+- Applicant name
+- Submission date
+- Status: Pending Review
+- Application reference number
+
+====================================================
+ADMIN VERIFICATION
+====================================================
+
+After submission, verify that Admin can see the real application under:
+
+Agent Applications
+
+Admin must be able to open it and see:
+
+- Full name
+- Email
+- Phone
+- Location
+- Languages
+- Expected customers per month
+- Reason for applying
+- Product categories
+- Uploaded document, if provided
+- Agreement confirmations
+- Submission date
+- Status
+
+====================================================
+MANDATORY END-TO-END TEST
+====================================================
+
+Do not mark this task complete until you verify this exact flow:
+
+1. Log in as cadnankabud@gmail.com
+2. Open the existing saved agent application
+3. Tap Submit Application
+4. Confirm a loading state appears
+5. Confirm the application is saved
+6. Confirm the user sees the success/status page
+7. Log in as Admin
+8. Confirm the same application appears under Agent Applications
+9. Confirm Admin can approve it
+10. Confirm the approved user becomes a real active Somaliland Agent
+11. Confirm the agent appears in the “Assign Somaliland Agent” dropdown
+12. Confirm the agent can log in to the real Agent Dashboard
+13. Confirm the agent cannot access Admin pages
+
+====================================================
+IMPORTANT
+====================================================
+
+Do not create fake data.
+Do not manually promote the user as a workaround.
+Do not bypass the application workflow.
+
+Fix the actual submission bug so future applicants can submit successfully too.
+
+Before making database changes, create a rollback-safe checkpoint.

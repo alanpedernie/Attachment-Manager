@@ -14,7 +14,6 @@ import discountsRewardsRouter from "./discountsRewards";
 import bannersRouter from "./banners";
 import businessRouter from "./business";
 import ispRouter from "./isp";
-import imageRequestsRouter from "./imageRequests";
 const router: IRouter = Router();
 
 router.use(healthRouter);
@@ -32,6 +31,5 @@ router.use(discountsRewardsRouter);
 router.use(bannersRouter);
 router.use(businessRouter);
 router.use(ispRouter);
-router.use(imageRequestsRouter);
 
 export default router;

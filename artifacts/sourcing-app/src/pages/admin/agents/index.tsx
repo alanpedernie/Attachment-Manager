@@ -607,7 +607,9 @@ export default function AdminAgents() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-green-700">
               <CheckCircle className="h-5 w-5" />
-              {approvedAgent?.alreadyApproved ? "Already Approved" : "Agent Approved Successfully"}
+              {approvedAgent?.alreadyApproved
+                ? "Agent Already Approved"
+                : "Agent approved and activated successfully"}
             </DialogTitle>
           </DialogHeader>
 

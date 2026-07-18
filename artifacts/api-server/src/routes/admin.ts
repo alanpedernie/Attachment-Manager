@@ -46,6 +46,10 @@ async function getOrderWithCustomer(orderId: number) {
     .select({
       id: ordersTable.id,
       customerId: ordersTable.customerId,
+      ref: ordersTable.ref,
+      customerPhone: ordersTable.customerPhone,
+      customerCity: ordersTable.customerCity,
+      linkedUserId: ordersTable.linkedUserId,
       platform: ordersTable.platform,
       status: ordersTable.status,
       productName: ordersTable.productName,
@@ -57,11 +61,16 @@ async function getOrderWithCustomer(orderId: number) {
       supplierName: ordersTable.supplierName,
       supplierLink: ordersTable.supplierLink,
       purchasedProductDetails: ordersTable.purchasedProductDetails,
+      ispId: ordersTable.ispId,
+      foundProduct: ordersTable.foundProduct,
+      finalPrice: ordersTable.finalPrice,
+      availability: ordersTable.availability,
+      leadTime: ordersTable.leadTime,
       createdAt: ordersTable.createdAt,
       updatedAt: ordersTable.updatedAt,
       imageCount: sql<number>`(SELECT COUNT(*) FROM order_images WHERE order_id = ${ordersTable.id})::int`,
       customerEmail: usersTable.email,
-      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE NULL END`,
+      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE ${ordersTable.customerName} END`,
     })
     .from(ordersTable)
     .leftJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
@@ -83,6 +92,9 @@ router.get("/admin/orders", async (req, res): Promise<void> => {
     .select({
       id: ordersTable.id,
       customerId: ordersTable.customerId,
+      ref: ordersTable.ref,
+      customerPhone: ordersTable.customerPhone,
+      customerCity: ordersTable.customerCity,
       platform: ordersTable.platform,
       status: ordersTable.status,
       productName: ordersTable.productName,
@@ -98,7 +110,7 @@ router.get("/admin/orders", async (req, res): Promise<void> => {
       updatedAt: ordersTable.updatedAt,
       imageCount: sql<number>`(SELECT COUNT(*) FROM order_images WHERE order_id = ${ordersTable.id})::int`,
       customerEmail: usersTable.email,
-      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE NULL END`,
+      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE ${ordersTable.customerName} END`,
     })
     .from(ordersTable)
     .leftJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
@@ -190,6 +202,10 @@ router.patch("/admin/orders/:id", async (req, res): Promise<void> => {
   if (parsed.data.supplierLink !== undefined) updateData.supplierLink = parsed.data.supplierLink;
   if (parsed.data.purchasedProductDetails !== undefined)
     updateData.purchasedProductDetails = parsed.data.purchasedProductDetails;
+  if (parsed.data.foundProduct !== undefined) updateData.foundProduct = parsed.data.foundProduct;
+  if (parsed.data.finalPrice !== undefined) updateData.finalPrice = parsed.data.finalPrice;
+  if (parsed.data.availability !== undefined) updateData.availability = parsed.data.availability;
+  if (parsed.data.leadTime !== undefined) updateData.leadTime = parsed.data.leadTime;
 
   if (Object.keys(updateData).length === 0) {
     res.status(400).json({ error: "No fields to update" });

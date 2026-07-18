@@ -39,6 +39,10 @@ router.get("/isp/orders", async (req, res): Promise<void> => {
     .select({
       id: ordersTable.id,
       customerId: ordersTable.customerId,
+      ref: ordersTable.ref,
+      customerPhone: ordersTable.customerPhone,
+      customerName: ordersTable.customerName,
+      customerCity: ordersTable.customerCity,
       platform: ordersTable.platform,
       status: ordersTable.status,
       productName: ordersTable.productName,
@@ -52,11 +56,15 @@ router.get("/isp/orders", async (req, res): Promise<void> => {
       purchasedProductDetails: ordersTable.purchasedProductDetails,
       ispId: ordersTable.ispId,
       internalSourcingNotes: ordersTable.internalSourcingNotes,
+      foundProduct: ordersTable.foundProduct,
+      finalPrice: ordersTable.finalPrice,
+      availability: ordersTable.availability,
+      leadTime: ordersTable.leadTime,
       createdAt: ordersTable.createdAt,
       updatedAt: ordersTable.updatedAt,
       imageCount: sql<number>`(SELECT COUNT(*) FROM order_images WHERE order_id = ${ordersTable.id})::int`,
       customerEmail: usersTable.email,
-      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE NULL END`,
+      customerDisplayName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE ${ordersTable.customerName} END`,
     })
     .from(ordersTable)
     .leftJoin(usersTable, eq(ordersTable.customerId, usersTable.id));
@@ -89,10 +97,15 @@ router.get("/isp/orders/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [customer] = await db
-    .select({ email: usersTable.email, firstName: usersTable.firstName, lastName: usersTable.lastName })
-    .from(usersTable)
-    .where(eq(usersTable.id, order.customerId));
+  // For authenticated orders, fetch customer from users table
+  let customer: { email: string | null; firstName: string | null; lastName: string | null } | null = null;
+  if (order.customerId) {
+    const [customerRow] = await db
+      .select({ email: usersTable.email, firstName: usersTable.firstName, lastName: usersTable.lastName })
+      .from(usersTable)
+      .where(eq(usersTable.id, order.customerId));
+    customer = customerRow ?? null;
+  }
 
   const images = await db
     .select()
@@ -128,7 +141,7 @@ router.get("/isp/orders/:id", async (req, res): Promise<void> => {
   });
 });
 
-// PATCH /isp/orders/:id/sourcing — update supplier info and internal notes
+// PATCH /isp/orders/:id/sourcing — update supplier info, internal notes, and sourcing results
 router.patch("/isp/orders/:id/sourcing", async (req, res): Promise<void> => {
   if (!requireIsp(req, res)) return;
 
@@ -138,11 +151,28 @@ router.patch("/isp/orders/:id/sourcing", async (req, res): Promise<void> => {
     return;
   }
 
-  const { supplierName, supplierLink, purchasedProductDetails, internalSourcingNotes } = req.body as {
+  const {
+    supplierName,
+    supplierLink,
+    purchasedProductDetails,
+    internalSourcingNotes,
+    // Image-sourcing result fields (shown to customer on track page)
+    foundProduct,
+    finalPrice,
+    availability,
+    leadTime,
+    // ISP product photos to upload
+    newObjectPaths,
+  } = req.body as {
     supplierName?: string;
     supplierLink?: string;
     purchasedProductDetails?: string;
     internalSourcingNotes?: string;
+    foundProduct?: boolean;
+    finalPrice?: string;
+    availability?: string;
+    leadTime?: string;
+    newObjectPaths?: string[];
   };
 
   const whereClause =
@@ -163,10 +193,21 @@ router.patch("/isp/orders/:id/sourcing", async (req, res): Promise<void> => {
       ...(supplierLink !== undefined && { supplierLink }),
       ...(purchasedProductDetails !== undefined && { purchasedProductDetails }),
       ...(internalSourcingNotes !== undefined && { internalSourcingNotes }),
+      ...(foundProduct !== undefined && { foundProduct }),
+      ...(finalPrice !== undefined && { finalPrice }),
+      ...(availability !== undefined && { availability }),
+      ...(leadTime !== undefined && { leadTime }),
       updatedAt: new Date(),
     })
     .where(eq(ordersTable.id, orderId))
     .returning();
+
+  // Add any new ISP product photos
+  if (newObjectPaths && newObjectPaths.length > 0) {
+    await db.insert(orderImagesTable).values(
+      newObjectPaths.map((p) => ({ orderId, objectPath: p, uploadedBy: "isp" }))
+    );
+  }
 
   res.json(updated);
 });

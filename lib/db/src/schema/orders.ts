@@ -4,8 +4,17 @@ import { z } from "zod";
 
 export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),
-  customerId: text("customer_id").notNull(),
-  platform: text("platform").notNull(), // Alibaba | AliExpress | SHEIN | Amazon | Other
+  // Authenticated customer — null for guest (image) orders
+  customerId: text("customer_id"),
+  // Human-readable reference: DYF-XXXX (generated after insert)
+  ref: text("ref").unique(),
+  // Guest customer details (populated when customerId is null)
+  customerPhone: text("customer_phone"),
+  customerName: text("customer_name"),
+  customerCity: text("customer_city"),
+  // Links a guest order to a registered account by phone number
+  linkedUserId: text("linked_user_id"),
+  platform: text("platform").notNull(), // Alibaba | AliExpress | SHEIN | Amazon | Other | image
   status: text("status").notNull().default("pending_review"),
   productName: text("product_name"),
   quantity: integer("quantity").notNull().default(1),
@@ -25,6 +34,11 @@ export const ordersTable = pgTable("orders", {
   // International Sourcing Partner assignment
   ispId: text("isp_id"), // references users.id (no FK to keep schema simple)
   internalSourcingNotes: text("internal_sourcing_notes"), // ISP/admin only
+  // ISP sourcing result fields (visible to customer on track page)
+  foundProduct: boolean("found_product"),
+  finalPrice: text("final_price"),
+  availability: text("availability"),
+  leadTime: text("lead_time"),
   // Cancellation audit fields
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   cancelledByUserId: text("cancelled_by_user_id"),
@@ -48,6 +62,8 @@ export const orderImagesTable = pgTable("order_images", {
   id: serial("id").primaryKey(),
   orderId: integer("order_id").notNull().references(() => ordersTable.id, { onDelete: "cascade" }),
   objectPath: text("object_path").notNull(),
+  // "customer" | "isp" | "admin"
+  uploadedBy: text("uploaded_by").notNull().default("customer"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

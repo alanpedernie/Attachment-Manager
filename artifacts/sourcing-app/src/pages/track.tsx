@@ -36,13 +36,26 @@ interface TrackData {
 // ─── Status display ───────────────────────────────────────────────────────────
 
 const STATUS_MAP: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  new:                  { label: "Received",             color: "bg-blue-100 text-blue-700 border-blue-200",   icon: Clock },
-  reviewing:            { label: "Under Review",         color: "bg-amber-100 text-amber-700 border-amber-200", icon: Clock },
-  assigned:             { label: "Agent Assigned",       color: "bg-violet-100 text-violet-700 border-violet-200", icon: UserCheck },
-  price_being_checked:  { label: "Price Being Checked",  color: "bg-sky-100 text-sky-700 border-sky-200",      icon: Clock },
-  waiting_for_customer: { label: "Waiting for You",      color: "bg-orange-100 text-orange-700 border-orange-200", icon: MessageCircle },
-  approved:             { label: "Approved",             color: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
-  closed:               { label: "Closed",               color: "bg-muted text-muted-foreground",              icon: XCircle },
+  // Order statuses
+  pending_review:         { label: "Under Review",         color: "bg-amber-100 text-amber-700 border-amber-200",   icon: Clock },
+  info_requested:         { label: "Waiting for You",      color: "bg-orange-100 text-orange-700 border-orange-200", icon: MessageCircle },
+  quoted:                 { label: "Quotation Ready",      color: "bg-sky-100 text-sky-700 border-sky-200",         icon: Clock },
+  accepted:               { label: "Accepted",             color: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
+  payment_submitted:      { label: "Payment Submitted",    color: "bg-violet-100 text-violet-700 border-violet-200", icon: Clock },
+  payment_verified:       { label: "Payment Confirmed",    color: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
+  ordered:                { label: "Ordered",              color: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
+  shipped:                { label: "Shipped",              color: "bg-sky-100 text-sky-700 border-sky-200",         icon: Clock },
+  delivered:              { label: "Delivered",            color: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
+  cancelled:              { label: "Closed",               color: "bg-muted text-muted-foreground",                 icon: XCircle },
+  rejected:               { label: "Not Available",        color: "bg-muted text-muted-foreground",                 icon: XCircle },
+  // Legacy image request statuses (for migrated records displayed by old refs)
+  new:                    { label: "Received",             color: "bg-blue-100 text-blue-700 border-blue-200",     icon: Clock },
+  reviewing:              { label: "Under Review",         color: "bg-amber-100 text-amber-700 border-amber-200",  icon: Clock },
+  assigned:               { label: "Agent Assigned",       color: "bg-violet-100 text-violet-700 border-violet-200", icon: UserCheck },
+  price_being_checked:    { label: "Price Being Checked",  color: "bg-sky-100 text-sky-700 border-sky-200",        icon: Clock },
+  waiting_for_customer:   { label: "Waiting for You",      color: "bg-orange-100 text-orange-700 border-orange-200", icon: MessageCircle },
+  approved:               { label: "Approved",             color: "bg-emerald-100 text-emerald-700 border-emerald-200", icon: CheckCircle2 },
+  closed:                 { label: "Closed",               color: "bg-muted text-muted-foreground",                icon: XCircle },
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -66,7 +79,7 @@ export default function TrackRequest() {
   const { data, isLoading, isError } = useQuery<TrackData>({
     queryKey: ["track-request", upperRef],
     queryFn: async () => {
-      const r = await fetch(`${import.meta.env.BASE_URL}api/image-requests/${upperRef}`);
+      const r = await fetch(`${import.meta.env.BASE_URL}api/orders/track/${upperRef}`);
       if (!r.ok) throw new Error("Request not found");
       return r.json();
     },
@@ -151,7 +164,7 @@ export default function TrackRequest() {
           </p>
           <div className="grid grid-cols-3 gap-2">
             {data.ispFiles.map((f) => {
-              const src = `/api/image-requests/${data.ref}/isp-files/${f.id}`;
+              const src = `${import.meta.env.BASE_URL}api/orders/track/${data.ref}/isp-files/${f.id}`;
               return (
                 <a key={f.id} href={src} target="_blank" rel="noreferrer">
                   <div className="aspect-square rounded-lg overflow-hidden border bg-muted hover:opacity-90 transition-opacity">

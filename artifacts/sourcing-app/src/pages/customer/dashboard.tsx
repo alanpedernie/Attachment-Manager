@@ -25,10 +25,10 @@ interface AgentLink {
   whatsappNumber: string | null;
 }
 
-interface LinkedImageRequest {
+interface LinkedImageOrder {
   id: number;
-  ref: string;
-  customerName: string;
+  ref: string | null;
+  customerName: string | null;
   status: string;
   finalPrice: string | null;
   createdAt: string;
@@ -37,13 +37,17 @@ interface LinkedImageRequest {
 }
 
 const IR_STATUS_LABELS: Record<string, string> = {
-  new:                  "Received",
-  reviewing:            "Under Review",
-  assigned:             "Agent Assigned",
-  price_being_checked:  "Price Being Checked",
-  waiting_for_customer: "Waiting for You",
-  approved:             "Approved",
-  closed:               "Closed",
+  pending_review:    "Under Review",
+  info_requested:    "Waiting for You",
+  quoted:            "Quotation Ready",
+  accepted:          "Accepted",
+  payment_submitted: "Payment Submitted",
+  payment_verified:  "Payment Confirmed",
+  ordered:           "Ordered",
+  shipped:           "Shipped",
+  delivered:         "Delivered",
+  cancelled:         "Closed",
+  rejected:          "Not Available",
 };
 
 const ORDER_STATUS_STEP: Record<string, number> = {
@@ -83,12 +87,12 @@ export default function CustomerDashboard() {
     },
   });
 
-  // Fetch image requests linked to this account
-  const { data: imageRequests = [] } = useQuery<LinkedImageRequest[]>({
-    queryKey: ["my-image-requests"],
+  // Fetch image orders linked to this account (guest submissions now unified in orders)
+  const { data: imageRequests = [] } = useQuery<LinkedImageOrder[]>({
+    queryKey: ["my-image-orders"],
     queryFn: async () => {
       try {
-        const r = await authedFetch("/api/image-requests/my");
+        const r = await authedFetch("/api/orders/my");
         if (!r.ok) return [];
         return r.json();
       } catch {
@@ -370,7 +374,7 @@ export default function CustomerDashboard() {
       )}
 
       {/* Empty state */}
-      {orders?.length === 0 && imageRequests.length === 0 && (
+      {(orders?.length === 0) && imageRequests.length === 0 && (
         <Card className="border-2 border-dashed border-primary/30 bg-primary/5">
           <CardContent className="p-8 text-center">
             <div className="mx-auto w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mb-4">

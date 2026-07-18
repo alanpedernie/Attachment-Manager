@@ -110,14 +110,12 @@ export function Layout({ children }: LayoutProps) {
     { labelKey: "admin.discounts",  href: "/admin/discounts",          icon: Tag            },
     { labelKey: "admin.rewards",    href: "/admin/rewards",            icon: Gift           },
     { labelKey: "admin.banners",       href: "/admin/banners",              icon: Image          },
-    { labelKey: "admin.imageRequests", href: "/admin/image-requests",      icon: ShieldAlert    },
     { labelKey: "nav.settings",        href: "/admin/settings/payment",    icon: Settings       },
   ];
 
   const ispNav: NavItem[] = [
     { labelKey: "isp.dashboard",      href: "/isp",                  icon: Globe,         exactMatch: true },
     { labelKey: "isp.orders",         href: "/isp/orders",           icon: PackageSearch  },
-    { labelKey: "isp.imageRequests",  href: "/isp/image-requests",   icon: Image          },
   ];
 
   const navItems = isAdmin ? adminNav : isAgent ? agentNav : isIsp ? ispNav : customerNav;

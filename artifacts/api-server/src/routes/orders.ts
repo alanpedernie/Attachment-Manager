@@ -1,5 +1,6 @@
+import { Readable } from "stream";
 import { Router, type IRouter } from "express";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, isNull } from "drizzle-orm";
 import { db } from "@workspace/db";
 import {
   ordersTable,
@@ -7,8 +8,11 @@ import {
   orderMessagesTable,
   quotationsTable,
   paymentsTable,
+  agentProfilesTable,
 } from "@workspace/db";
 import { sendTrackedEmail } from '../lib/send-tracked-email.js';
+import { ObjectStorageService } from "../lib/objectStorage.js";
+import { z } from "zod";
 import {
   CreateOrderBody,
   AddOrderImageBody,
@@ -27,6 +31,189 @@ import {
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
+const objectStorageService = new ObjectStorageService();
+
+function makeRef(id: number) {
+  return `DYF-${id.toString().padStart(4, "0")}`;
+}
+
+// ─── Public: presigned upload URL for guest image submissions ─────────────────
+
+router.post("/orders/upload-url", async (req, res) => {
+  try {
+    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+    const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+    res.json({ uploadURL, objectPath });
+  } catch (err) {
+    req.log.error({ err }, "orders upload-url error");
+    res.status(500).json({ error: "Failed to generate upload URL" });
+  }
+});
+
+// ─── Public: track order by ref (no auth) ─────────────────────────────────────
+
+router.get("/orders/track/:ref", async (req, res) => {
+  const { ref } = req.params;
+
+  try {
+    const [order] = await db
+      .select()
+      .from(ordersTable)
+      .where(eq(ordersTable.ref, ref.toUpperCase()));
+
+    if (!order) return res.status(404).json({ error: "Not found" });
+
+    // ISP-uploaded product photos for tracking page
+    const ispFiles = await db
+      .select({ id: orderImagesTable.id, objectPath: orderImagesTable.objectPath })
+      .from(orderImagesTable)
+      .where(and(
+        eq(orderImagesTable.orderId, order.id),
+        eq(orderImagesTable.uploadedBy, "isp")
+      ));
+
+    const messages = await db
+      .select()
+      .from(orderMessagesTable)
+      .where(and(
+        eq(orderMessagesTable.orderId, order.id),
+        eq(orderMessagesTable.isInternal, false)
+      ))
+      .orderBy(orderMessagesTable.createdAt);
+
+    // Fetch assigned agent info for customer display
+    let agent: { name: string | null; phone: string | null } | null = null;
+    if (order.assistedByAgentId) {
+      const [agentRow] = await db
+        .select({ fullName: agentProfilesTable.fullName, phoneE164: agentProfilesTable.phoneE164 })
+        .from(agentProfilesTable)
+        .where(eq(agentProfilesTable.id, order.assistedByAgentId));
+      if (agentRow) {
+        agent = { name: agentRow.fullName, phone: agentRow.phoneE164 };
+      }
+    }
+
+    res.json({
+      ref: order.ref,
+      status: order.status,
+      customerName: order.customerName,
+      foundProduct: order.foundProduct ?? null,
+      finalPrice: order.finalPrice ?? null,
+      availability: order.availability ?? null,
+      leadTime: order.leadTime ?? null,
+      ispFiles,
+      messages,
+      agent,
+      createdAt: order.createdAt,
+    });
+  } catch (err) {
+    req.log.error({ err }, "orders track fetch error");
+    res.status(500).json({ error: "Failed to fetch order" });
+  }
+});
+
+// ─── Public: serve ISP-uploaded product file (no auth — visible on track page) ─
+
+router.get("/orders/track/:ref/isp-files/:imageId", async (req, res) => {
+  const { ref, imageId } = req.params;
+  const imgId = parseInt(imageId, 10);
+  if (isNaN(imgId)) return res.status(400).json({ error: "Invalid imageId" });
+
+  try {
+    const [order] = await db
+      .select({ id: ordersTable.id })
+      .from(ordersTable)
+      .where(eq(ordersTable.ref, ref.toUpperCase()));
+    if (!order) return res.status(404).json({ error: "Not found" });
+
+    const [file] = await db
+      .select()
+      .from(orderImagesTable)
+      .where(and(
+        eq(orderImagesTable.id, imgId),
+        eq(orderImagesTable.orderId, order.id),
+        eq(orderImagesTable.uploadedBy, "isp"),
+      ));
+    if (!file) return res.status(404).json({ error: "File not found" });
+
+    const objectFile = await objectStorageService.getObjectEntityFile(file.objectPath);
+    const response = await objectStorageService.downloadObject(objectFile);
+
+    res.status(response.status);
+    response.headers.forEach((value: string, key: string) => res.setHeader(key, value));
+    if (response.body) {
+      const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
+      nodeStream.pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (err) {
+    req.log.error({ err }, "isp-files public serve error");
+    res.status(500).json({ error: "Failed to serve file" });
+  }
+});
+
+// ─── Authenticated: link guest orders by phone to the current user ─────────────
+
+router.post("/orders/link", async (req: any, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+
+  const { phoneNumber } = req.body;
+  if (!phoneNumber?.trim()) return res.status(400).json({ error: "phoneNumber required" });
+
+  try {
+    const result = await db
+      .update(ordersTable)
+      .set({ linkedUserId: req.user.id })
+      .where(and(
+        eq(ordersTable.customerPhone, phoneNumber.trim()),
+        isNull(ordersTable.linkedUserId)
+      ))
+      .returning({ id: ordersTable.id });
+
+    res.json({ linked: result.length });
+  } catch (err) {
+    req.log.error({ err }, "orders link error");
+    res.status(500).json({ error: "Failed to link orders" });
+  }
+});
+
+// ─── Authenticated: get customer's linked image orders ────────────────────────
+
+router.get("/orders/my", async (req: any, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+
+  try {
+    const orders = await db
+      .select()
+      .from(ordersTable)
+      .where(eq(ordersTable.linkedUserId, req.user.id))
+      .orderBy(sql`${ordersTable.createdAt} DESC`);
+
+    const withData = await Promise.all(
+      orders.map(async (o) => {
+        const files = await db
+          .select()
+          .from(orderImagesTable)
+          .where(eq(orderImagesTable.orderId, o.id));
+        const messages = await db
+          .select()
+          .from(orderMessagesTable)
+          .where(and(
+            eq(orderMessagesTable.orderId, o.id),
+            eq(orderMessagesTable.isInternal, false)
+          ))
+          .orderBy(orderMessagesTable.createdAt);
+        return { ...o, files, messages };
+      })
+    );
+
+    res.json(withData);
+  } catch (err) {
+    req.log.error({ err }, "orders/my error");
+    res.status(500).json({ error: "Failed to fetch orders" });
+  }
+});
 
 // GET /orders - list current customer's orders
 router.get("/orders", async (req, res): Promise<void> => {
@@ -58,13 +245,82 @@ router.get("/orders", async (req, res): Promise<void> => {
   res.json(orders);
 });
 
-// POST /orders - create order
+// POST /orders - create order (authenticated or guest for platform=image)
+const guestOrderSchema = z.object({
+  platform: z.literal("image"),
+  customerName: z.string().min(2).max(100),
+  customerPhone: z.string().min(5).max(30),
+  customerCity: z.string().min(1).max(80),
+  quantity: z.number().int().positive().optional(),
+  customerNotes: z.string().max(1000).optional(),
+  objectPaths: z.array(z.string()).min(1).max(10),
+});
+
 router.post("/orders", async (req, res): Promise<void> => {
-  if (!req.isAuthenticated()) {
-    res.status(401).json({ error: "Unauthorized" });
+  // Guest submission path (platform = 'image', no auth required)
+  if (!req.isAuthenticated() || (req.body && req.body.platform === "image")) {
+    const parsed = guestOrderSchema.safeParse(req.body);
+    if (!parsed.success) {
+      // If not authenticated at all and schema failed, check auth first
+      if (!req.isAuthenticated()) {
+        res.status(401).json({ error: "Unauthorized" });
+        return;
+      }
+      res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+      return;
+    }
+
+    const { customerName, customerPhone, customerCity, quantity, customerNotes, objectPaths } = parsed.data;
+
+    try {
+      const [order] = await db
+        .insert(ordersTable)
+        .values({
+          platform: "image",
+          customerName,
+          customerPhone,
+          customerCity,
+          quantity: quantity ?? 1,
+          customerNotes,
+          status: "pending_review",
+        })
+        .returning();
+
+      const ref = makeRef(order.id);
+      await db.update(ordersTable).set({ ref }).where(eq(ordersTable.id, order.id));
+
+      if (objectPaths.length > 0) {
+        await db.insert(orderImagesTable).values(
+          objectPaths.map((p) => ({ orderId: order.id, objectPath: p, uploadedBy: "customer" }))
+        );
+      }
+
+      // Notify admin
+      const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+      if (adminEmail) {
+        sendTrackedEmail({
+          to: adminEmail,
+          subject: `New image request ${ref} — ${customerName}`,
+          html: `<p>A new image sourcing request has been submitted.</p>
+<p><strong>Ref:</strong> ${ref}<br>
+<strong>Customer:</strong> ${customerName}<br>
+<strong>Phone:</strong> ${customerPhone}<br>
+<strong>City:</strong> ${customerCity}</p>
+<p>Log in to review it: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Order</a></p>`,
+          context: 'image_request_submitted',
+          orderId: order.id,
+        }).catch(() => {});
+      }
+
+      res.json({ success: true, ref, id: order.id });
+    } catch (err) {
+      req.log.error({ err }, "guest order submit error");
+      res.status(500).json({ error: "Failed to submit request" });
+    }
     return;
   }
 
+  // Authenticated order submission
   const parsed = CreateOrderBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -219,9 +475,12 @@ router.post("/orders/:id/images", async (req, res): Promise<void> => {
     return;
   }
 
+  const isIsp = req.user.role === "international_sourcing_partner";
+  const uploadedBy = isAdmin ? "admin" : isIsp ? "isp" : "customer";
+
   const [image] = await db
     .insert(orderImagesTable)
-    .values({ orderId: params.data.id, objectPath: parsed.data.objectPath })
+    .values({ orderId: params.data.id, objectPath: parsed.data.objectPath, uploadedBy })
     .returning();
 
   res.status(201).json(image);
@@ -501,14 +760,14 @@ router.post("/orders/:id/messages", async (req, res): Promise<void> => {
       senderRole,
       senderName,
       content: parsed.data.content,
-      isInternal: false, // messages via this route are always customer-visible
+      isInternal: parsed.data.isInternal ?? false,
     })
     .returning();
 
   res.status(201).json(message);
 });
 
-// POST /orders/:id/payment
+// POST /orders/:id/payment - submit payment
 router.post("/orders/:id/payment", async (req, res): Promise<void> => {
   if (!req.isAuthenticated()) {
     res.status(401).json({ error: "Unauthorized" });
@@ -527,12 +786,11 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
     return;
   }
 
-  const orderId = params.data.id;
-
   const [order] = await db
     .select()
     .from(ordersTable)
-    .where(and(eq(ordersTable.id, orderId), eq(ordersTable.customerId, req.user.id)));
+    .where(and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id)));
+
   if (!order) {
     res.status(404).json({ error: "Order not found" });
     return;
@@ -543,37 +801,15 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
     return;
   }
 
-  // Delete any existing rejected payment so the customer can resubmit
-  await db.delete(paymentsTable).where(and(
-    eq(paymentsTable.orderId, orderId),
-    eq(paymentsTable.status, "rejected")
-  ));
-
-  console.log(`[submit-payment] customer=${req.user.id} submitting ${parsed.data.currency} payment for order=${orderId} via ${parsed.data.paymentMethod}`);
-
   const [payment] = await db
     .insert(paymentsTable)
-    .values({
-      orderId,
-      currency: parsed.data.currency,
-      paymentMethod: parsed.data.paymentMethod,
-      transactionId: parsed.data.transactionId,
-      screenshotPath: parsed.data.screenshotPath,
-      amountSent: String(parsed.data.amountSent),
-      senderPhone: parsed.data.senderPhone,
-      senderName: parsed.data.senderName,
-      paymentDate: new Date(parsed.data.paymentDate),
-      recipientConfirmed: parsed.data.recipientConfirmed,
-      status: "pending",
-    })
+    .values({ ...parsed.data, orderId: params.data.id })
     .returning();
 
   await db
     .update(ordersTable)
     .set({ status: "payment_submitted", updatedAt: new Date() })
-    .where(eq(ordersTable.id, orderId));
-
-  console.log(`[submit-payment] payment=${payment.id} created for order=${orderId}`);
+    .where(eq(ordersTable.id, params.data.id));
 
   res.status(201).json(payment);
 });
@@ -597,68 +833,101 @@ router.post("/orders/:id/cancel", async (req, res): Promise<void> => {
     return;
   }
 
-  const orderId = params.data.id;
-
-  // Must own the order
   const [order] = await db
     .select()
     .from(ordersTable)
-    .where(and(eq(ordersTable.id, orderId), eq(ordersTable.customerId, req.user.id)));
+    .where(and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id)));
 
   if (!order) {
     res.status(404).json({ error: "Order not found" });
     return;
   }
 
-  // Already cancelled / requested
-  if (order.status === "cancelled" || order.status === "cancellation_requested") {
-    res.status(409).json({ error: "Order is already cancelled or has a pending cancellation request." });
+  const NON_CANCELLABLE = ["cancelled", "delivered", "rejected"];
+  if (NON_CANCELLABLE.includes(order.status)) {
+    res.status(409).json({ error: `Cannot cancel an order with status "${order.status}"` });
     return;
   }
 
-  // Cannot cancel once payment confirmed or item purchased
-  const locked = ["payment_verified", "ordered", "shipped", "delivered"];
-  if (locked.includes(order.status)) {
-    res.status(409).json({
-      error: "This order can no longer be cancelled automatically. Please contact support.",
-      code: "LOCKED",
-    });
-    return;
-  }
+  const hasPayment = order.status === "payment_submitted" || order.status === "payment_verified" || order.status === "partial_payment";
 
-  // If payment has been submitted, create a cancellation request instead of direct cancel
-  const paymentSubmitted = ["payment_submitted", "partial_payment"].includes(order.status);
-  const newStatus = paymentSubmitted ? "cancellation_requested" : "cancelled";
-  const now = new Date();
+  const isFinalCancel = order.status === "cancellation_requested" || req.user.role === "admin";
+
+  const newStatus = isFinalCancel ? "cancelled" : "cancellation_requested";
+
+  const cancelledAt = isFinalCancel ? new Date() : null;
 
   const [updated] = await db
     .update(ordersTable)
     .set({
       status: newStatus,
-      cancelledAt: now,
-      cancelledByUserId: req.user.id,
+      cancelledAt: cancelledAt ?? undefined,
+      cancelledByUserId: isFinalCancel ? req.user.id : undefined,
       cancellationReason: parsed.data.reason,
-      cancellationNote: parsed.data.note ?? null,
+      cancellationNote: parsed.data.note,
       previousStatus: order.status,
-      hadPaymentSubmitted: paymentSubmitted,
-      updatedAt: now,
+      hadPaymentSubmitted: hasPayment,
+      updatedAt: new Date(),
     })
-    .where(eq(ordersTable.id, orderId))
+    .where(eq(ordersTable.id, params.data.id))
     .returning();
 
-  console.log(
-    `[cancel-order] customer=${req.user.id} order=${orderId} ` +
-    `${order.status} → ${newStatus} reason="${parsed.data.reason}"`
-  );
-
   res.json({
-    id: updated.id,
-    status: updated.status,
-    previousStatus: updated.previousStatus,
-    cancellationReason: updated.cancellationReason,
-    cancelledAt: updated.cancelledAt,
-    requestOnly: paymentSubmitted,
+    id: params.data.id,
+    status: newStatus,
+    previousStatus: order.status,
+    cancellationReason: parsed.data.reason,
+    cancelledAt: cancelledAt,
+    requestOnly: !isFinalCancel,
   });
+});
+
+// GET /orders/my-agent - get agent assigned to current customer
+router.get("/orders/my-agent", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  try {
+    const [agentOrder] = await db
+      .select({ assistedByAgentId: ordersTable.assistedByAgentId })
+      .from(ordersTable)
+      .where(
+        and(
+          eq(ordersTable.customerId, req.user.id),
+          sql`${ordersTable.assistedByAgentId} IS NOT NULL`
+        )
+      )
+      .orderBy(sql`${ordersTable.createdAt} DESC`)
+      .limit(1);
+
+    if (!agentOrder?.assistedByAgentId) {
+      res.status(404).json({ error: "No agent assigned" });
+      return;
+    }
+
+    const [agent] = await db
+      .select()
+      .from(agentProfilesTable)
+      .where(eq(agentProfilesTable.id, agentOrder.assistedByAgentId));
+
+    if (!agent) {
+      res.status(404).json({ error: "Agent not found" });
+      return;
+    }
+
+    res.json({
+      agentId: agent.agentId,
+      agentName: agent.fullName,
+      city: agent.city,
+      badge: agent.badgeLevel ?? "standard",
+      whatsappNumber: agent.phoneE164,
+    });
+  } catch (err) {
+    req.log.error({ err }, "my-agent error");
+    res.status(500).json({ error: "Failed to fetch agent" });
+  }
 });
 
 export default router;

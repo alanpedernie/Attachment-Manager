@@ -443,27 +443,35 @@ export default function BecomeAgent() {
     e.preventDefault();
     setError(null);
 
+    // Run all validation before touching loading state so the user
+    // always sees a clear error message — never silent "nothing happens".
     if (!form.fullName.trim()) {
-      failValidation("Full name is required / Magaca buuxa waa in la galiyo.");
+      failValidation("Magaca buuxa waa in la galiyo — Full name is required.");
       return;
     }
     if (!form.phoneE164) {
-      failValidation("A valid phone number is required / Lambarka telefoonka ayaa loo baahan yahay.");
+      failValidation(
+        "Lambarka telefoonka waa in la galiyo oo sax ah — " +
+        "A valid phone number is required. Please enter your number in the phone field above.",
+      );
       return;
     }
     if (agentType === "local" && !form.city) {
-      failValidation("City is required / Magaalada waa in la galiyo.");
+      failValidation("Magaalada waa in la galiyo — City is required.");
       return;
     }
     if (agentType === "local" && !form.zaadNumber.trim()) {
       failValidation(
-        "ZAAD number is required for local agents / " +
-        "Wakiilka gudaha ah wuxuu u baahan yahay lambarka ZAAD.",
+        "Lambarka ZAAD waa in la galiyo — " +
+        "ZAAD number is required for local agents.",
       );
       return;
     }
     if (!form.agreedToTerms || !form.agreedToPrivacy) {
-      failValidation("You must agree to the terms and privacy policy / Waa inaad aqbasho shurucudda iyo xeerka sirta.");
+      failValidation(
+        "Waa inaad aqbasho shurucudda iyo xeerka sirta — " +
+        "You must agree to both the terms and the privacy policy before submitting.",
+      );
       return;
     }
 
@@ -724,7 +732,6 @@ export default function BecomeAgent() {
                     <Label htmlFor="fullName">Magaca buuxa sharciga * / Full Legal Name *</Label>
                     <Input
                       id="fullName"
-                      required
                       value={form.fullName}
                       onChange={e => f({ fullName: e.target.value })}
                       placeholder="Magaca buuxa"
@@ -751,7 +758,6 @@ export default function BecomeAgent() {
                       </Select>
                       {localCityOption === "Other" && (
                         <Input
-                          required
                           className="mt-2"
                           value={form.city}
                           onChange={e => f({ city: e.target.value })}
@@ -791,7 +797,6 @@ export default function BecomeAgent() {
                         <Label htmlFor="city-diaspora">Magaalada * / City *</Label>
                         <Input
                           id="city-diaspora"
-                          required
                           value={form.city}
                           onChange={e => f({ city: e.target.value })}
                           placeholder="Copenhagen, London, Birmingham..."
@@ -844,7 +849,6 @@ export default function BecomeAgent() {
                     value={form.phoneE164}
                     onChange={e164 => f({ phoneE164: e164 })}
                     defaultCountry={defaultPhoneCountry}
-                    required
                     placeholder={
                       defaultPhoneCountry === "DK" ? "21 36 38 36"
                         : defaultPhoneCountry === "GB" ? "7911 123456"
@@ -882,7 +886,6 @@ export default function BecomeAgent() {
                       <Label htmlFor="zaad">Lambarka ZAAD * / ZAAD Number *</Label>
                       <Input
                         id="zaad"
-                        required
                         value={form.zaadNumber}
                         onChange={e => f({ zaadNumber: e.target.value })}
                         placeholder="e.g. 3842995"
@@ -979,7 +982,6 @@ export default function BecomeAgent() {
                     </Label>
                     <Textarea
                       id="whyAgent"
-                      required
                       value={form.whyAgent}
                       onChange={e => f({ whyAgent: e.target.value })}
                       placeholder="Sharax sababta aad rabto inaad wakiil noqoto... (Explain why you want to become an agent)"
