@@ -1,11 +1,38 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Mail, MessageCircle, Clock, CheckCircle2 } from "lucide-react";
+
+const BASE = import.meta.env.BASE_URL;
+
+function useWhatsAppNumber() {
+  const { data } = useQuery<{ whatsappNumber?: string | null }>({
+    queryKey: ["public-settings-payment"],
+    queryFn: async () => {
+      const res = await fetch(`${BASE}api/settings/payment`);
+      if (!res.ok) return {};
+      return res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  return data?.whatsappNumber || "252633873279";
+}
 
 export default function Contact() {
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const whatsappNumber = useWhatsAppNumber();
+
+  // Format for display: 252633873279 → +252 63 3873279
+  const formatDisplay = (digits: string) => {
+    if (!digits) return "";
+    const d = digits.replace(/\D/g, "");
+    if (d.startsWith("252") && d.length >= 12) {
+      return `+${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5)}`;
+    }
+    return `+${d}`;
+  };
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -62,7 +89,7 @@ export default function Contact() {
 
             {/* WhatsApp */}
             <a
-              href="https://wa.me/252633000000"
+              href={`https://wa.me/${whatsappNumber}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-start gap-4 rounded-2xl border bg-white px-5 py-5 hover:border-emerald-300 hover:shadow-sm transition-all"
@@ -72,7 +99,7 @@ export default function Contact() {
               </div>
               <div>
                 <p className="font-bold text-sm text-foreground mb-0.5">WhatsApp</p>
-                <p className="text-xs text-emerald-600 font-semibold">+252 63 300 0000</p>
+                <p className="text-xs text-emerald-600 font-semibold">{formatDisplay(whatsappNumber)}</p>
                 <p className="text-xs text-muted-foreground mt-1">Fariin noogu soo dir WhatsApp-ka — waxaan uga jawaabaa sida ugu dhaqsaha badan.</p>
                 <p className="text-[10px] text-muted-foreground/60">Send us a WhatsApp message — we reply as quickly as we can.</p>
               </div>

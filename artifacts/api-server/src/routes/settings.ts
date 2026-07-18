@@ -54,6 +54,7 @@ router.get("/settings/payment", async (req, res): Promise<void> => {
       usdCode: s.businessZaadUsdCode,
       slsCode: s.businessZaadSlsCode,
     },
+    whatsappNumber: s.whatsappNumber ?? "252633873279",
     usdToSlsRate: s.usdToSlsRate,
     exchangeFee: s.exchangeFee,
     roundingRule: s.roundingRule,
@@ -112,6 +113,7 @@ router.put("/admin/settings/payment", async (req, res): Promise<void> => {
     updateData.exchangeFee = parsed.data.exchangeFee != null ? String(parsed.data.exchangeFee) : null;
   }
   if (parsed.data.roundingRule !== undefined) updateData.roundingRule = parsed.data.roundingRule;
+  if (parsed.data.whatsappNumber !== undefined) updateData.whatsappNumber = parsed.data.whatsappNumber;
   if (parsed.data.instructionsEn !== undefined) updateData.instructionsEn = parsed.data.instructionsEn;
   if (parsed.data.instructionsSo !== undefined) updateData.instructionsSo = parsed.data.instructionsSo;
 

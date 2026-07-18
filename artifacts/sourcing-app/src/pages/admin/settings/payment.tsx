@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
 } from "@/components/ui/select";
-import { Loader2, Save, RefreshCw, AlertTriangle, BadgeDollarSign, Smartphone } from "lucide-react";
+import { Loader2, Save, RefreshCw, AlertTriangle, BadgeDollarSign, Smartphone, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 
@@ -24,7 +24,7 @@ export default function PaymentSettingsPage() {
   const { data: settings, isLoading } = useGetPaymentSettings();
   const updateMutation = useUpdatePaymentSettings();
 
-  const [form, setForm] = useState<UpdatePaymentSettingsBody>({});
+  const [form, setForm] = useState<UpdatePaymentSettingsBody & { whatsappNumber?: string | null }>({});
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -42,6 +42,7 @@ export default function PaymentSettingsPage() {
       businessZaadNumber: settings.businessZaadNumber ?? "",
       businessZaadUsdCode: settings.businessZaadUsdCode ?? "",
       businessZaadSlsCode: settings.businessZaadSlsCode ?? "",
+      whatsappNumber: (settings as any).whatsappNumber ?? "",
       usdToSlsRate: settings.usdToSlsRate ?? undefined,
       exchangeFee: settings.exchangeFee ?? 0,
       roundingRule: (settings.roundingRule as any) ?? "none",
@@ -101,6 +102,40 @@ export default function PaymentSettingsPage() {
       </div>
 
       <div className="space-y-6">
+        {/* ── WhatsApp Support Number ── */}
+        <Card>
+          <CardHeader className="border-b">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-lg bg-emerald-100 flex items-center justify-center">
+                <MessageCircle className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <CardTitle>WhatsApp Support Number</CardTitle>
+                <CardDescription>
+                  Used by every "Ask for Price / Weydii Qiimaha" button on the site. Change it here — no code deployment needed.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <div className="max-w-sm space-y-1.5">
+              <Label>WhatsApp Number (digits only, no + or spaces)</Label>
+              <Input
+                value={(form as any).whatsappNumber ?? ""}
+                onChange={e => set("whatsappNumber" as any, e.target.value.replace(/\D/g, ""))}
+                placeholder="e.g. 252633873279"
+                className="font-mono"
+              />
+              <p className="text-xs text-muted-foreground">
+                Enter in international format without the + sign.{" "}
+                {(form as any).whatsappNumber
+                  ? <>Preview: <a href={`https://wa.me/${(form as any).whatsappNumber}`} target="_blank" rel="noopener noreferrer" className="text-emerald-600 underline">wa.me/{(form as any).whatsappNumber}</a></>
+                  : "e.g. 252633873279 for +252 63 3873279"}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* ── Private ZAAD ── */}
         <Card>
           <CardHeader className="border-b">

@@ -710,6 +710,7 @@ export const GetPaymentSettingsResponse = zod.object({
   "exchangeFee": zod.number().nullish(),
   "roundingRule": zod.string().nullish(),
   "rateUpdatedAt": zod.coerce.date().nullish(),
+  "whatsappNumber": zod.string().nullish(),
   "instructionsEn": zod.string().nullish(),
   "instructionsSo": zod.string().nullish(),
   "updatedBy": zod.string().nullish(),
@@ -733,6 +734,7 @@ export const UpdatePaymentSettingsBody = zod.object({
   "usdToSlsRate": zod.number().positive().nullish(),
   "exchangeFee": zod.number().min(0).nullish(),
   "roundingRule": zod.enum(["none", "up_100", "up_1000", "nearest_100", "nearest_1000"]).optional(),
+  "whatsappNumber": zod.string().nullish(),
   "instructionsEn": zod.string().nullish(),
   "instructionsSo": zod.string().nullish(),
 })

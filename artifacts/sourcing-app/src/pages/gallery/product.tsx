@@ -20,8 +20,8 @@ import {
 import { authedFetch } from "@/lib/authed-fetch";
 import { useAuth } from "@/hooks/useAuth";
 
-// Support WhatsApp number — update via admin settings when configurable
-const WHATSAPP_NUMBER = "252633000000";
+// WhatsApp number is fetched from /api/settings/payment at runtime
+const FALLBACK_WHATSAPP = "252633873279";
 
 const TAG_BADGES: Record<string, { emoji: string; label: string; color: string }> = {
   trending:      { emoji: "🔥", label: "Trending",      color: "bg-orange-500 text-white" },
@@ -441,6 +441,17 @@ export default function GalleryProductPage() {
   const product = productData?.product;
   const isAdminPreview = productData?.isAdminPreview ?? false;
 
+  const { data: bizSettings } = useQuery<{ whatsappNumber?: string | null }>({
+    queryKey: ["public-settings-payment"],
+    queryFn: async () => {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/settings/payment`);
+      if (!res.ok) return {};
+      return res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+  const whatsappNumber = bizSettings?.whatsappNumber || FALLBACK_WHATSAPP;
+
   const { data: relatedData } = useQuery<{ products: Product[] }>({
     queryKey: ["gallery-related", product?.category, slug],
     queryFn: async () => {
@@ -492,10 +503,16 @@ export default function GalleryProductPage() {
   const handleWhatsApp = () => {
     if (!product) return;
     const displayName = product.name?.trim() || product.nameSo?.trim() || "alaabtan";
+    const productUrl = window.location.href;
+    const productRef = product.slug;
     const msg = encodeURIComponent(
-      `Salaan! Waxaan doonayaa in aan qiimaha weydiiyo alaabtan: ${displayName}\n${window.location.href}`
+      `Salaan!\nWaxaan doonayaa in aan qiimaha weydiiyo alaabtan:\n\n` +
+      `Magaca: ${displayName}\n` +
+      `Xiriirka: ${productUrl}\n` +
+      `Tixraaca: ${productRef}`
     );
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+    const waNumber = whatsappNumber || FALLBACK_WHATSAPP;
+    window.open(`https://wa.me/${waNumber}?text=${msg}`, "_blank");
   };
 
   if (isLoading) {

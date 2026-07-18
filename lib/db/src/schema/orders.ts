@@ -175,6 +175,8 @@ export const paymentSettingsTable = pgTable("payment_settings", {
   exchangeFee: numeric("exchange_fee", { precision: 10, scale: 2 }).default("0"),
   roundingRule: text("rounding_rule").default("none"), // "none" | "up_100" | "up_1000" | "nearest_100" | "nearest_1000"
   rateUpdatedAt: timestamp("rate_updated_at", { withTimezone: true }),
+  // WhatsApp support number (E.164 digits only, no +, no spaces — stored as e.g. 252633873279)
+  whatsappNumber: text("whatsapp_number").default("252633873279"),
   // Instructions
   instructionsEn: text("instructions_en"),
   instructionsSo: text("instructions_so"),
