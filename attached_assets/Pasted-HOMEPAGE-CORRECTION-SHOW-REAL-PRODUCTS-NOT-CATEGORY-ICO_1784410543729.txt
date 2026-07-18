@@ -1,0 +1,303 @@
+HOMEPAGE CORRECTION — SHOW REAL PRODUCTS, NOT CATEGORY ICONS
+
+The current homepage redesign is not ready to publish.
+
+The category icon row is too dominant and does not create the product-discovery experience we want.
+
+The homepage should feel like a real visual shopping marketplace, where visitors immediately see actual product images.
+
+Do not publish the current version yet.
+
+====================================================
+MAIN GOAL
+====================================================
+
+After the hero section, show real products from our catalogue immediately.
+
+The homepage should focus on:
+
+- Large product images
+- Visual browsing
+- Favourites
+- Ask for Price
+- Admin-controlled product placement
+
+It should feel inspired by modern shopping apps, but remain an original Dalbo iyo Faa’iido design.
+
+Do not copy SHEIN’s exact design, branding, or layout.
+
+====================================================
+1. ADMIN CHOOSES HOMEPAGE PRODUCTS
+====================================================
+
+Whenever Admin uploads or edits a product, add a clear option:
+
+“Show on Homepage”
+
+Somali:
+“Ku Muuji Bogga Hore”
+
+Use a simple toggle or checkbox.
+
+Also allow Admin to choose:
+
+- Homepage Section
+- Homepage Position / Display Order
+- Featured badge
+- Pinned position
+- Start date, optional
+- End date, optional
+
+Suggested homepage sections:
+
+- Recommended
+- New Arrivals
+- Wedding & Bridal
+- Women’s Fashion
+- Trending
+- Premium
+- Featured
+
+Admin should be able to assign one product to more than one homepage section without duplicating the product.
+
+====================================================
+2. PRODUCT-FIRST HOMEPAGE
+====================================================
+
+Immediately below the hero, show a large section:
+
+“Adiga Ayaa Loo Doortay / Recommended for You”
+
+For new visitors without personal history, use:
+
+- Products marked Show on Homepage
+- Featured products
+- Pinned products
+- Recently uploaded products
+- Popular products when data exists
+
+Use a two-column mobile product grid.
+
+Each product card should show:
+
+- Large real product image
+- Heart icon
+- Small badge, when relevant
+- “Weydii Qiimaha / Ask for Price”
+
+If a name exists, it may be shown underneath the image.
+
+If no name exists:
+
+- Do not show an empty line
+- Do not show “Untitled Product”
+- Let the image stand alone
+
+Never show:
+
+- $0.00
+- Empty descriptions
+- Empty fields
+- Supplier information
+- “Order Now”
+
+====================================================
+3. PRODUCT GRID DESIGN
+====================================================
+
+Use actual product images as the visual focus.
+
+Product cards should have:
+
+- Large portrait-friendly images
+- Consistent image ratio
+- Rounded corners
+- Clean white or soft neutral background
+- Subtle shadow
+- Small favourite button
+- Small category or status badge
+- Clear Ask for Price button
+
+The homepage should show enough products to encourage scrolling and discovery.
+
+Use infinite loading or a “Show More” button rather than loading the entire catalogue at once.
+
+====================================================
+4. CATEGORY NAVIGATION SHOULD BE SECONDARY
+====================================================
+
+Do not remove categories completely.
+
+Move the category navigation below the first real-product section.
+
+Make it smaller and less dominant.
+
+Use either:
+
+- Small circular product-photo thumbnails
+- Or compact text chips
+
+Do not use large colourful emoji boxes as the main homepage content.
+
+Categories help navigation, but real products must attract the customer first.
+
+====================================================
+5. HOMEPAGE PRODUCT MANAGEMENT
+====================================================
+
+Add an Admin page or panel called:
+
+“Homepage Products”
+
+Somali:
+“Alaabta Bogga Hore”
+
+Admin should be able to:
+
+- See all products currently shown on the homepage
+- Drag or change display order
+- Move products between homepage sections
+- Pin a product
+- Remove a product from the homepage
+- Preview the public homepage
+- Filter by category
+- Search products
+- Add several products at once
+
+Removing a product from the homepage must not delete or archive the product.
+
+====================================================
+6. QUICK IMAGE UPLOAD INTEGRATION
+====================================================
+
+In the image-first product upload flow, after the image uploads successfully, show these optional controls:
+
+- Publish publicly
+- Show on Homepage
+- Select homepage section
+- Select one or more categories
+- Mark as New Arrival
+- Mark as Featured
+- Set display order
+
+Admin must still be able to upload and publish an image without entering a name, price, or description.
+
+The uploaded product image should appear on the homepage immediately after Admin saves and chooses Show on Homepage.
+
+====================================================
+7. HOMEPAGE SECTIONS
+====================================================
+
+Create real product sections such as:
+
+1. “Adiga Ayaa Loo Doortay / Recommended for You”
+2. “Alaab Cusub / New Arrivals”
+3. “Aroos & Meher / Wedding & Bridal”
+4. “Xidhada Dumarka / Women’s Fashion”
+5. “Alaabta Caanka ah / Trending”
+6. “Xulasho Premium ah / Premium Collection”
+
+Each section should show real product images.
+
+Use horizontal carousels for some sections and a two-column product grid for the primary section.
+
+Do not create empty sections.
+
+Hide a section automatically when it has no products.
+
+====================================================
+8. ASK FOR PRICE FLOW
+====================================================
+
+Every homepage product must use the same action:
+
+“Weydii Qiimaha / Ask for Price”
+
+When clicked:
+
+- Open the existing inquiry form
+- Attach the exact product ID
+- Attach the product image automatically
+- Ask for phone number or logged-in account
+- Ask for quantity
+- Allow optional size, colour, and message
+- Create a sourcing request
+- Notify Admin
+
+There must be no “Order Now” button.
+
+====================================================
+9. MEMBER BENEFIT POPUP
+====================================================
+
+Keep the bilingual member-benefit popup, but ensure it does not hide the homepage products before the visitor has seen them.
+
+Show it only:
+
+- After 8–12 seconds
+- Or after the visitor has scrolled through products
+
+Every benefit must remain bilingual:
+
+- La soco codsiyada qiimaha / Track price requests
+- Hel qiimeyaasha iyo jawaabaha / Receive quotations and replies
+- Kaydi alaabta aad jeceshahay / Save favourite products
+- Arag taariikhda dalabyada / View order history
+- Dalbo si dhakhso leh marka xigta / Order faster next time
+- Hel dalabyo gaar u ah xubnaha / Receive member-only offers
+
+====================================================
+10. DESIGN DIRECTION
+====================================================
+
+The homepage should feel:
+
+- Product-led
+- Fashionable
+- Flashy but clean
+- Premium
+- Mobile-first
+- Easy to browse
+- Less text-heavy
+- More visual
+
+Use several coordinated colours, but product images must remain the strongest visual element.
+
+Keep the hero more compact so real products appear earlier on the screen.
+
+====================================================
+11. DO NOT BREAK EXISTING SYSTEMS
+====================================================
+
+Do not change:
+
+- Admin permissions
+- Agent workflows
+- International partner workflows
+- Product image storage
+- Ask for Price backend
+- Existing product IDs
+- Existing categories
+
+Reuse the current products and merchandising fields where possible.
+
+Do not duplicate products just to show them on the homepage.
+
+====================================================
+MANDATORY TEST
+====================================================
+
+Before marking the task complete:
+
+1. Upload a new image-only product.
+2. Select Show on Homepage.
+3. Select Wedding & Bridal and New Arrivals.
+4. Save it.
+5. Confirm the real product image appears on the public homepage.
+6. Confirm it appears only once in combined results.
+7. Confirm Ask for Price opens the correct product.
+8. Confirm the product can be removed from the homepage without deleting it.
+9. Confirm the homepage works on iPhone Safari and Android Chrome.
+10. Confirm no broken images, $0.00 prices, or empty product cards appear.
+
+Create a rollback-safe checkpoint before implementation.

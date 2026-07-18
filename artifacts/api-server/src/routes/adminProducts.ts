@@ -233,6 +233,8 @@ router.post("/admin/products", authMiddleware, requireAdmin, async (req: Request
       isPinned: body.isPinned ?? false,
       isHidden: body.isHidden ?? false,
       displayOrder: body.displayOrder ?? 0,
+      showOnHomepage: body.showOnHomepage ?? false,
+      homepageSection: body.homepageSection ?? null,
       createdBy: (req as any).user!.id,
     } as any).returning();
 
@@ -279,7 +281,7 @@ router.patch("/admin/products/:id", authMiddleware, requireAdmin, async (req: Re
     "supplierName","supplierLink","supplierSku","supplierCost",
     "actualShippingCost","platformProfit","agentCommission","shippingReserve","internalNotes",
     "status","tags","isFeatured","isPinned","isHidden","isArchived","displayOrder",
-    "newArrivalsUntil",
+    "newArrivalsUntil","showOnHomepage","homepageSection",
   ];
   const updates: Record<string, any> = { updatedAt: new Date() };
   for (const k of allowed) {

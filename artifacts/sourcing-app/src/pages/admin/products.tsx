@@ -108,6 +108,8 @@ interface Product {
   isHidden?: boolean;
   isArchived?: boolean;
   displayOrder?: number;
+  showOnHomepage?: boolean;
+  homepageSection?: string | null;
   // Admin-only internal business fields
   supplierName?: string | null;
   supplierLink?: string | null;
@@ -153,6 +155,8 @@ type FormData = {
   isPinned: boolean;
   isHidden: boolean;
   displayOrder: string;
+  showOnHomepage: boolean;
+  homepageSection: string;
 };
 
 const DEFAULT_FORM: FormData = {
@@ -165,6 +169,7 @@ const DEFAULT_FORM: FormData = {
   shippingReserve: "", internalNotes: "",
   status: "available",
   tags: [], isFeatured: false, isPinned: false, isHidden: false, displayOrder: "0",
+  showOnHomepage: false, homepageSection: "",
 };
 
 function productToForm(p: Product): FormData {
@@ -197,6 +202,8 @@ function productToForm(p: Product): FormData {
     isPinned: !!p.isPinned,
     isHidden: !!p.isHidden,
     displayOrder: p.displayOrder != null ? String(p.displayOrder) : "0",
+    showOnHomepage: !!p.showOnHomepage,
+    homepageSection: p.homepageSection ?? "",
   };
 }
 
@@ -231,6 +238,8 @@ function formToPayload(f: FormData) {
     isPinned: f.isPinned,
     isHidden: f.isHidden,
     displayOrder: Number(f.displayOrder) || 0,
+    showOnHomepage: f.showOnHomepage,
+    homepageSection: f.homepageSection || null,
   };
 }
 
@@ -365,6 +374,8 @@ function CategoryPicker({
 function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
   const [categories, setCategories] = useState<string[]>([]);
   const [primaryCategory, setPrimaryCategory] = useState("");
+  const [showOnHomepage, setShowOnHomepage] = useState(false);
+  const [homepageSection, setHomepageSection] = useState("recommended");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -405,6 +416,8 @@ function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose:
         body: JSON.stringify({
           categories,
           primaryCategory: primaryCategory || categories[0] || "",
+          showOnHomepage,
+          homepageSection: showOnHomepage ? (homepageSection || "recommended") : null,
         }),
       });
       if (!createRes.ok) throw new Error("Failed to create product");
@@ -453,6 +466,8 @@ function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose:
     setPreviews([]);
     setCategories([]);
     setPrimaryCategory("");
+    setShowOnHomepage(false);
+    setHomepageSection("recommended");
     onClose();
   };
 
@@ -482,6 +497,35 @@ function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose:
               primaryCategory={primaryCategory}
               onChange={(cats, primary) => { setCategories(cats); setPrimaryCategory(primary); }}
             />
+          </div>
+
+          {/* Show on Homepage */}
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="qu-showOnHomepage"
+                checked={showOnHomepage}
+                onCheckedChange={(c) => setShowOnHomepage(!!c)}
+              />
+              <label htmlFor="qu-showOnHomepage" className="text-sm font-semibold cursor-pointer">
+                🏠 Ku Muuji Bogga Hore / Show on Homepage
+              </label>
+            </div>
+            {showOnHomepage && (
+              <Select value={homepageSection} onValueChange={setHomepageSection}>
+                <SelectTrigger className="h-8 text-xs bg-white">
+                  <SelectValue placeholder="Select homepage section…" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="recommended">⭐ Adiga Ayaa Loo Doortay / Recommended</SelectItem>
+                  <SelectItem value="new_arrivals">✨ Alaab Cusub / New Arrivals</SelectItem>
+                  <SelectItem value="wedding">💍 Aroos & Meher / Wedding & Bridal</SelectItem>
+                  <SelectItem value="womens_fashion">👗 Xidho Dumar / Women's Fashion</SelectItem>
+                  <SelectItem value="trending">🔥 Alaabta Caanka ah / Trending</SelectItem>
+                  <SelectItem value="premium">💎 Xulasho Premium ah / Premium</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
           {/* Drop zone */}
@@ -954,6 +998,38 @@ function ProductDialog({
                 <Checkbox id="isHidden" checked={form.isHidden} onCheckedChange={(c) => set("isHidden", !!c)} />
                 <label htmlFor="isHidden" className="text-sm">👁 Hidden</label>
               </div>
+            </div>
+
+            {/* Homepage placement */}
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="showOnHomepage"
+                  checked={form.showOnHomepage}
+                  onCheckedChange={(c) => set("showOnHomepage", !!c)}
+                />
+                <label htmlFor="showOnHomepage" className="text-sm font-semibold cursor-pointer">
+                  🏠 Ku Muuji Bogga Hore / Show on Homepage
+                </label>
+              </div>
+              {form.showOnHomepage && (
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs whitespace-nowrap">Section / Qaybta:</Label>
+                  <Select value={form.homepageSection} onValueChange={(v) => set("homepageSection", v)}>
+                    <SelectTrigger className="h-8 text-xs bg-white flex-1">
+                      <SelectValue placeholder="Choose section…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="recommended">⭐ Adiga Ayaa Loo Doortay / Recommended</SelectItem>
+                      <SelectItem value="new_arrivals">✨ Alaab Cusub / New Arrivals</SelectItem>
+                      <SelectItem value="wedding">💍 Aroos & Meher / Wedding & Bridal</SelectItem>
+                      <SelectItem value="womens_fashion">👗 Xidho Dumar / Women's Fashion</SelectItem>
+                      <SelectItem value="trending">🔥 Alaabta Caanka ah / Trending</SelectItem>
+                      <SelectItem value="premium">💎 Xulasho Premium ah / Premium</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
             </div>
 
             <div className="space-y-1 max-w-xs">

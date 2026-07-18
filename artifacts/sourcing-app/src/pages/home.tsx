@@ -103,12 +103,17 @@ const CITIES = [
   "Sheikh","Odweyne","Gabiley","Lughaye","Baki","Arabsiyo","Other",
 ];
 
-const GALLERY_SECTIONS = [
-  { key: "new_arrivals",  titleSo: "Alaab Cusub",          titleEn: "New Arrivals",        emoji: "✨", params: { category: "new_arrivals" }, viewAllHref: "/gallery?category=new_arrivals", accent: "from-amber-500 to-yellow-400",   accentLight: "bg-amber-50",  accentBorder: "border-amber-200", accentText: "text-amber-700" },
-  { key: "wedding",       titleSo: "Aroos & Meher",         titleEn: "Wedding & Bridal",    emoji: "💍", params: { category: "wedding" },        viewAllHref: "/gallery?category=wedding",       accent: "from-pink-500 to-rose-400",     accentLight: "bg-rose-50",   accentBorder: "border-rose-200",  accentText: "text-rose-700" },
-  { key: "womens_fashion",titleSo: "Xidho Dumar",           titleEn: "Women's Fashion",     emoji: "👗", params: { category: "womens_fashion" }, viewAllHref: "/gallery?category=womens_fashion", accent: "from-purple-500 to-violet-400", accentLight: "bg-purple-50", accentBorder: "border-purple-200",accentText: "text-purple-700" },
-  { key: "trending",      titleSo: "Alaabta Caanka ah",     titleEn: "Trending Now",        emoji: "🔥", params: { tag: "trending" },            viewAllHref: "/gallery",                        accent: "from-orange-500 to-amber-400",  accentLight: "bg-orange-50", accentBorder: "border-orange-200",accentText: "text-orange-700" },
-  { key: "featured",      titleSo: "Xulasho Premium ah",    titleEn: "Premium Collection",  emoji: "⭐", params: { featured: "true" },           viewAllHref: "/gallery",                        accent: "from-[#1e2d5a] to-indigo-600", accentLight: "bg-indigo-50", accentBorder: "border-indigo-200",accentText: "text-indigo-700" },
+// Carousel sections (after the Recommended grid)
+const GALLERY_SECTIONS: Array<{
+  key: string; titleSo: string; titleEn: string; emoji: string;
+  params: Record<string, string>; viewAllHref: string;
+  accent: string; accentLight: string; accentBorder: string; accentText: string;
+}> = [
+  { key: "new_arrivals",   titleSo: "Alaab Cusub",         titleEn: "New Arrivals",       emoji: "✨", params: { category: "new_arrivals" },  viewAllHref: "/gallery?category=new_arrivals",   accent: "from-amber-500 to-yellow-400",   accentLight: "bg-amber-50",  accentBorder: "border-amber-200",  accentText: "text-amber-700" },
+  { key: "wedding",        titleSo: "Aroos & Meher",        titleEn: "Wedding & Bridal",   emoji: "💍", params: { category: "wedding" },        viewAllHref: "/gallery?category=wedding",         accent: "from-pink-500 to-rose-400",      accentLight: "bg-rose-50",   accentBorder: "border-rose-200",   accentText: "text-rose-700" },
+  { key: "womens_fashion", titleSo: "Xidhada Dumarka",      titleEn: "Women's Fashion",    emoji: "👗", params: { category: "womens_fashion" }, viewAllHref: "/gallery?category=womens_fashion",  accent: "from-purple-500 to-violet-400",  accentLight: "bg-purple-50", accentBorder: "border-purple-200", accentText: "text-purple-700" },
+  { key: "trending",       titleSo: "Alaabta Caanka ah",    titleEn: "Trending Now",       emoji: "🔥", params: { tag: "trending" },            viewAllHref: "/gallery",                          accent: "from-orange-500 to-amber-400",   accentLight: "bg-orange-50", accentBorder: "border-orange-200", accentText: "text-orange-700" },
+  { key: "premium",        titleSo: "Xulasho Premium ah",   titleEn: "Premium Collection", emoji: "💎", params: { featured: "true" },           viewAllHref: "/gallery",                          accent: "from-[#1e2d5a] to-indigo-600",  accentLight: "bg-indigo-50", accentBorder: "border-indigo-200", accentText: "text-indigo-700" },
 ];
 
 const TAG_BADGES: Record<string, { emoji: string; label: string; bg: string }> = {
@@ -453,29 +458,107 @@ function ProductSection({
   );
 }
 
-// ─── Category Row ─────────────────────────────────────────────────────────────
+// ─── Compact Category Chips (secondary nav, shown BELOW recommended section) ──
 
-function CategoryRow() {
+function CompactCategoryChips() {
   return (
-    <div className="bg-white border-b shadow-sm">
-      <div className="overflow-x-auto scrollbar-hide py-4 px-4 sm:px-6">
-        <div className="flex gap-3 w-max">
+    <div className="bg-white border-b border-border/60">
+      <div className="overflow-x-auto scrollbar-hide py-3 px-4 sm:px-6">
+        <div className="flex gap-2 w-max items-center">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60 mr-1 shrink-0">Qaybaha /</span>
           {CATEGORY_ROW.map((cat) => (
             <Link key={cat.slug} href={`/gallery?category=${cat.slug}`}>
-              <div className="flex flex-col items-center gap-1.5 w-16 sm:w-18">
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${cat.grad} flex items-center justify-center text-2xl shadow-sm hover:shadow-md hover:scale-105 transition-all active:scale-95`}>
-                  {cat.emoji}
-                </div>
-                <div className="text-center">
-                  <p className="text-[11px] font-semibold text-foreground leading-tight">{cat.so}</p>
-                  <p className="text-[9px] text-muted-foreground leading-tight">{cat.en}</p>
-                </div>
-              </div>
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all hover:shadow-sm active:scale-95 whitespace-nowrap bg-gradient-to-r ${cat.grad} text-white border-transparent`}>
+                <span className="text-sm leading-none">{cat.emoji}</span>
+                {cat.so}
+              </span>
             </Link>
           ))}
         </div>
       </div>
     </div>
+  );
+}
+
+// ─── Recommended Section (2-column grid, primary homepage section) ────────────
+// Shows products marked "Show on Homepage" by admin, with fallback to featured.
+
+function RecommendedSection({
+  onAskPrice, onFavorite, sessionFavs, isAuthenticated,
+}: {
+  onAskPrice: (p: HomeProduct) => void;
+  onFavorite: (p: HomeProduct) => void;
+  sessionFavs: Set<string>;
+  isAuthenticated: boolean;
+}) {
+  // Primary: products admin explicitly placed on homepage
+  const { data: homepageProducts, isLoading: loadingHomepage } = useQuery<HomeProduct[]>({
+    queryKey: ["home-recommended-homepage"],
+    queryFn: async () => {
+      const res = await fetch(`${BASE}api/gallery?showOnHomepage=true&limit=12&sort=display_order`);
+      if (!res.ok) return [];
+      return ((await res.json()).products ?? []) as HomeProduct[];
+    },
+    staleTime: 3 * 60_000,
+  });
+
+  // Fallback: newest products (always available so section always renders)
+  const { data: newestProducts, isLoading: loadingNewest } = useQuery<HomeProduct[]>({
+    queryKey: ["home-recommended-newest"],
+    queryFn: async () => {
+      const res = await fetch(`${BASE}api/gallery?sort=newest&limit=12`);
+      if (!res.ok) return [];
+      return ((await res.json()).products ?? []) as HomeProduct[];
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  const isLoading = loadingHomepage && loadingNewest;
+  const products = (homepageProducts?.length ?? 0) > 0
+    ? (homepageProducts ?? [])
+    : (newestProducts ?? []);
+
+  if (!isLoading && products.length === 0) return null;
+
+  return (
+    <section className="bg-[#faf7f2] pt-5 pb-4">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Header */}
+        <div className="flex items-end justify-between mb-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 mb-0.5">Kuu Gaar ah</p>
+            <h2 className="text-lg sm:text-xl font-extrabold text-foreground leading-tight">
+              Adiga Ayaa Loo Doortay
+            </h2>
+            <p className="text-xs text-muted-foreground font-medium">Recommended for You</p>
+          </div>
+          <Button asChild variant="outline" size="sm" className="rounded-full text-xs h-8 shrink-0">
+            <Link href="/gallery">Dhammaan / View All <ChevronRight className="ml-1 h-3 w-3" /></Link>
+          </Button>
+        </div>
+
+        {/* 2-column product grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+          {isLoading
+            ? Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="flex flex-col gap-2">
+                  <Skeleton className="w-full aspect-[3/4] rounded-2xl" />
+                  <Skeleton className="h-3 w-3/4 rounded" />
+                  <Skeleton className="h-7 w-full rounded-full" />
+                </div>
+              ))
+            : products.map((p) => (
+                <HomeProductCard
+                  key={p.id}
+                  product={p}
+                  onAskPrice={onAskPrice}
+                  onFavorite={onFavorite}
+                  isFavorited={isAuthenticated ? !!p.isFavorited : sessionFavs.has(p.slug)}
+                />
+              ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -1127,17 +1210,25 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── CATEGORY ROW ──────────────────────────────────────────────────── */}
-        <CategoryRow />
+        {/* ── RECOMMENDED (2-col grid, immediately after hero) ──────────────── */}
+        <RecommendedSection
+          onAskPrice={handleAskPrice}
+          onFavorite={handleFavorite}
+          sessionFavs={sessionFavs}
+          isAuthenticated={isAuthenticated}
+        />
 
-        {/* ── PRODUCT SECTIONS ──────────────────────────────────────────────── */}
+        {/* ── COMPACT CATEGORY CHIPS (secondary nav, below recommended) ─────── */}
+        <CompactCategoryChips />
+
+        {/* ── CAROUSEL SECTIONS ─────────────────────────────────────────────── */}
         <div className="bg-[#faf7f2]">
-          {/* Section intro header */}
-          <div className="container mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-1 flex items-end justify-between">
+          {/* Section label */}
+          <div className="container mx-auto max-w-6xl px-4 sm:px-6 pt-5 pb-1 flex items-end justify-between">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 mb-0.5">Alaabta Daawo</p>
-              <h2 className="text-lg sm:text-xl font-extrabold text-foreground">Alaabteenna la Soo Qaatay</h2>
-              <p className="text-xs text-muted-foreground">Browse Our Curated Catalogue</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-amber-600 mb-0.5">Qaybaha Alaabta</p>
+              <h2 className="text-base sm:text-lg font-extrabold text-foreground">Soo Gal Qaybta Aad Jeceshahay</h2>
+              <p className="text-xs text-muted-foreground">Browse by Category</p>
             </div>
             <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex rounded-full text-xs h-8">
               <Link href="/gallery">Dhammaan / View All <ChevronRight className="ml-1 h-3 w-3" /></Link>

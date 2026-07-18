@@ -77,7 +77,7 @@ router.get("/gallery/image/objects/*filePath", async (req: Request, res: Respons
 // ─────────────────────────────────────────────────────────────────────────────
 router.get("/gallery", async (req: Request, res: Response) => {
   const {
-    category, status, tag, featured, q,
+    category, status, tag, featured, showOnHomepage, q,
     limit = "40", offset = "0", sort = "display_order",
   } = req.query as Record<string, string>;
 
@@ -118,6 +118,7 @@ router.get("/gallery", async (req: Request, res: Response) => {
 
     if (status)   conditions.push(eq(productsTable.status, status));
     if (featured === "true") conditions.push(eq(productsTable.isFeatured, true));
+    if (showOnHomepage === "true") conditions.push(eq(productsTable.showOnHomepage, true));
     // tag filter: matches if the product's tags array contains the given tag slug
     if (tag) conditions.push(sql`${productsTable.tags} @> ARRAY[${tag}]::text[]`);
     if (q) conditions.push(ilike(productsTable.name, `%${q}%`));

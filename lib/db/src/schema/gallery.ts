@@ -45,6 +45,9 @@ export const productsTable = pgTable("products", {
   isHidden: boolean("is_hidden").notNull().default(false),
   isArchived: boolean("is_archived").notNull().default(false),
   displayOrder: integer("display_order").notNull().default(0),
+  // Homepage placement controls
+  showOnHomepage: boolean("show_on_homepage").notNull().default(false),
+  homepageSection: text("homepage_section"), // recommended | new_arrivals | wedding | womens_fashion | trending | premium
   // Analytics counters (denormalized for fast reads)
   viewCount: integer("view_count").notNull().default(0),
   favoriteCount: integer("favorite_count").notNull().default(0),
