@@ -6,6 +6,8 @@ export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),
   // Authenticated customer — null for guest (image) orders
   customerId: text("customer_id"),
+  // Linked gallery product (for product inquiry orders)
+  productId: integer("product_id"),
   // Human-readable reference: DYF-XXXX (generated after insert)
   ref: text("ref").unique(),
   // Guest customer details (populated when customerId is null)

@@ -30,6 +30,14 @@ function toSlug(name: string): string {
     .slice(0, 80);
 }
 
+// Generate a slug for image-first products (no name provided)
+function autoSlug(): string {
+  const d = new Date();
+  const date = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `product-${date}-${rand}`;
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // GET /api/admin/products — list all (including hidden/archived)
 // ─────────────────────────────────────────────────────────────────────────────
@@ -91,19 +99,20 @@ router.get("/admin/products/:id", authMiddleware, requireAdmin, async (req: Requ
 // ─────────────────────────────────────────────────────────────────────────────
 router.post("/admin/products", authMiddleware, requireAdmin, async (req: Request, res: Response) => {
   const body = req.body;
-  if (!body.name || !body.category) {
-    return res.status(400).json({ error: "name and category are required" });
+  // name is now optional — image-first uploads don't require a name
+  if (!body.category) {
+    return res.status(400).json({ error: "category is required" });
   }
   try {
-    // Generate unique slug
-    let slug = toSlug(body.name);
+    // Generate unique slug: from name if provided, otherwise auto-generate
+    let slug = body.name ? toSlug(body.name) : autoSlug();
     const [existing] = await db.select({ id: productsTable.id })
       .from(productsTable).where(eq(productsTable.slug, slug));
-    if (existing) slug = `${slug}-${Date.now()}`;
+    if (existing) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
 
     const [product] = await db.insert(productsTable).values({
       slug,
-      name: body.name,
+      name: body.name ?? null,
       nameSo: body.nameSo ?? null,
       category: body.category,
       description: body.description ?? null,

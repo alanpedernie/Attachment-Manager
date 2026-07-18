@@ -4,13 +4,19 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Heart, Share2, ArrowLeft, CheckCircle2, ShoppingBag,
-  Package, Clock, Weight, Layers, MessageCircle, AlertTriangle,
-  Truck, Info,
+  Clock, Weight, Layers, MessageCircle, AlertTriangle, Loader2,
+  Phone,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -51,7 +57,7 @@ interface ProductImage {
 interface Product {
   id: string;
   slug: string;
-  name: string;
+  name?: string | null;
   nameSo?: string | null;
   category: string;
   status?: string | null;
@@ -90,7 +96,7 @@ function ImageCarousel({ images, name }: { images: ProductImage[]; name: string 
   if (!images || images.length === 0) {
     return (
       <div className="w-full aspect-[4/3] md:aspect-square rounded-2xl bg-gradient-to-br from-gray-900 to-gray-700 flex items-center justify-center">
-        <p className="text-white font-bold text-center px-4">{name}</p>
+        <p className="text-white font-bold text-center px-4">{name || "Alaab Cusub"}</p>
       </div>
     );
   }
@@ -115,7 +121,7 @@ function ImageCarousel({ images, name }: { images: ProductImage[]; name: string 
         >
           <img
             src={imgUrl(sorted[selected].objectPath)}
-            alt={name}
+            alt={name || "Alaab Cusub"}
             className="w-full h-full object-cover"
           />
         </motion.div>
@@ -146,6 +152,7 @@ function ImageCarousel({ images, name }: { images: ProductImage[]; name: string 
 }
 
 function RelatedProductCard({ product }: { product: Product }) {
+  const displayName = product.name?.trim() || null;
   return (
     <Link href={`/gallery/${product.slug}`}>
       <motion.div
@@ -157,20 +164,26 @@ function RelatedProductCard({ product }: { product: Product }) {
           {product.coverImage ? (
             <img
               src={imgUrl(product.coverImage)}
-              alt={product.name}
+              alt={displayName ?? "Alaab Cusub"}
               className="w-full h-full object-cover"
               loading="lazy"
             />
           ) : (
             <div className="w-full h-full flex items-center justify-center p-2">
-              <span className="text-white text-xs font-bold text-center">{product.name}</span>
+              <span className="text-white text-xs font-bold text-center">
+                {displayName ?? "Alaab Cusub"}
+              </span>
             </div>
           )}
         </div>
         <div className="mt-1.5 px-0.5">
-          <p className="text-sm font-semibold line-clamp-1">{product.name}</p>
-          {product.price != null && (
-            <p className="text-sm font-bold text-amber-600">${product.price}</p>
+          {displayName ? (
+            <p className="text-sm font-semibold line-clamp-1">{displayName}</p>
+          ) : (
+            <p className="text-sm italic text-muted-foreground">Alaab Cusub</p>
+          )}
+          {product.price != null && Number(product.price) > 0 && (
+            <p className="text-sm font-bold text-amber-600">${Number(product.price).toFixed(2)}</p>
           )}
         </div>
       </motion.div>
@@ -178,6 +191,177 @@ function RelatedProductCard({ product }: { product: Product }) {
   );
 }
 
+// ─── Inquiry Modal ───────────────────────────────────────────────────────────
+function InquiryModal({
+  open,
+  onClose,
+  product,
+  coverImageUrl,
+}: {
+  open: boolean;
+  onClose: () => void;
+  product: Product;
+  coverImageUrl?: string | null;
+}) {
+  const { user } = useAuth();
+  const [phone, setPhone] = useState((user as any)?.phoneNumber ?? "");
+  const [quantity, setQuantity] = useState("1");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  const [ref, setRef] = useState("");
+
+  const displayName = product.name?.trim() || product.nameSo?.trim() || null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!phone.trim()) {
+      toast.error("Fadlan gali taleefankaaga / Please enter your phone number");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/gallery/${product.slug}/inquiry`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customerPhone: phone.trim(),
+          quantity: Math.max(1, parseInt(quantity) || 1),
+          customerNotes: message.trim() || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error ?? "Failed to submit");
+      }
+      const data = await res.json();
+      setRef(data.ref ?? "");
+      setDone(true);
+    } catch (err: any) {
+      toast.error(err.message ?? "Khalad ayaa dhacay / Something went wrong");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleClose = () => {
+    onClose();
+    // Reset after close animation
+    setTimeout(() => { setDone(false); setRef(""); setMessage(""); setQuantity("1"); }, 300);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="text-base font-bold">
+            {done ? "✅ Codsigaaga la helay!" : "Weydii Qiimaha / Ask for Price"}
+          </DialogTitle>
+        </DialogHeader>
+
+        {done ? (
+          <div className="space-y-4 py-2">
+            <div className="text-center space-y-2">
+              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6 text-green-600" />
+              </div>
+              <p className="font-semibold text-green-800">Codsigaaga la helay!</p>
+              <p className="text-sm text-muted-foreground">Your inquiry has been received.</p>
+              {ref && (
+                <p className="text-xs bg-gray-100 rounded-lg px-3 py-1.5 font-mono font-bold">{ref}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Waxaan ku soo diri doonaa qiimaha — Admin will send you the price soon.
+              </p>
+            </div>
+            <Button className="w-full rounded-full" onClick={handleClose}>
+              Xidh / Close
+            </Button>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Product thumbnail */}
+            {coverImageUrl && (
+              <div className="flex items-center gap-3 bg-gray-50 rounded-xl p-3">
+                <div className="w-14 h-14 rounded-lg overflow-hidden flex-shrink-0 bg-gray-200">
+                  <img src={coverImageUrl} alt="" className="w-full h-full object-cover" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  {displayName ? (
+                    <p className="font-semibold text-sm line-clamp-2">{displayName}</p>
+                  ) : (
+                    <p className="text-sm italic text-muted-foreground">Alaab Cusub / New Arrival</p>
+                  )}
+                  <p className="text-xs text-amber-600 font-semibold mt-0.5">Qiimaha Weydii / Price on Request</p>
+                </div>
+              </div>
+            )}
+
+            {/* Phone */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold">
+                Taleefanka / Phone Number *
+              </Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  type="tel"
+                  placeholder="+252 63 000 0000"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="pl-9 rounded-full"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Quantity */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold">
+                Xaddiga / Quantity
+              </Label>
+              <Input
+                type="number"
+                min="1"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                className="rounded-full w-28"
+              />
+            </div>
+
+            {/* Optional message */}
+            <div className="space-y-1.5">
+              <Label className="text-sm font-semibold">
+                Farriin (ikhtiyaari) / Message (optional)
+              </Label>
+              <Textarea
+                rows={3}
+                placeholder="Xagga midabka, xajmiga, ama wax kale… / Color, size, or any other details…"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                className="rounded-xl resize-none"
+              />
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full font-bold py-5 text-base"
+              disabled={submitting}
+            >
+              {submitting ? (
+                <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Soo dir…</>
+              ) : (
+                "📩 Weydii Qiimaha / Ask for Price"
+              )}
+            </Button>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 export default function GalleryProductPage() {
   const [, params] = useRoute("/gallery/:slug");
   const slug = params?.slug;
@@ -186,8 +370,8 @@ export default function GalleryProductPage() {
   const { user } = useAuth();
   const isAdmin = (user as any)?.role === "admin" || (user as any)?.role === "staff";
   const queryClient = useQueryClient();
+  const [inquiryOpen, setInquiryOpen] = useState(false);
 
-  // If ?preview=1 and user is admin, use the admin preview endpoint (bypasses hidden/archived)
   const { data: productData, isLoading, error } = useQuery<{ product: Product; isAdminPreview?: boolean }>({
     queryKey: ["gallery-product", slug, isPreviewMode && isAdmin],
     queryFn: async () => {
@@ -211,8 +395,8 @@ export default function GalleryProductPage() {
     queryKey: ["gallery-related", product?.category, slug],
     queryFn: async () => {
       if (!product?.category) return { products: [] };
-      const params = new URLSearchParams({ category: product.category, limit: "5", offset: "0" });
-      const res = await fetch(`${import.meta.env.BASE_URL}api/gallery?${params}`);
+      const p = new URLSearchParams({ category: product.category, limit: "5", offset: "0" });
+      const res = await fetch(`${import.meta.env.BASE_URL}api/gallery?${p}`);
       if (!res.ok) return { products: [] };
       const json = await res.json();
       return { products: (json.products ?? json ?? []).filter((p: Product) => p.slug !== slug).slice(0, 4) };
@@ -255,6 +439,15 @@ export default function GalleryProductPage() {
     }
   };
 
+  const handleWhatsApp = () => {
+    if (!product) return;
+    const displayName = product.name?.trim() || product.nameSo?.trim() || "alaabtan";
+    const msg = encodeURIComponent(
+      `Salaan! Waxaan doonayaa in aan qiimaha weydiiyo alaabtan: ${displayName}\n${window.location.href}`
+    );
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
+  };
+
   if (isLoading) {
     return (
       <div className="max-w-5xl mx-auto p-4 space-y-4">
@@ -288,6 +481,9 @@ export default function GalleryProductPage() {
 
   const categoryLabel = CATEGORY_LABELS[product.category];
   const relatedProducts = relatedData?.products ?? [];
+  const displayName = product.name?.trim() || null;
+  const hasPrice = (product.price != null && Number(product.price) > 0) ||
+                   (product.estimatedSomalilandPrice != null && Number(product.estimatedSomalilandPrice) > 0);
 
   const allImages: ProductImage[] = product.images?.length
     ? product.images
@@ -295,12 +491,8 @@ export default function GalleryProductPage() {
       ? [{ id: "cover", objectPath: product.coverImage, isCover: true, displayOrder: 0 }]
       : [];
 
-  const handleWhatsApp = () => {
-    const msg = encodeURIComponent(
-      `Salaan! Waxaan doonayaa in aan wax weydiiyo alaabtan: ${product.name}\n${window.location.href}`
-    );
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`, "_blank");
-  };
+  const coverImage = allImages.find(i => i.isCover) ?? allImages[0];
+  const coverImageUrl = coverImage ? imgUrl(coverImage.objectPath) : null;
 
   return (
     <div className="max-w-5xl mx-auto pb-20">
@@ -333,7 +525,7 @@ export default function GalleryProductPage() {
       <div className="grid lg:grid-cols-2 gap-6 px-4">
         {/* Image carousel */}
         <div>
-          <ImageCarousel images={allImages} name={product.name} />
+          <ImageCarousel images={allImages} name={displayName ?? ""} />
         </div>
 
         {/* Product info */}
@@ -358,9 +550,17 @@ export default function GalleryProductPage() {
 
           {/* Name */}
           <div>
-            <h1 className="text-2xl font-bold leading-tight">{product.name}</h1>
-            {product.nameSo && (
-              <p className="text-muted-foreground mt-0.5">{product.nameSo}</p>
+            {displayName ? (
+              <>
+                <h1 className="text-2xl font-bold leading-tight">{displayName}</h1>
+                {product.nameSo && (
+                  <p className="text-muted-foreground mt-0.5">{product.nameSo}</p>
+                )}
+              </>
+            ) : product.nameSo ? (
+              <h1 className="text-2xl font-bold leading-tight">{product.nameSo}</h1>
+            ) : (
+              <h1 className="text-xl italic text-muted-foreground leading-tight">Alaab Cusub / New Arrival</h1>
             )}
           </div>
 
@@ -378,38 +578,54 @@ export default function GalleryProductPage() {
             )}
           </div>
 
-          {/* Price section */}
-          <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
-            {product.price != null && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">
-                  <span className="font-medium">Qiimaha / Dalbo iyo Faa'iido Price ($)</span>
-                </span>
-                <span className="text-xl font-bold text-amber-600">${product.price}</span>
+          {/* Price section — only show if data exists */}
+          {hasPrice ? (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-2">
+              {product.price != null && Number(product.price) > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-muted-foreground">Dalbo iyo Faa'iido Price ($)</span>
+                  <span className="text-xl font-bold text-amber-600">${Number(product.price).toFixed(2)}</span>
+                </div>
+              )}
+              {product.estimatedSomalilandPrice != null && Number(product.estimatedSomalilandPrice) > 0 && (
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-muted-foreground">Qiimaha Somaliland</span>
+                  <span className="text-lg font-bold text-gray-800">${Number(product.estimatedSomalilandPrice).toFixed(2)}</span>
+                </div>
+              )}
+              {product.estimatedShippingWeight != null && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Weight className="w-4 h-4" />
+                  <span><strong>Miisaanka / Weight:</strong> {product.estimatedShippingWeight}kg</span>
+                </div>
+              )}
+              {product.estimatedDeliveryDays != null && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Clock className="w-4 h-4" />
+                  <span><strong>Gaarsiinta / Delivery:</strong> {product.estimatedDeliveryDays} days</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Price on Request callout */
+            <div className="bg-[#1e2d5a]/5 border border-[#1e2d5a]/20 rounded-xl px-4 py-3 flex items-center gap-3">
+              <span className="text-2xl">💬</span>
+              <div>
+                <p className="font-bold text-[#1e2d5a]">Qiimaha Weydii</p>
+                <p className="text-xs text-muted-foreground">Price on Request — tap the button below</p>
               </div>
-            )}
-            {product.estimatedSomalilandPrice != null && (
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">
-                  <span className="font-medium">Qiimaha Somaliland</span>
-                  <span className="block text-xs">SL Price</span>
-                </span>
-                <span className="text-lg font-bold text-gray-800">${product.estimatedSomalilandPrice}</span>
-              </div>
-            )}
-            {product.estimatedShippingWeight != null && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Weight className="w-4 h-4" />
-                <span><strong>Miisaanka / Weight:</strong> {product.estimatedShippingWeight}kg</span>
-              </div>
-            )}
-            {product.estimatedDeliveryDays != null && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            </div>
+          )}
+
+          {/* Only show weight/delivery if price is shown (otherwise they're in the callout area) */}
+          {hasPrice && product.estimatedShippingWeight == null && product.estimatedDeliveryDays != null && (
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1.5">
                 <Clock className="w-4 h-4" />
-                <span><strong>Gaarsiinta / Delivery:</strong> {product.estimatedDeliveryDays} days</span>
+                <span>{product.estimatedDeliveryDays} days delivery</span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Colors */}
           {product.availableColors && product.availableColors.length > 0 && (
@@ -455,11 +671,15 @@ export default function GalleryProductPage() {
 
           {/* Action buttons */}
           <div className="flex flex-col gap-2 mt-2">
-            <Link href="/orders/new" className="w-full">
-              <Button className="w-full bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full font-bold py-5 text-base">
-                📋 Codsiga Qiimaha / Request Quotation
-              </Button>
-            </Link>
+            {/* PRIMARY: Ask for Price */}
+            <Button
+              className="w-full bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full font-bold py-6 text-base"
+              onClick={() => setInquiryOpen(true)}
+            >
+              💬 Weydii Qiimaha / Ask for Price
+            </Button>
+
+            {/* WhatsApp */}
             <Button
               className="w-full bg-[#25D366] hover:bg-[#1ebe5c] text-white rounded-full font-bold py-4 text-sm"
               onClick={handleWhatsApp}
@@ -467,6 +687,8 @@ export default function GalleryProductPage() {
               <MessageCircle className="w-4 h-4 mr-2" />
               WhatsApp — Su'aal / Ask a Question
             </Button>
+
+            {/* Save + Share */}
             <div className="flex gap-2">
               <Button
                 variant="outline"
@@ -507,7 +729,7 @@ export default function GalleryProductPage() {
         ))}
       </div>
 
-      {/* Description */}
+      {/* Description — only shown when content exists */}
       {(product.descriptionSo || product.description) && (
         <div className="mx-4 mt-6">
           <h2 className="text-lg font-bold mb-2">Faahfaahinta / Description</h2>
@@ -533,6 +755,14 @@ export default function GalleryProductPage() {
           </div>
         </div>
       )}
+
+      {/* Inquiry Modal */}
+      <InquiryModal
+        open={inquiryOpen}
+        onClose={() => setInquiryOpen(false)}
+        product={product}
+        coverImageUrl={coverImageUrl}
+      />
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { z } from "zod";
 export const productsTable = pgTable("products", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
+  name: text("name"),
   nameSo: text("name_so"),
   // category matches the 11 gallery collections
   category: text("category").notNull(), // new_arrivals | popular | womens_fashion | mens_fashion | shoes | bags | electronics | cosmetics | wedding | home_kitchen | wholesale

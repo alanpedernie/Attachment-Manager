@@ -8,10 +8,12 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import {
   productsTable, productImagesTable, productFavoritesTable, productViewsTable,
+  ordersTable, orderImagesTable,
 } from "@workspace/db";
 import { eq, and, desc, asc, ilike, inArray, sql, count } from "drizzle-orm";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { ObjectStorageService, ObjectNotFoundError } from "../lib/objectStorage";
+import { sendTrackedEmail } from "../lib/send-tracked-email.js";
 
 const objectStorageService = new ObjectStorageService();
 
@@ -379,6 +381,113 @@ router.get("/gallery-favorites", authMiddleware, async (req: Request, res: Respo
     res.json({ favorites: favs });
   } catch (err) {
     res.status(500).json({ error: "Failed to load favorites" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// POST /api/gallery/:slug/inquiry — price inquiry for a product
+//
+// Any visitor (guest or logged-in) can submit an inquiry for a specific product.
+// Creates a sourcing order linked to the product, attaches the cover image,
+// and notifies admin.
+// ─────────────────────────────────────────────────────────────────────────────
+router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
+  const { slug } = req.params;
+  const { customerPhone, quantity, customerNotes } = req.body ?? {};
+
+  if (!customerPhone?.toString().trim()) {
+    return res.status(400).json({ error: "customerPhone is required" });
+  }
+
+  try {
+    // Fetch product + cover image
+    const [product] = await db
+      .select({
+        id: productsTable.id,
+        name: productsTable.name,
+        nameSo: productsTable.nameSo,
+        slug: productsTable.slug,
+      })
+      .from(productsTable)
+      .where(and(
+        eq(productsTable.slug, slug),
+        eq(productsTable.isHidden, false),
+        eq(productsTable.isArchived, false),
+      ));
+
+    if (!product) return res.status(404).json({ error: "Product not found" });
+
+    const [coverImg] = await db
+      .select({ objectPath: productImagesTable.objectPath })
+      .from(productImagesTable)
+      .where(and(
+        eq(productImagesTable.productId, product.id),
+        eq(productImagesTable.isCover, true),
+      ));
+
+    // Determine customer identity
+    const user = (req as any).user ?? null;
+    const customerId: string | null = user?.id ?? null;
+    const customerName: string | null = user
+      ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() || null
+      : null;
+
+    const qty = Math.max(1, parseInt(String(quantity ?? 1), 10) || 1);
+    const displayName = product.name ?? product.nameSo ?? "Alaab Cusub";
+
+    // Create sourcing order
+    const [order] = await db.insert(ordersTable).values({
+      platform: "product_inquiry",
+      productId: product.id,
+      productName: displayName,
+      customerId,
+      customerPhone: customerPhone.toString().trim(),
+      customerName,
+      quantity: qty,
+      customerNotes: customerNotes?.toString().trim() || null,
+      status: "pending_review",
+    } as any).returning();
+
+    // Set human-readable ref
+    const ref = `DYF-${order.id.toString().padStart(4, "0")}`;
+    await db.update(ordersTable).set({ ref } as any).where(eq(ordersTable.id, order.id));
+
+    // Attach cover image so admin sees the product in the order
+    if (coverImg?.objectPath) {
+      await db.insert(orderImagesTable).values({
+        orderId: order.id,
+        objectPath: coverImg.objectPath,
+        uploadedBy: "customer",
+      });
+    }
+
+    // Increment quotation request count
+    db.update(productsTable)
+      .set({ quotationRequestCount: sql`${productsTable.quotationRequestCount} + 1` })
+      .where(eq(productsTable.id, product.id))
+      .catch(() => {});
+
+    // Notify admin
+    const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+    if (adminEmail) {
+      sendTrackedEmail({
+        to: adminEmail,
+        subject: `Qiimo su'aal ${ref} — ${displayName}`,
+        html: `<p>Macmiil cusub ayaa qiimaha weydiiyay alaabtan.</p>
+<p><strong>Ref:</strong> ${ref}<br>
+<strong>Alaabta / Product:</strong> ${displayName}<br>
+<strong>Taleefanka / Phone:</strong> ${customerPhone}<br>
+<strong>Xaddiga / Quantity:</strong> ${qty}${customerNotes ? `<br><strong>Farriin / Message:</strong> ${customerNotes}` : ""}</p>
+<p>Log in to review: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Inquiry</a></p>`,
+        context: "product_inquiry_submitted",
+        orderId: order.id,
+      }).catch(() => {});
+    }
+
+    res.json({ ok: true, ref, id: order.id });
+  } catch (err) {
+    console.error("Product inquiry error:", err);
+    res.status(500).json({ error: "Failed to submit inquiry" });
   }
 });
 

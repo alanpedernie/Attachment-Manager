@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus, Search, Eye, EyeOff, Star, Pin, Archive, Pencil,
-  X, Upload, CheckSquare, Image as ImageIcon, Loader2, ExternalLink,
+  X, Upload, Image as ImageIcon, Loader2, ExternalLink, Zap,
 } from "lucide-react";
 import { Link } from "wouter";
 import { toast } from "sonner";
@@ -194,7 +194,7 @@ function productToForm(p: Product): FormData {
 
 function formToPayload(f: FormData) {
   return {
-    name: f.name,
+    name: f.name || null,
     nameSo: f.nameSo || null,
     category: f.category,
     description: f.description || null,
@@ -240,6 +240,198 @@ function StatusBadge({ status }: { status?: string | null }) {
   return s ? (
     <span className={`text-xs rounded-full px-2 py-0.5 font-medium ${s.color}`}>{s.label}</span>
   ) : null;
+}
+
+// ─── Quick Upload Dialog ─────────────────────────────────────────────────────
+// Lets admin publish a product from images only — no name, price, or details required.
+function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
+  const [category, setCategory] = useState("womens_fashion");
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+  const dropRef = useRef<HTMLDivElement>(null);
+
+  const addFiles = (incoming: FileList | File[]) => {
+    const arr = Array.from(incoming).filter(f => f.type.startsWith("image/"));
+    const combined = [...files, ...arr].slice(0, 20);
+    setFiles(combined);
+    setPreviews(combined.map(f => URL.createObjectURL(f)));
+  };
+
+  const removeFile = (i: number) => {
+    const next = files.filter((_, idx) => idx !== i);
+    const prev = previews.filter((_, idx) => idx !== i);
+    setFiles(next);
+    setPreviews(prev);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    addFiles(e.dataTransfer.files);
+  };
+
+  const handlePublish = async () => {
+    if (files.length === 0) {
+      return;
+    }
+    setUploading(true);
+    try {
+      // 1. Create product with no name
+      setProgress("Abuuraya alaabta…");
+      const createRes = await authedFetch(`${BASE}api/admin/products`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ category }),
+      });
+      if (!createRes.ok) throw new Error("Failed to create product");
+      const { product } = await createRes.json();
+
+      // 2. Upload images in sequence (to preserve order)
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setProgress(`Soo raraya sawirka ${i + 1} / ${files.length}…`);
+        // Get upload URL
+        const urlRes = await authedFetch(`${BASE}api/storage/uploads/request-url`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+        });
+        if (!urlRes.ok) throw new Error(`Upload URL failed for image ${i + 1}`);
+        const { uploadURL, objectPath } = await urlRes.json();
+
+        // PUT file
+        const putRes = await fetch(uploadURL, { method: "PUT", body: file });
+        if (!putRes.ok) throw new Error(`Upload failed for image ${i + 1}`);
+
+        // Register image
+        const imgRes = await authedFetch(`${BASE}api/admin/products/${product.id}/images`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ objectPath, isCover: i === 0, displayOrder: i }),
+        });
+        if (!imgRes.ok) throw new Error(`Failed to register image ${i + 1}`);
+      }
+
+      setProgress("");
+      toast.success(`Alaabta la daabacay! ${files.length} sawir / Product published with ${files.length} image${files.length > 1 ? "s" : ""}`);
+      onSaved();
+      handleReset();
+    } catch (e: any) {
+      toast.error(e.message ?? "Upload failed");
+    } finally {
+      setUploading(false);
+      setProgress("");
+    }
+  };
+
+  const handleReset = () => {
+    setFiles([]);
+    setPreviews([]);
+    setCategory("womens_fashion");
+    onClose();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && !uploading && handleReset()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-base font-bold">
+            <Zap className="w-4 h-4 text-amber-500" />
+            Daabac Degdeg / Quick Publish
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            Ku dar sawirrada kaliya — Magaca, qiimaha, iyo faahfaahinta dambe ku dar.
+            <br />Upload images only — name, price, and details can be added later.
+          </p>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Category */}
+          <div className="space-y-1.5">
+            <label className="text-sm font-semibold">Qaybta / Category</label>
+            <Select value={category} onValueChange={setCategory}>
+              <SelectTrigger className="rounded-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {CATEGORIES.filter(c => c.slug !== "all").map(c => (
+                  <SelectItem key={c.slug} value={c.slug}>{c.so} / {c.en}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Drop zone */}
+          <div
+            ref={dropRef}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={handleDrop}
+            onClick={() => !uploading && fileRef.current?.click()}
+            className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-colors ${
+              files.length > 0 ? "border-amber-400 bg-amber-50" : "border-gray-300 hover:border-gray-400 bg-gray-50"
+            }`}
+          >
+            <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
+            <p className="text-sm font-semibold text-gray-700">Sawirrada halkan ku soo ridda</p>
+            <p className="text-xs text-muted-foreground">Drag & drop images here, or click to select (max 20)</p>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => e.target.files && addFiles(e.target.files)}
+            />
+          </div>
+
+          {/* Preview grid */}
+          {previews.length > 0 && (
+            <div className="grid grid-cols-4 gap-2">
+              {previews.map((src, i) => (
+                <div key={i} className="relative group aspect-square rounded-xl overflow-hidden bg-gray-100">
+                  <img src={src} alt="" className="w-full h-full object-cover" />
+                  {i === 0 && (
+                    <div className="absolute top-1 left-1 bg-amber-400 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      Cover
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); removeFile(i); }}
+                    disabled={uploading}
+                    className="absolute top-1 right-1 w-5 h-5 bg-black/60 text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {progress && (
+            <div className="flex items-center gap-2 text-sm text-amber-700 bg-amber-50 rounded-lg px-3 py-2">
+              <Loader2 className="w-4 h-4 animate-spin" />
+              {progress}
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={handleReset} disabled={uploading} className="rounded-full">
+            Jooji / Cancel
+          </Button>
+          <Button
+            onClick={handlePublish}
+            disabled={files.length === 0 || uploading}
+            className="bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full gap-2"
+          >
+            {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+            {uploading ? "Soo raraya…" : `Daabac ${files.length > 0 ? `(${files.length})` : ""} / Publish`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 // ─── Image Manager ──────────────────────────────────────────────────────────
@@ -414,8 +606,8 @@ function ProductDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name || !form.category) {
-      toast.error("Magaca iyo qaybta buuxi / Fill name and category");
+    if (!form.category) {
+      toast.error("Qaybta dooro / Select a category");
       return;
     }
     setSaving(true);
@@ -460,8 +652,8 @@ function ProductDialog({
           {/* Basic info */}
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2 space-y-1">
-              <Label>Magaca / Name *</Label>
-              <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Product name (English)" required />
+              <Label>Magaca / Name <span className="text-muted-foreground text-xs">(optional — can be added later)</span></Label>
+              <Input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Product name (English)" />
             </div>
             <div className="col-span-2 space-y-1">
               <Label>Magaca Soomaali / Somali Name</Label>
@@ -678,6 +870,7 @@ export default function AdminProducts() {
   const [showArchived, setShowArchived] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<Product | null>(null);
+  const [quickUploadOpen, setQuickUploadOpen] = useState(false);
   const debouncedSearch = useDebounce(searchInput, 300);
 
   const { data: products = [], isLoading } = useQuery<Product[]>({
@@ -728,16 +921,26 @@ export default function AdminProducts() {
   return (
     <div className="p-4 md:p-6 max-w-7xl mx-auto space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold">Alaabta</h1>
           <p className="text-sm text-muted-foreground">Products</p>
         </div>
-        <Button onClick={handleNew} className="bg-black hover:bg-gray-900 text-white rounded-full gap-2">
-          <Plus className="w-4 h-4" />
-          <span className="hidden sm:inline">Alaab Cusub / New Product</span>
-          <span className="sm:hidden">New</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            onClick={() => setQuickUploadOpen(true)}
+            className="bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full gap-1.5"
+          >
+            <Zap className="w-4 h-4" />
+            <span className="hidden sm:inline">Daabac Degdeg / Quick Upload</span>
+            <span className="sm:hidden">Quick</span>
+          </Button>
+          <Button onClick={handleNew} className="bg-black hover:bg-gray-900 text-white rounded-full gap-2">
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline">Alaab Cusub / New Product</span>
+            <span className="sm:hidden">New</span>
+          </Button>
+        </div>
       </div>
 
       {/* Filter bar */}
@@ -827,8 +1030,14 @@ export default function AdminProducts() {
                       </TableCell>
                       <TableCell>
                         <div>
-                          <p className="font-semibold text-sm">{p.name}</p>
-                          {p.nameSo && <p className="text-xs text-muted-foreground">{p.nameSo}</p>}
+                          {p.name ? (
+                            <p className="font-semibold text-sm">{p.name}</p>
+                          ) : p.nameSo ? (
+                            <p className="font-semibold text-sm">{p.nameSo}</p>
+                          ) : (
+                            <p className="text-sm italic text-muted-foreground">Alaab Cusub / New Arrival</p>
+                          )}
+                          {p.name && p.nameSo && <p className="text-xs text-muted-foreground">{p.nameSo}</p>}
                         </div>
                       </TableCell>
                       <TableCell>
@@ -929,8 +1138,14 @@ export default function AdminProducts() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-sm line-clamp-1">{p.name}</p>
-                    {p.nameSo && <p className="text-xs text-muted-foreground">{p.nameSo}</p>}
+                    {p.name ? (
+                      <p className="font-semibold text-sm line-clamp-1">{p.name}</p>
+                    ) : p.nameSo ? (
+                      <p className="font-semibold text-sm line-clamp-1">{p.nameSo}</p>
+                    ) : (
+                      <p className="text-sm italic text-muted-foreground">Alaab Cusub / New Arrival</p>
+                    )}
+                    {p.name && p.nameSo && <p className="text-xs text-muted-foreground">{p.nameSo}</p>}
                     <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                       <StatusBadge status={p.status} />
                       {p.estimatedChinaPrice != null && (
@@ -972,12 +1187,22 @@ export default function AdminProducts() {
         </>
       )}
 
-      {/* Dialog */}
+      {/* Detail edit dialog */}
       <ProductDialog
         open={dialogOpen}
         onClose={handleClose}
         editProduct={editProduct}
         onSaved={handleClose}
+      />
+
+      {/* Quick upload dialog */}
+      <QuickUploadDialog
+        open={quickUploadOpen}
+        onClose={() => setQuickUploadOpen(false)}
+        onSaved={() => {
+          setQuickUploadOpen(false);
+          queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+        }}
       />
     </div>
   );

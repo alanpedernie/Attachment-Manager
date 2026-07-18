@@ -84,6 +84,8 @@ function ProductCardSkeleton() {
 function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavoriteToggle: (id: string, current: boolean) => void }) {
   const primaryTag = product.tags?.[0];
   const badge = primaryTag ? TAG_BADGES[primaryTag] : null;
+  const displayName = product.name?.trim() || null;
+  const hasPrice = product.price != null && Number(product.price) > 0;
 
   return (
     <motion.div
@@ -96,7 +98,7 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
           <Link href={`/gallery/${product.slug}`}>
             <img
               src={imgUrl(product.coverImage)}
-              alt={product.name}
+              alt={displayName ?? "Alaab Cusub"}
               className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
               loading="lazy"
             />
@@ -104,7 +106,9 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
         ) : (
           <Link href={`/gallery/${product.slug}`}>
             <div className="w-full h-full flex items-center justify-center p-4">
-              <span className="text-white font-bold text-center text-sm leading-snug">{product.name}</span>
+              <span className="text-white font-bold text-center text-sm leading-snug">
+                {displayName ?? "Alaab Cusub"}
+              </span>
             </div>
           </Link>
         )}
@@ -130,12 +134,18 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
 
       <Link href={`/gallery/${product.slug}`}>
         <div className="mt-2 px-0.5">
-          <p className="font-semibold text-sm leading-snug line-clamp-1">{product.name}</p>
-          {product.nameSo && (
+          {displayName ? (
+            <p className="font-semibold text-sm leading-snug line-clamp-1">{displayName}</p>
+          ) : (
+            <p className="text-sm leading-snug line-clamp-1 italic text-muted-foreground">Alaab Cusub / New Arrival</p>
+          )}
+          {displayName && product.nameSo && (
             <p className="text-xs text-muted-foreground line-clamp-1">{product.nameSo}</p>
           )}
-          {product.price != null && (
-            <p className="text-sm font-bold text-amber-600 mt-0.5">${product.price}</p>
+          {hasPrice ? (
+            <p className="text-sm font-bold text-amber-600 mt-0.5">${Number(product.price).toFixed(2)}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground mt-0.5 italic">Qiimaha Weydii</p>
           )}
         </div>
       </Link>
