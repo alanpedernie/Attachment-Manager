@@ -8,7 +8,7 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { db } from "@workspace/db";
 import {
   productsTable, productImagesTable, productFavoritesTable, productViewsTable,
-  ordersTable, orderImagesTable,
+  ordersTable, orderImagesTable, productCategoriesTable,
 } from "@workspace/db";
 import { eq, and, desc, asc, ilike, inArray, sql, count } from "drizzle-orm";
 import { authMiddleware } from "../middlewares/authMiddleware";
@@ -82,12 +82,40 @@ router.get("/gallery", async (req: Request, res: Response) => {
   } = req.query as Record<string, string>;
 
   try {
-    const conditions = [
+    const conditions: any[] = [
       eq(productsTable.isHidden, false),
       eq(productsTable.isArchived, false),
     ];
 
-    if (category) conditions.push(eq(productsTable.category, category));
+    // Category filter: use product_categories join table for multi-category support
+    if (category) {
+      if (category === "new_arrivals") {
+        // new_arrivals: auto-timestamp OR manual assignment in join table
+        const manualIds = await db
+          .select({ productId: productCategoriesTable.productId })
+          .from(productCategoriesTable)
+          .where(eq(productCategoriesTable.categorySlug, "new_arrivals"));
+        const manualSet = manualIds.map(r => r.productId);
+        if (manualSet.length > 0) {
+          conditions.push(
+            sql`(${productsTable.newArrivalsUntil} IS NOT NULL AND ${productsTable.newArrivalsUntil} > NOW()) OR ${productsTable.id} = ANY(ARRAY[${sql.join(manualSet.map(id => sql`${id}`), sql`, `)}]::int[])`
+          );
+        } else {
+          conditions.push(sql`${productsTable.newArrivalsUntil} IS NOT NULL AND ${productsTable.newArrivalsUntil} > NOW()`);
+        }
+      } else {
+        const catRows = await db
+          .select({ productId: productCategoriesTable.productId })
+          .from(productCategoriesTable)
+          .where(eq(productCategoriesTable.categorySlug, category));
+        if (catRows.length > 0) {
+          conditions.push(inArray(productsTable.id, catRows.map(r => r.productId)));
+        } else {
+          return res.json({ total: 0, products: [] });
+        }
+      }
+    }
+
     if (status)   conditions.push(eq(productsTable.status, status));
     if (featured === "true") conditions.push(eq(productsTable.isFeatured, true));
     if (q) conditions.push(ilike(productsTable.name, `%${q}%`));
@@ -138,17 +166,29 @@ router.get("/gallery", async (req: Request, res: Response) => {
 
     const total = totalResult[0]?.total ?? 0;
 
-    // Attach cover image for each product
+    // Attach cover image and categories for each product
     const productIds = products.map(p => p.id);
-    const covers = productIds.length
-      ? await db.select().from(productImagesTable)
-          .where(and(
-            inArray(productImagesTable.productId, productIds),
-            eq(productImagesTable.isCover, true),
-          ))
-      : [];
+    const [covers, catRows] = await Promise.all([
+      productIds.length
+        ? db.select().from(productImagesTable)
+            .where(and(
+              inArray(productImagesTable.productId, productIds),
+              eq(productImagesTable.isCover, true),
+            ))
+        : [],
+      productIds.length
+        ? db.select().from(productCategoriesTable)
+            .where(inArray(productCategoriesTable.productId, productIds))
+        : [],
+    ]);
 
-    const coverMap = new Map(covers.map(c => [c.productId, c.objectPath]));
+    const coverMap = new Map((covers as any[]).map(c => [c.productId, c.objectPath]));
+    const catMap = new Map<number, { slug: string; isPrimary: boolean }[]>();
+    for (const row of catRows as any[]) {
+      const arr = catMap.get(row.productId) ?? [];
+      arr.push({ slug: row.categorySlug, isPrimary: row.isPrimary });
+      catMap.set(row.productId, arr);
+    }
 
     // If user is logged in, fetch their favorites for this set
     let userFavs = new Set<number>();
@@ -171,6 +211,7 @@ router.get("/gallery", async (req: Request, res: Response) => {
         ...p,
         coverImage: coverMap.get(p.id) ?? null,
         isFavorited: userFavs.has(p.id),
+        categories: catMap.get(p.id) ?? [],
         // Admin-only fields are NOT selected above — safe to spread
       })),
     });
@@ -220,10 +261,17 @@ router.get("/gallery/:slug", async (req: Request, res: Response) => {
 
     if (!product) return res.status(404).json({ error: "Product not found" });
 
-    const images = await db.select()
-      .from(productImagesTable)
-      .where(eq(productImagesTable.productId, product.id))
-      .orderBy(desc(productImagesTable.isCover), asc(productImagesTable.displayOrder));
+    const [images, catRows] = await Promise.all([
+      db.select()
+        .from(productImagesTable)
+        .where(eq(productImagesTable.productId, product.id))
+        .orderBy(desc(productImagesTable.isCover), asc(productImagesTable.displayOrder)),
+      db.select()
+        .from(productCategoriesTable)
+        .where(eq(productCategoriesTable.productId, product.id)),
+    ]);
+
+    const productCategories = catRows.map(r => ({ slug: r.categorySlug, isPrimary: r.isPrimary }));
 
     // Increment view count async (fire and forget)
     const sessionId = (req as any).sessionID ?? null;
@@ -247,7 +295,7 @@ router.get("/gallery/:slug", async (req: Request, res: Response) => {
       isFavorited = !!fav;
     }
 
-    res.json({ product: { ...product, images, isFavorited } });
+    res.json({ product: { ...product, images, isFavorited, categories: productCategories } });
   } catch (err) {
     console.error("Product detail error:", err);
     res.status(500).json({ error: "Failed to load product" });

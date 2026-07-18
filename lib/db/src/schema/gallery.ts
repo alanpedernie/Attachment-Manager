@@ -1,5 +1,5 @@
 import {
-  pgTable, text, serial, integer, timestamp, numeric, boolean,
+  pgTable, text, serial, integer, timestamp, numeric, boolean, primaryKey,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -14,8 +14,10 @@ export const productsTable = pgTable("products", {
   slug: text("slug").notNull().unique(),
   name: text("name"),
   nameSo: text("name_so"),
-  // category matches the 11 gallery collections
-  category: text("category").notNull(), // new_arrivals | popular | womens_fashion | mens_fashion | shoes | bags | electronics | cosmetics | wedding | home_kitchen | wholesale
+  // Legacy single-category (kept for backward compat — primary category from product_categories)
+  category: text("category"), // new_arrivals | popular | womens_fashion | mens_fashion | shoes | bags | electronics | cosmetics | wedding | home_kitchen | wholesale
+  // Auto new-arrivals: products appear under New Arrivals until this timestamp
+  newArrivalsUntil: timestamp("new_arrivals_until", { withTimezone: true }),
   description: text("description"),
   descriptionSo: text("description_so"),
   estimatedChinaPrice: numeric("estimated_china_price", { precision: 10, scale: 2 }),
@@ -101,3 +103,16 @@ export const productViewsTable = pgTable("product_views", {
 });
 
 export type ProductView = typeof productViewsTable.$inferSelect;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PRODUCT CATEGORIES (many-to-many)
+// A product can belong to multiple gallery categories.
+// One row is marked is_primary — used for breadcrumbs and primary placement.
+// ─────────────────────────────────────────────────────────────────────────────
+export const productCategoriesTable = pgTable("product_categories", {
+  productId: integer("product_id").notNull(),
+  categorySlug: text("category_slug").notNull(),
+  isPrimary: boolean("is_primary").notNull().default(false),
+}, (t) => [primaryKey({ columns: [t.productId, t.categorySlug] })]);
+
+export type ProductCategory = typeof productCategoriesTable.$inferSelect;

@@ -1,0 +1,146 @@
+MULTI-CATEGORY SUPPORT FOR IMAGE-FIRST PRODUCTS
+
+Please update the image-first product publishing flow.
+
+When Admin uploads only product images, Admin must be able to assign the product to MULTIPLE categories before publishing.
+
+A product must not be limited to only one category.
+
+Example:
+
+A bridal dress may belong to:
+
+- Women’s Fashion
+- New Arrivals
+- Wedding
+- Bridal Dresses
+- Premium Collection
+
+====================================================
+ADMIN EXPERIENCE
+====================================================
+
+Replace the current single-category dropdown with a multi-select category field.
+
+Admin should be able to:
+
+- Select multiple categories
+- Search categories
+- Remove a selected category
+- See selected categories as chips/tags
+- Create the image-only product without adding name, description, or price
+
+At least one category should be optional during draft creation.
+
+Before publishing publicly, Admin may choose one or more categories.
+
+====================================================
+PRIMARY CATEGORY
+====================================================
+
+Allow Admin to choose one category as the Primary Category.
+
+The Primary Category should be used for:
+
+- Breadcrumbs
+- Product detail organization
+- Default reporting
+- Main catalogue placement
+
+The remaining categories should be treated as additional catalogue placements.
+
+Example:
+
+Primary Category:
+Wedding
+
+Additional Categories:
+Women’s Fashion
+New Arrivals
+Bridal Dresses
+
+====================================================
+CUSTOMER GALLERY
+====================================================
+
+The same product image should appear in every selected category.
+
+Do not create duplicate product records.
+
+All category placements must point to the same product, image, inquiry history, and Admin edit page.
+
+If Admin later changes the image or product information, it must update everywhere automatically.
+
+====================================================
+NEW ARRIVALS
+====================================================
+
+“New Arrivals” should preferably work as an automatic collection or tag instead of requiring a duplicate product.
+
+New image-only products should automatically appear under New Arrivals for a configurable period, for example 30 days.
+
+Admin must still be able to remove or extend the New Arrivals status manually.
+
+====================================================
+FILTERING
+====================================================
+
+Customers should be able to browse or filter products by:
+
+- Women’s Fashion
+- Wedding
+- Bridal Dresses
+- New Arrivals
+- Premium
+- Other selected categories
+
+A product selected in several categories should appear in all relevant results, but only once when viewing combined search results.
+
+====================================================
+DATABASE AND API
+====================================================
+
+Use a proper many-to-many relationship between products and categories.
+
+Do not store multiple category names as one comma-separated text field.
+
+Suggested structure:
+
+- products
+- categories
+- product_categories
+
+Keep backward compatibility with existing products that currently have one category.
+
+Migrate the existing single category into the new product-category relationship safely.
+
+====================================================
+IMAGE-FIRST FLOW
+====================================================
+
+The quick publishing flow should be:
+
+1. Upload one or more images
+2. Select one or more categories
+3. Optionally choose Primary Category
+4. Publish
+5. Customer sees the image and “Ask for Price”
+
+Name, description, and price must remain optional.
+
+====================================================
+IMPORTANT
+====================================================
+
+Do not duplicate products just to place them in multiple categories.
+
+One product must have:
+
+- One product ID
+- One image set
+- One inquiry history
+- Multiple category placements
+
+Do not redesign unrelated pages.
+
+Create a rollback-safe checkpoint before changing the category schema.

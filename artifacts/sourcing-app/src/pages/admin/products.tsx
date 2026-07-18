@@ -80,12 +80,18 @@ interface ProductImage {
   displayOrder: number;
 }
 
+interface ProductCategoryRow {
+  slug: string;
+  isPrimary: boolean;
+}
+
 interface Product {
   id: string;
   slug: string;
   name: string;
   nameSo?: string | null;
   category: string;
+  categories?: ProductCategoryRow[];
   status?: string | null;
   description?: string | null;
   descriptionSo?: string | null;
@@ -120,7 +126,8 @@ interface Product {
 type FormData = {
   name: string;
   nameSo: string;
-  category: string;
+  categories: string[];
+  primaryCategory: string;
   description: string;
   descriptionSo: string;
   estimatedChinaPrice: string;
@@ -149,7 +156,7 @@ type FormData = {
 };
 
 const DEFAULT_FORM: FormData = {
-  name: "", nameSo: "", category: "", description: "", descriptionSo: "",
+  name: "", nameSo: "", categories: [], primaryCategory: "", description: "", descriptionSo: "",
   estimatedChinaPrice: "", estimatedSomalilandPrice: "",
   estimatedShippingWeight: "", estimatedDeliveryDays: "",
   availableColors: "", availableSizes: "", moq: "",
@@ -164,7 +171,8 @@ function productToForm(p: Product): FormData {
   return {
     name: p.name ?? "",
     nameSo: p.nameSo ?? "",
-    category: p.category ?? "",
+    categories: p.categories?.map(c => c.slug) ?? (p.category ? [p.category] : []),
+    primaryCategory: p.categories?.find(c => c.isPrimary)?.slug ?? p.category ?? "",
     description: p.description ?? "",
     descriptionSo: p.descriptionSo ?? "",
     estimatedChinaPrice: p.estimatedChinaPrice != null ? String(p.estimatedChinaPrice) : "",
@@ -196,7 +204,9 @@ function formToPayload(f: FormData) {
   return {
     name: f.name || null,
     nameSo: f.nameSo || null,
-    category: f.category,
+    categories: f.categories,
+    primaryCategory: f.primaryCategory || f.categories[0] || null,
+    category: f.primaryCategory || f.categories[0] || null,
     description: f.description || null,
     descriptionSo: f.descriptionSo || null,
     estimatedChinaPrice: f.estimatedChinaPrice ? Number(f.estimatedChinaPrice) : null,
@@ -242,10 +252,119 @@ function StatusBadge({ status }: { status?: string | null }) {
   ) : null;
 }
 
+// ─── Category Picker ─────────────────────────────────────────────────────────
+// Multi-select category picker with chips, search, and primary-star.
+function CategoryPicker({
+  value,
+  primaryCategory,
+  onChange,
+}: {
+  value: string[];
+  primaryCategory: string;
+  onChange: (cats: string[], primary: string) => void;
+}) {
+  const [search, setSearch] = useState("");
+
+  const available = CATEGORIES.filter(
+    (c) =>
+      c.slug !== "all" &&
+      !value.includes(c.slug) &&
+      (c.en.toLowerCase().includes(search.toLowerCase()) ||
+        c.so.toLowerCase().includes(search.toLowerCase()))
+  );
+
+  const toggle = (slug: string) => {
+    if (value.includes(slug)) {
+      const next = value.filter((s) => s !== slug);
+      const nextPrimary = primaryCategory === slug ? (next[0] ?? "") : primaryCategory;
+      onChange(next, nextPrimary);
+    } else {
+      const next = [...value, slug];
+      const nextPrimary = primaryCategory || slug;
+      onChange(next, nextPrimary);
+    }
+  };
+
+  const setPrimary = (slug: string) => onChange(value, slug);
+
+  return (
+    <div className="space-y-2">
+      {/* Selected chips */}
+      {value.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {value.map((slug) => {
+            const cat = CATEGORIES.find((c) => c.slug === slug);
+            const isPrimary = primaryCategory === slug;
+            return (
+              <div
+                key={slug}
+                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium border transition-colors ${
+                  isPrimary
+                    ? "bg-amber-50 border-amber-400 text-amber-800"
+                    : "bg-gray-100 border-gray-300 text-gray-700"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setPrimary(slug)}
+                  title="Set as primary category"
+                  className="hover:text-amber-600 transition-colors"
+                >
+                  {isPrimary ? "★" : "☆"}
+                </button>
+                <span>{cat?.so ?? slug} / {cat?.en ?? slug}</span>
+                <button
+                  type="button"
+                  onClick={() => toggle(slug)}
+                  className="hover:text-red-500 ml-0.5 transition-colors"
+                  title="Remove"
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {value.length === 0 && (
+        <p className="text-xs italic text-muted-foreground">Kuma jirto qaybta — No category selected yet</p>
+      )}
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Raadi qaybta / Search categories…"
+          className="pl-8 text-sm h-8 rounded-full"
+        />
+      </div>
+
+      {/* Available chips */}
+      {available.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {available.map((cat) => (
+            <button
+              key={cat.slug}
+              type="button"
+              onClick={() => toggle(cat.slug)}
+              className="text-xs px-2.5 py-1 rounded-full border border-dashed border-gray-300 hover:border-[#1e2d5a] hover:bg-[#1e2d5a]/5 hover:text-[#1e2d5a] transition-colors"
+            >
+              + {cat.so} / {cat.en}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Quick Upload Dialog ─────────────────────────────────────────────────────
 // Lets admin publish a product from images only — no name, price, or details required.
 function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
-  const [category, setCategory] = useState("womens_fashion");
+  const [categories, setCategories] = useState<string[]>([]);
+  const [primaryCategory, setPrimaryCategory] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -283,7 +402,10 @@ function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose:
       const createRes = await authedFetch(`${BASE}api/admin/products`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ category }),
+        body: JSON.stringify({
+          categories,
+          primaryCategory: primaryCategory || categories[0] || "",
+        }),
       });
       if (!createRes.ok) throw new Error("Failed to create product");
       const { product } = await createRes.json();
@@ -329,7 +451,8 @@ function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose:
   const handleReset = () => {
     setFiles([]);
     setPreviews([]);
-    setCategory("womens_fashion");
+    setCategories([]);
+    setPrimaryCategory("");
     onClose();
   };
 
@@ -348,17 +471,17 @@ function QuickUploadDialog({ open, onClose, onSaved }: { open: boolean; onClose:
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Category */}
+          {/* Multi-category */}
           <div className="space-y-1.5">
-            <label className="text-sm font-semibold">Qaybta / Category</label>
-            <Select value={category} onValueChange={setCategory}>
-              <SelectTrigger className="rounded-full"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {CATEGORIES.filter(c => c.slug !== "all").map(c => (
-                  <SelectItem key={c.slug} value={c.slug}>{c.so} / {c.en}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <label className="text-sm font-semibold">
+              Qaybaha / Categories{" "}
+              <span className="text-muted-foreground font-normal text-xs">(optional — add later if unsure)</span>
+            </label>
+            <CategoryPicker
+              value={categories}
+              primaryCategory={primaryCategory}
+              onChange={(cats, primary) => { setCategories(cats); setPrimaryCategory(primary); }}
+            />
           </div>
 
           {/* Drop zone */}
@@ -606,10 +729,8 @@ function ProductDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.category) {
-      toast.error("Qaybta dooro / Select a category");
-      return;
-    }
+    // categories is now optional — image-first products can be created without a category
+    // (no validation needed here)
     setSaving(true);
     try {
       const url = editProduct
@@ -660,15 +781,15 @@ function ProductDialog({
               <Input value={form.nameSo} onChange={(e) => set("nameSo", e.target.value)} placeholder="Magaca Soomaaliga" />
             </div>
             <div className="col-span-2 space-y-1">
-              <Label>Qaybta / Category *</Label>
-              <Select value={form.category} onValueChange={(v) => set("category", v)}>
-                <SelectTrigger><SelectValue placeholder="Dooro qaybta…" /></SelectTrigger>
-                <SelectContent>
-                  {CATEGORIES.filter((c) => c.slug !== "all").map((c) => (
-                    <SelectItem key={c.slug} value={c.slug}>{c.so} / {c.en}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>
+                Qaybaha / Categories{" "}
+                <span className="text-muted-foreground text-xs font-normal">(★ = primary for breadcrumbs)</span>
+              </Label>
+              <CategoryPicker
+                value={form.categories}
+                primaryCategory={form.primaryCategory}
+                onChange={(cats, primary) => setForm(prev => ({ ...prev, categories: cats, primaryCategory: primary }))}
+              />
             </div>
           </div>
 
@@ -1042,7 +1163,20 @@ export default function AdminProducts() {
                       </TableCell>
                       <TableCell>
                         <span className="text-xs bg-gray-100 rounded-full px-2 py-0.5">
-                          {CATEGORIES.find((c) => c.slug === p.category)?.en ?? p.category}
+                          {p.categories && p.categories.length > 0 ? (
+                            <span className="flex items-center gap-1 flex-wrap">
+                              {p.categories.map(c => {
+                                const cat = CATEGORIES.find(x => x.slug === c.slug);
+                                return (
+                                  <span key={c.slug} className={`text-xs px-1.5 py-0.5 rounded-full ${c.isPrimary ? "bg-amber-100 text-amber-800 font-semibold" : "bg-gray-100 text-gray-600"}`}>
+                                    {cat?.en ?? c.slug}
+                                  </span>
+                                );
+                              })}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground italic text-xs">No category</span>
+                          )}
                         </span>
                       </TableCell>
                       <TableCell><StatusBadge status={p.status} /></TableCell>
