@@ -485,13 +485,14 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
 
     if (!product) return res.status(404).json({ error: "Product not found" });
 
-    const [coverImg] = await db
-      .select({ objectPath: productImagesTable.objectPath })
+    // Fetch all images ordered: cover first, then by display order
+    const productImages = await db
+      .select({ objectPath: productImagesTable.objectPath, isCover: productImagesTable.isCover, displayOrder: productImagesTable.displayOrder })
       .from(productImagesTable)
-      .where(and(
-        eq(productImagesTable.productId, product.id),
-        eq(productImagesTable.isCover, true),
-      ));
+      .where(eq(productImagesTable.productId, product.id))
+      .orderBy(sql`${productImagesTable.isCover} DESC, ${productImagesTable.displayOrder} ASC`);
+
+    const coverImg = productImages.find(i => i.isCover) ?? productImages[0] ?? null;
 
     const customerId: string | null = user?.id ?? null;
     const customerName: string | null = user
@@ -511,6 +512,7 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
       platform: "product_inquiry",
       productId: product.id,
       productName: displayName,
+      productSlug: product.slug,
       customerId,
       customerPhone: phone,
       customerEmail: email,
@@ -527,12 +529,12 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
     const ref = `DYF-${order.id.toString().padStart(4, "0")}`;
     await db.update(ordersTable).set({ ref } as any).where(eq(ordersTable.id, order.id));
 
-    // Attach product cover image
-    if (coverImg?.objectPath) {
+    // Attach all product images so agent can see full product gallery without re-asking
+    for (const img of productImages) {
       await db.insert(orderImagesTable).values({
         orderId: order.id,
-        objectPath: coverImg.objectPath,
-        uploadedBy: "customer",
+        objectPath: img.objectPath,
+        uploadedBy: "product",   // "product" tag lets admin/agent UI distinguish from customer uploads
       });
     }
 

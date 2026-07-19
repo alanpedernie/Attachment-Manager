@@ -69,7 +69,12 @@ async function getOrderWithCustomer(orderId: number) {
       createdAt: ordersTable.createdAt,
       updatedAt: ordersTable.updatedAt,
       imageCount: sql<number>`(SELECT COUNT(*) FROM order_images WHERE order_id = ${ordersTable.id})::int`,
-      customerEmail: usersTable.email,
+      productId: ordersTable.productId,
+      productSlug: ordersTable.productSlug,
+      guestCustomerPhone: ordersTable.customerPhone,
+      guestCustomerEmail: ordersTable.customerEmail,
+      preferredContact: ordersTable.preferredContact,
+      customerEmail: sql<string | null>`COALESCE(${usersTable.email}, ${ordersTable.customerEmail})`,
       customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE ${ordersTable.customerName} END`,
     })
     .from(ordersTable)

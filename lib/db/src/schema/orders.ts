@@ -177,6 +177,8 @@ export const paymentSettingsTable = pgTable("payment_settings", {
   rateUpdatedAt: timestamp("rate_updated_at", { withTimezone: true }),
   // WhatsApp support number (E.164 digits only, no +, no spaces — stored as e.g. 252633873279)
   whatsappNumber: text("whatsapp_number").default("252633873279"),
+  // Gallery product slug — snapshot saved at inquiry time so admin/agent can always link back to the product
+  productSlug: text("product_slug"),
   // Instructions
   instructionsEn: text("instructions_en"),
   instructionsSo: text("instructions_so"),

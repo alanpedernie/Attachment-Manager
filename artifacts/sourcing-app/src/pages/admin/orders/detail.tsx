@@ -38,8 +38,19 @@ import {
 import {
   Loader2, Send, CheckCircle, CheckCircle2, XCircle, Search, Edit2, Check,
   DollarSign, Banknote, Phone, User, Calendar, Smartphone, BadgeDollarSign,
-  AlertTriangle, Ban, RotateCcw, Globe, Lock,
+  AlertTriangle, Ban, RotateCcw, Globe, Lock, ExternalLink, Package,
 } from "lucide-react";
+
+const BASE = import.meta.env.BASE_URL;
+
+/** Resolves an objectPath to a displayable URL.
+ *  Product images are served via the gallery image proxy; order uploads via /api/storage. */
+function orderImgSrc(objectPath: string, uploadedBy: string) {
+  if (uploadedBy === "product" && objectPath.startsWith("/objects/")) {
+    return `${BASE}api/gallery/image${objectPath}`;
+  }
+  return `${BASE}api/storage${objectPath}`;
+}
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -314,6 +325,91 @@ export default function AdminOrderDetail() {
         </div>
       </div>
 
+      {/* ── Product Panel (product_inquiry orders only) ────────────────────────── */}
+      {order.platform === "product_inquiry" && (
+        <Card className="border-amber-300/60 bg-amber-50/20">
+          <CardHeader className="pb-3 border-b bg-amber-50/60 flex flex-row items-center gap-2 py-3">
+            <Package className="h-4 w-4 text-amber-600 shrink-0" />
+            <CardTitle className="text-sm text-amber-900 font-semibold flex-1">
+              Product the customer is asking about
+            </CardTitle>
+            {(order as any).productSlug && (
+              <a
+                href={`${BASE}gallery/${(order as any).productSlug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-amber-700 hover:text-amber-900 flex items-center gap-1 hover:underline"
+              >
+                <ExternalLink className="h-3 w-3" />
+                Open in Gallery
+              </a>
+            )}
+          </CardHeader>
+          <CardContent className="pt-4">
+            <div className="flex gap-4 items-start">
+              {/* Product images */}
+              {order.images.filter(i => (i as any).uploadedBy === "product").length > 0 ? (
+                <div className="flex gap-2 overflow-x-auto pb-1 shrink-0 max-w-xs">
+                  {order.images
+                    .filter(i => (i as any).uploadedBy === "product")
+                    .map((img) => (
+                      <button
+                        key={img.id}
+                        type="button"
+                        onClick={() => setSelectedImage(orderImgSrc(img.objectPath, "product"))}
+                        className="w-24 h-24 rounded-xl border-2 border-amber-200 overflow-hidden shrink-0 hover:border-amber-400 transition-colors cursor-zoom-in group relative"
+                      >
+                        <img
+                          src={orderImgSrc(img.objectPath, "product")}
+                          className="w-full h-full object-cover"
+                          alt=""
+                        />
+                        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                          <Search className="text-white h-5 w-5" />
+                        </div>
+                      </button>
+                    ))}
+                </div>
+              ) : (
+                <div className="w-24 h-24 rounded-xl border-2 border-dashed border-amber-200 flex items-center justify-center shrink-0 bg-amber-50 text-amber-400 text-xs text-center">
+                  No image
+                </div>
+              )}
+
+              {/* Product info */}
+              <div className="flex-1 min-w-0 space-y-2">
+                <p className="font-bold text-base leading-tight">
+                  {order.productName || "Alaab Cusub / Product"}
+                </p>
+                {(order as any).productSlug && (
+                  <p className="text-xs text-muted-foreground font-mono bg-muted/40 rounded px-2 py-1 inline-block">
+                    {(order as any).productSlug}
+                  </p>
+                )}
+                {(order as any).productId && (
+                  <p className="text-xs text-muted-foreground">
+                    Product ID: <span className="font-mono">{(order as any).productId}</span>
+                  </p>
+                )}
+                {(order as any).productSlug && (
+                  <a
+                    href={`${BASE}gallery/${(order as any).productSlug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-amber-700 hover:underline flex items-center gap-1"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    {window?.location?.origin
+                      ? `${window.location.origin}${BASE}gallery/${(order as any).productSlug}`
+                      : `gallery/${(order as any).productSlug}`}
+                  </a>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* ISP Assignment */}
       <Card className="border-violet-200 dark:border-violet-700">
         <CardHeader className="pb-3 bg-violet-50/50 dark:bg-violet-950/20 border-b flex flex-row items-center gap-3 py-3">
@@ -489,24 +585,26 @@ export default function AdminOrderDetail() {
             </Card>
           </div>
 
-          {/* Screenshots */}
-          {order.images.length > 0 && (
+          {/* Customer Screenshots (excludes product images shown in the panel above) */}
+          {order.images.filter(i => (i as any).uploadedBy !== "product").length > 0 && (
             <Card>
-              <CardHeader><CardTitle>Screenshots</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Customer Screenshots</CardTitle></CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {order.images.map((img) => (
-                    <div
-                      key={img.id}
-                      className="relative aspect-square rounded-lg border group cursor-zoom-in overflow-hidden"
-                      onClick={() => setSelectedImage(`/api/storage${img.objectPath}`)}
-                    >
-                      <img src={`/api/storage${img.objectPath}`} className="w-full h-full object-cover" alt="" />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <Search className="text-white h-6 w-6" />
+                  {order.images
+                    .filter(i => (i as any).uploadedBy !== "product")
+                    .map((img) => (
+                      <div
+                        key={img.id}
+                        className="relative aspect-square rounded-lg border group cursor-zoom-in overflow-hidden"
+                        onClick={() => setSelectedImage(orderImgSrc(img.objectPath, (img as any).uploadedBy ?? "customer"))}
+                      >
+                        <img src={orderImgSrc(img.objectPath, (img as any).uploadedBy ?? "customer")} className="w-full h-full object-cover" alt="" />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                          <Search className="text-white h-6 w-6" />
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </CardContent>
             </Card>
