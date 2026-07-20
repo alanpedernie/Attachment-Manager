@@ -1203,17 +1203,23 @@ router.post("/orders/cart-checkout", async (req, res): Promise<void> => {
     return;
   }
 
-  const { items, zaadMethod, senderZaad, phone, cartTotal, customerNotes } = req.body as {
+  const { items, zaadMethod, senderPhone, senderZaad, transactionRef, screenshotPath, phone, cartTotal, customerNotes } = req.body as {
     items: { productId: string; productSlug: string; productName: string; price: number; quantity: number }[];
     zaadMethod: string;
-    senderZaad: string;
+    senderPhone?: string;
+    senderZaad?: string;
+    transactionRef?: string;
+    screenshotPath?: string;
     phone?: string;
     cartTotal: number;
     customerNotes?: string;
   };
 
+  // Accept senderPhone (new field) or senderZaad (legacy field name)
+  const resolvedSenderPhone = senderPhone?.trim() || senderZaad?.trim() || "";
+
   if (!items?.length) { res.status(400).json({ error: "Cart is empty" }); return; }
-  if (!senderZaad?.trim()) { res.status(400).json({ error: "ZAAD sender number required" }); return; }
+  if (!resolvedSenderPhone) { res.status(400).json({ error: "ZAAD sender phone number required" }); return; }
 
   // Create a single order summarising the cart
   const firstItem = items[0]!;
@@ -1242,7 +1248,9 @@ router.post("/orders/cart-checkout", async (req, res): Promise<void> => {
     paymentMethod: (zaadMethod as "business_zaad" | "private_zaad") ?? "business_zaad",
     currency: "USD",
     amountSent: String(cartTotal.toFixed(2)),
-    senderPhone: senderZaad,
+    senderPhone: resolvedSenderPhone,
+    transactionId: transactionRef?.trim() || "",
+    screenshotPath: screenshotPath?.trim() || "",
   });
 
   // Move order to payment_submitted right away (customer already sent ZAAD)
@@ -1265,7 +1273,8 @@ router.post("/orders/cart-checkout", async (req, res): Promise<void> => {
   <tr><td style="color:#666;width:140px">Order Ref</td><td><strong>${ref}</strong></td></tr>
   <tr><td style="color:#666">Customer</td><td><a href="mailto:${req.user.email}">${req.user.email}</a></td></tr>
   <tr><td style="color:#666">ZAAD Method</td><td>${zaadMethod === "business_zaad" ? "Business ZAAD" : "Private ZAAD"}</td></tr>
-  <tr><td style="color:#666">Sender ZAAD</td><td>${senderZaad}</td></tr>
+  <tr><td style="color:#666">Sender Phone</td><td>${resolvedSenderPhone}</td></tr>
+  ${transactionRef?.trim() ? `<tr><td style="color:#666">Transaction Ref</td><td><strong>${transactionRef.trim()}</strong></td></tr>` : ""}
   <tr><td style="color:#666">Amount</td><td><strong>${cartTotal.toFixed(2)}</strong></td></tr>
 </table>
 <pre style="background:#f9fafb;padding:12px;border-radius:8px;font-size:13px;margin-top:12px">${itemList}</pre>

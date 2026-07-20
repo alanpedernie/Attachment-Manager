@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useLocation } from "wouter";
 import { useCart } from "@/contexts/cart-context";
 import { useAuth } from "@/hooks/useAuth";
@@ -7,18 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   ArrowLeft, Loader2, CheckCircle2, Copy, Smartphone, ShoppingBag,
+  UploadCloud, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 
 const BASE = import.meta.env.BASE_URL;
 
-// Primary business ZAAD number (where customers should send payment)
-const BUSINESS_ZAAD_NUMBER = "252639231506";
+// Primary ZAAD business number and account name for payments
+const ZAAD_BUSINESS_NUMBER = "479974";
+const ZAAD_ACCOUNT_NAME = "Cabdiraxman Cafe";
 
 function imgSrc(coverImage: string | null) {
   if (!coverImage) return null;
@@ -33,18 +33,21 @@ export default function CheckoutPage() {
 
   const [form, setForm] = useState({
     fullName: user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "",
-    phone: "",
-    senderZaad: "",
-    zaadMethod: "business_zaad" as "business_zaad" | "private_zaad",
+    senderPhone: "",
+    transactionRef: "",
     notes: "",
   });
+
+  const [recipientConfirmed, setRecipientConfirmed] = useState(false);
+  const [paymentFile, setPaymentFile] = useState<File | null>(null);
+  const paymentFileRef = useRef<HTMLInputElement>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderRef, setOrderRef] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   const copyZaad = () => {
-    navigator.clipboard.writeText(BUSINESS_ZAAD_NUMBER);
+    navigator.clipboard.writeText(ZAAD_BUSINESS_NUMBER);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -52,12 +55,29 @@ export default function CheckoutPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.fullName.trim()) { toast.error("Please enter your name"); return; }
-    if (!form.senderZaad.trim()) { toast.error("Please enter the ZAAD number you sent from"); return; }
+    if (!form.transactionRef.trim()) { toast.error("Please enter the ZAAD transaction/reference number"); return; }
+    if (!form.senderPhone.trim()) { toast.error("Please enter your ZAAD phone number"); return; }
+    if (!recipientConfirmed) { toast.error("Please confirm the receiver name before submitting"); return; }
     if (items.length === 0) { toast.error("Your cart is empty"); return; }
     if (!user) { navigate("/login?next=/checkout"); return; }
 
     setIsSubmitting(true);
     try {
+      // Upload screenshot if provided
+      let screenshotPath: string | undefined;
+      if (paymentFile) {
+        const uploadRes = await authedFetch(`${BASE}api/orders/upload-url`, { method: "POST" });
+        if (!uploadRes.ok) throw new Error("Failed to get upload URL");
+        const { uploadURL, objectPath } = await uploadRes.json() as { uploadURL: string; objectPath: string };
+        const putRes = await fetch(uploadURL, {
+          method: "PUT",
+          headers: { "Content-Type": paymentFile.type },
+          body: paymentFile,
+        });
+        if (!putRes.ok) throw new Error("Screenshot upload failed");
+        screenshotPath = objectPath;
+      }
+
       const cartSummary = items
         .map((i) => `${i.productName} × ${i.quantity} @ $${i.price.toFixed(2)}`)
         .join("\n");
@@ -72,9 +92,11 @@ export default function CheckoutPage() {
             price: i.price,
             quantity: i.quantity,
           })),
-          zaadMethod: form.zaadMethod,
-          senderZaad: form.senderZaad,
-          phone: form.phone || undefined,
+          zaadMethod: "business_zaad",
+          senderPhone: form.senderPhone,
+          transactionRef: form.transactionRef,
+          screenshotPath,
+          phone: form.senderPhone || undefined,
           notes: form.notes || undefined,
           cartTotal: total,
           customerNotes: `Cart order:\n${cartSummary}${form.notes ? `\n\nNotes: ${form.notes}` : ""}`,
@@ -111,10 +133,12 @@ export default function CheckoutPage() {
             <p className="font-extrabold text-primary text-lg">{orderRef}</p>
           </div>
         </div>
-        <p className="text-sm text-muted-foreground">
-          We'll confirm your payment and get in touch shortly.
-          Admin will verify your ZAAD payment and update your order status.
-        </p>
+        <div className="w-full max-w-sm bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-700 rounded-xl p-4 text-sm text-amber-800 dark:text-amber-300 flex items-start gap-2">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+          <p>
+            <strong>Awaiting payment verification.</strong> Our team will confirm your ZAAD payment and update your order status shortly.
+          </p>
+        </div>
         <div className="flex gap-3 flex-wrap justify-center">
           <Link href="/my-orders">
             <Button className="rounded-full">View My Orders</Button>
@@ -191,29 +215,68 @@ export default function CheckoutPage() {
           </div>
         </div>
 
-        {/* ZAAD payment instructions */}
+        {/* ZAAD payment section */}
         <div className="bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-700 rounded-2xl p-4 space-y-3">
           <h2 className="font-bold text-green-800 dark:text-green-300 flex items-center gap-2">
             <Smartphone className="w-4 h-4" />
-            ZAAD ugu dir / Send ZAAD payment to:
+            ZAAD — Send Payment To
           </h2>
+
+          {/* Business number */}
           <div className="flex items-center justify-between bg-white dark:bg-muted border border-green-300 rounded-xl px-4 py-3">
             <div>
-              <p className="text-xs text-muted-foreground mb-0.5">Business ZAAD Number</p>
-              <p className="text-xl font-extrabold tracking-wider">{BUSINESS_ZAAD_NUMBER}</p>
+              <p className="text-xs text-muted-foreground mb-0.5">ZAAD Business Number</p>
+              <p className="text-2xl font-extrabold tracking-widest text-green-800 dark:text-green-200">{ZAAD_BUSINESS_NUMBER}</p>
+              <p className="text-sm font-semibold text-foreground mt-0.5">{ZAAD_ACCOUNT_NAME}</p>
             </div>
             <button
               type="button"
               onClick={copyZaad}
               className="text-green-700 hover:text-green-900 transition-colors p-2 rounded-lg hover:bg-green-100"
+              title="Copy number"
             >
               {copied ? <CheckCircle2 className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
             </button>
           </div>
+
+          {/* Confirmation notice */}
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 rounded-xl px-4 py-3 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+              <strong>Before sending payment</strong>, confirm that the receiver name displayed in ZAAD is{" "}
+              <span className="font-bold">"{ZAAD_ACCOUNT_NAME}"</span>.
+            </p>
+          </div>
+
           <p className="text-xs text-green-700 dark:text-green-400">
             Nambariga kor ku qor oo u dir ZAAD lacagta. Ka dib buuxi foomka hoose.
             <br />
-            Send the cart total to the ZAAD number above, then fill in the form below to confirm.
+            Send the cart total to the ZAAD number above, then fill in the form below.
+          </p>
+        </div>
+
+        {/* Payment options — card methods not available */}
+        <div className="rounded-xl border border-dashed border-muted-foreground/30 bg-muted/20 p-4 space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Other Payment Methods</p>
+          <div className="flex gap-3">
+            {[
+              { name: "Mastercard", icon: "💳", color: "text-red-600" },
+              { name: "Visa", icon: "💳", color: "text-blue-700" },
+            ].map((m) => (
+              <div
+                key={m.name}
+                className="flex-1 flex items-center gap-2 rounded-md border bg-background/60 px-3 py-2 opacity-40 cursor-not-allowed select-none"
+              >
+                <span className={`text-base ${m.color}`}>{m.icon}</span>
+                <div>
+                  <span className="text-xs font-semibold">{m.name}</span>
+                  <p className="text-[10px] text-muted-foreground leading-tight">Coming soon</p>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Card payments are coming soon. ZAAD is the only accepted method at launch.
           </p>
         </div>
 
@@ -232,55 +295,74 @@ export default function CheckoutPage() {
               required
             />
           </div>
-
-          <div>
-            <Label htmlFor="phone" className="text-sm">Telefoon / Phone (optional)</Label>
-            <Input
-              id="phone"
-              type="tel"
-              className="mt-1 rounded-xl"
-              placeholder="+252 6X XXX XXXX"
-              value={form.phone}
-              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            />
-          </div>
         </div>
 
-        {/* Payment confirmation */}
+        {/* Payment proof */}
         <div className="space-y-4">
           <h2 className="text-sm font-bold text-muted-foreground uppercase tracking-wide">Payment Confirmation</h2>
 
           <div>
-            <Label htmlFor="zaadMethod" className="text-sm">ZAAD Nooca / Payment Method</Label>
-            <Select
-              value={form.zaadMethod}
-              onValueChange={(v) => setForm((f) => ({ ...f, zaadMethod: v as any }))}
-            >
-              <SelectTrigger className="mt-1 rounded-xl">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="business_zaad">Business ZAAD</SelectItem>
-                <SelectItem value="private_zaad">Private ZAAD</SelectItem>
-              </SelectContent>
-            </Select>
+            <Label htmlFor="transactionRef" className="text-sm">
+              ZAAD Transaction / Reference Number <span className="text-destructive">*</span>
+            </Label>
+            <Input
+              id="transactionRef"
+              className="mt-1 rounded-xl font-mono"
+              placeholder="e.g. 123456789"
+              value={form.transactionRef}
+              onChange={(e) => setForm((f) => ({ ...f, transactionRef: e.target.value }))}
+              required
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              The transaction ID shown on your ZAAD confirmation screen.
+            </p>
           </div>
 
           <div>
-            <Label htmlFor="senderZaad" className="text-sm">Nambarka ZAAD aad ka dirtay / Your ZAAD Number *</Label>
+            <Label htmlFor="senderPhone" className="text-sm">
+              Your ZAAD Phone Number <span className="text-destructive">*</span>
+            </Label>
             <Input
-              id="senderZaad"
+              id="senderPhone"
               type="tel"
-              className="mt-1 rounded-xl"
-              placeholder="e.g. 252 63 XXXXXXX"
-              value={form.senderZaad}
-              onChange={(e) => setForm((f) => ({ ...f, senderZaad: e.target.value }))}
+              className="mt-1 rounded-xl font-mono"
+              placeholder="e.g. 63XXXXXXX"
+              value={form.senderPhone}
+              onChange={(e) => setForm((f) => ({ ...f, senderPhone: e.target.value }))}
               required
             />
             <p className="text-xs text-muted-foreground mt-1">
               Geli nambariga ZAAD ee aad lacagta ka dirtay.
-              Enter the ZAAD number you sent payment from.
             </p>
+          </div>
+
+          {/* Optional screenshot */}
+          <div>
+            <Label className="text-sm">
+              Payment Screenshot{" "}
+              <span className="text-muted-foreground font-normal">(optional)</span>
+            </Label>
+            <button
+              type="button"
+              onClick={() => paymentFileRef.current?.click()}
+              className="mt-1 w-full border-2 border-dashed border-border rounded-xl p-5 flex flex-col items-center gap-2 hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <UploadCloud className="h-6 w-6 text-muted-foreground" />
+              <span className="text-sm text-muted-foreground">
+                {paymentFile ? (
+                  <span className="text-foreground font-medium">{paymentFile.name}</span>
+                ) : (
+                  "Click to upload ZAAD screenshot"
+                )}
+              </span>
+            </button>
+            <input
+              type="file"
+              ref={paymentFileRef}
+              className="hidden"
+              accept="image/*"
+              onChange={(e) => setPaymentFile(e.target.files?.[0] || null)}
+            />
           </div>
 
           <div>
@@ -294,11 +376,31 @@ export default function CheckoutPage() {
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
             />
           </div>
+
+          {/* Recipient confirmation */}
+          <div
+            className={`flex items-start gap-3 rounded-xl border p-4 transition-colors ${
+              recipientConfirmed
+                ? "bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-700"
+                : "bg-muted/30 border-border"
+            }`}
+          >
+            <Checkbox
+              id="confirm-recipient"
+              checked={recipientConfirmed}
+              onCheckedChange={(v) => setRecipientConfirmed(!!v)}
+              className="mt-0.5"
+            />
+            <label htmlFor="confirm-recipient" className="text-sm cursor-pointer leading-relaxed">
+              I have confirmed that the receiver name shown in ZAAD is{" "}
+              <strong className="text-foreground">"{ZAAD_ACCOUNT_NAME}"</strong> before sending payment.
+            </label>
+          </div>
         </div>
 
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !recipientConfirmed}
           className="w-full rounded-full bg-[#1e2d5a] hover:bg-[#16234a] text-white font-bold py-6 text-base gap-2"
         >
           {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
@@ -306,7 +408,8 @@ export default function CheckoutPage() {
         </Button>
 
         <p className="text-center text-xs text-muted-foreground">
-          By placing your order you confirm that you have sent the ZAAD payment.
+          By placing your order you confirm that you have sent the ZAAD payment to{" "}
+          <strong>{ZAAD_ACCOUNT_NAME}</strong> ({ZAAD_BUSINESS_NUMBER}).
           Admin will verify and process your order.
         </p>
       </form>
