@@ -56,7 +56,8 @@ export default function ResetPassword() {
     }
 
     setPhase("done");
-    setTimeout(() => setLocation("/orders"), 2000);
+    // Redirect to login after a short delay so the user can see the success message.
+    setTimeout(() => setLocation("/login"), 2000);
   }
 
   if (phase === "waiting") {

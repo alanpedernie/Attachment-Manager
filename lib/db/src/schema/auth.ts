@@ -7,6 +7,7 @@ export const usersTable = pgTable('users', {
   email: varchar('email').unique(),
   firstName: varchar('first_name'),
   lastName: varchar('last_name'),
+  phone: varchar('phone'),
   profileImageUrl: varchar('profile_image_url'),
   role: varchar('role').notNull().default('customer'),
   createdAt: timestamp('created_at', { withTimezone: true })

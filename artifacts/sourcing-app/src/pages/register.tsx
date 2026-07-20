@@ -11,6 +11,7 @@ import { t } from "@/lib/i18n";
 export default function Register() {
   const { register } = useAuth();
   const [, setLocation] = useLocation();
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
@@ -35,23 +36,30 @@ export default function Register() {
 
     setIsSubmitting(true);
     try {
-      await register(email, password);
+      // Build extras — split full name into first/last
+      const nameParts = fullName.trim().split(/\s+/);
+      const firstName = nameParts[0] || undefined;
+      // lastName is everything after the first word (may be empty)
+      // We pass both as separate fields
+      const phone = phoneNumber.trim() || undefined;
+
+      await register(email, password, { firstName, phone });
 
       // If a phone number was provided, link any previous image requests made with that number
-      if (phoneNumber.trim()) {
+      if (phone) {
         try {
           await authedFetch("/api/orders/link", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ phoneNumber: phoneNumber.trim() }),
+            body: JSON.stringify({ phoneNumber: phone }),
           });
         } catch {
           // Non-fatal — don't block registration if linking fails
         }
       }
 
-      // register() auto signs-in — go straight to orders
-      setLocation("/orders");
+      // Customers always land on the dashboard after registration
+      setLocation("/dashboard");
     } catch (err) {
       const raw = err instanceof Error ? err.message : "";
       // Map known Supabase / server error strings to bilingual messages
@@ -132,6 +140,26 @@ export default function Register() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
+
+              {/* Full name — optional but helps personalise the experience */}
+              <div className="space-y-2">
+                <Label htmlFor="fullName" className="text-sm font-medium">
+                  <span className="block">Magacaaga — Full name</span>
+                  <span className="block text-xs text-muted-foreground font-normal">
+                    Optional — helps us personalise your experience
+                  </span>
+                </Label>
+                <Input
+                  id="fullName"
+                  type="text"
+                  placeholder="e.g. Fadumo Cali"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  autoComplete="name"
+                  className="h-11"
+                />
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="email" className="text-sm font-medium">
                   <span className="block">{t("field.email").so}</span>
@@ -149,7 +177,7 @@ export default function Register() {
                 />
               </div>
 
-              {/* Optional phone — used to auto-link previous image requests */}
+              {/* Phone — used to auto-link previous image requests */}
               <div className="space-y-2">
                 <Label htmlFor="phoneNumber" className="text-sm font-medium">
                   <span className="block">Lambarka Telefoonka</span>

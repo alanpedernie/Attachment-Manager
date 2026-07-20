@@ -75,7 +75,12 @@ interface NavItem {
 
 export function Layout({ children }: LayoutProps) {
   const { user, logout, isAuthenticated, isLoading } = useAuth();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/");
+  }
 
   const isAdmin = user?.role === "admin";
   const isAgent = ["agent", "senior_agent", "staff"].includes(user?.role ?? "");
@@ -220,7 +225,7 @@ export function Layout({ children }: LayoutProps) {
                 {isAuthenticated && (
                   <div className="border-t pt-4 mt-auto">
                     <button
-                      onClick={() => logout()}
+                      onClick={() => handleLogout()}
                       className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md text-sm text-destructive hover:bg-destructive/10 transition-colors"
                     >
                       <LogOut className="h-4 w-4" />
@@ -291,7 +296,7 @@ export function Layout({ children }: LayoutProps) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => logout()} className="text-destructive focus:bg-destructive/10 cursor-pointer">
+                  <DropdownMenuItem onClick={() => handleLogout()} className="text-destructive focus:bg-destructive/10 cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
                     <Bil k="nav.logout" size="xs" />
                   </DropdownMenuItem>

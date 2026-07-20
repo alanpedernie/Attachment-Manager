@@ -1,15 +1,20 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, useLocation, useSearch } from "wouter";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { getPostLoginPath } from "@/contexts/auth-context";
 import { t } from "@/lib/i18n";
 
 export default function Login() {
   const { login } = useAuth();
   const [, setLocation] = useLocation();
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  const nextPath = params.get("next") || null;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -21,8 +26,14 @@ export default function Login() {
     setError(null);
     setIsSubmitting(true);
     try {
-      await login(email, password);
-      setLocation("/orders");
+      const user = await login(email, password);
+      // Honour ?next= (e.g. from RequireAuth redirect) — but only allow
+      // paths that start with "/" to prevent open redirects.
+      if (nextPath && nextPath.startsWith("/")) {
+        setLocation(nextPath);
+      } else {
+        setLocation(getPostLoginPath(user.role));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Galitaanku wuu fashilmay. Isku day mar kale.");
     } finally {

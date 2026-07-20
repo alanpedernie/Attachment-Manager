@@ -32,6 +32,16 @@ async function fetchProfile(token: string): Promise<AuthUser | null> {
 }
 
 // ---------------------------------------------------------------------------
+// Role-based routing helper — exported so login/register pages can use it.
+// ---------------------------------------------------------------------------
+export function getPostLoginPath(role?: string | null): string {
+  if (role === 'admin') return '/admin';
+  if (['agent', 'senior_agent', 'staff'].includes(role ?? '')) return '/agent';
+  if (role === 'international_sourcing_partner') return '/isp';
+  return '/dashboard';
+}
+
+// ---------------------------------------------------------------------------
 // Context shape
 // ---------------------------------------------------------------------------
 export interface AuthState {
@@ -39,8 +49,14 @@ export interface AuthState {
   /** True until the initial session check + profile fetch have completed. */
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  /** Signs in and returns the full profile so callers can redirect by role. */
+  login: (email: string, password: string) => Promise<AuthUser>;
+  /** Creates account + signs in. Returns the profile so callers can redirect. */
+  register: (
+    email: string,
+    password: string,
+    extras?: { firstName?: string; phone?: string },
+  ) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
 
@@ -91,10 +107,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // -------------------------------------------------------------------------
-  // login — eagerly sets user in context so callers can navigate immediately
-  // without hitting a race between navigation and the onAuthStateChange event.
+  // login — returns the user profile so callers can redirect by role
   // -------------------------------------------------------------------------
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string): Promise<AuthUser> => {
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -119,8 +134,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           'Your email address may not be confirmed yet — use "Forgot password?" to verify.',
       );
     }
-    // Populate the context before returning so RequireAuth sees a valid user
-    // the moment the login page calls setLocation('/orders').
+    // Populate the context before returning so RequireAuth sees a valid user.
     const profile = await fetchProfile(data.session.access_token);
     if (!profile) {
       throw new Error(
@@ -129,14 +143,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setUser(profile);
     setIsLoading(false);
+    return profile;
   }, []);
 
-  const register = useCallback(async (email: string, password: string) => {
+  const register = useCallback(async (
+    email: string,
+    password: string,
+    extras?: { firstName?: string; phone?: string },
+  ): Promise<AuthUser> => {
     // Create the user server-side (Admin API, email pre-confirmed, no rate limit).
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, ...extras }),
     });
 
     if (!res.ok) {
@@ -158,7 +177,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!data.session) throw new Error('Account created but sign-in failed. Please log in manually.');
 
     const profile = await fetchProfile(data.session.access_token);
-    if (profile) setUser(profile);
+    if (!profile) throw new Error('Account created but profile could not be loaded. Please log in.');
+    setUser(profile);
+    return profile;
   }, []);
 
   const logout = useCallback(async () => {
