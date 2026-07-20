@@ -110,8 +110,7 @@ export function Layout({ children }: LayoutProps) {
     { labelKey: "nav.home",       href: "/",           icon: Home,          exactMatch: true },
     { labelKey: "nav.dashboard",  href: "/dashboard",  icon: LayoutDashboard, exactMatch: true },
     { labelKey: "nav.myOrders",   href: "/orders",     icon: PackageSearch  },
-    { labelKey: "nav.newOrder",   href: "/orders/new", icon: Plus           },
-    { labelKey: "nav.gallery",    href: "/gallery",    icon: ShoppingBag    },
+    { labelKey: "nav.shop",       href: "/gallery",    icon: Store          },
     { labelKey: "nav.saved",      href: "/saved",      icon: Bookmark,      exactMatch: true },
     { labelKey: "nav.agents",     href: "/agents",     icon: Star           },
   ];
@@ -184,8 +183,8 @@ export function Layout({ children }: LayoutProps) {
   const customerBottomNav = [
     { icon: Home,         labelSo: "Hoyga",    labelEn: "Home",      href: "/",           exact: true  },
     { icon: PackageSearch,labelSo: "Dalabaad", labelEn: "Orders",    href: "/orders",     exact: false },
-    { icon: Plus,         labelSo: "Cusub",    labelEn: "New",       href: "/orders/new", exact: true  },
-    { icon: Store,        labelSo: "Ganacsi",  labelEn: "Gallery",   href: "/gallery",    exact: false },
+    { icon: Store,        labelSo: "Dukaan",   labelEn: "Shop",      href: "/gallery",    exact: false },
+    { icon: Bookmark,     labelSo: "Kaydsan",  labelEn: "Saved",     href: "/saved",      exact: true  },
     { icon: LayoutDashboard, labelSo: "Guddi", labelEn: "Dashboard", href: "/dashboard",  exact: true  },
   ];
 
@@ -372,20 +371,15 @@ export function Layout({ children }: LayoutProps) {
                   href={href}
                   className={cn(
                     "flex-1 flex flex-col items-center justify-center gap-0.5 text-center transition-colors min-w-0",
-                    href === "/orders/new"
-                      ? active
-                        ? "text-primary"
-                        : "text-muted-foreground"
-                      : active
-                      ? "text-primary"
-                      : "text-muted-foreground",
+                    active ? "text-primary" : "text-muted-foreground",
                   )}
                 >
-                  {href === "/orders/new" ? (
-                    <div className={cn(
-                      "h-10 w-10 rounded-full flex items-center justify-center transition-colors",
-                      active ? "bg-primary" : "bg-primary",
-                    )}>
+                  {href === "/gallery" && !active ? (
+                    <div className="h-10 w-10 rounded-full flex items-center justify-center transition-colors bg-primary">
+                      <Icon className="h-5 w-5 text-white" />
+                    </div>
+                  ) : href === "/gallery" && active ? (
+                    <div className="h-10 w-10 rounded-full flex items-center justify-center transition-colors bg-primary/80">
                       <Icon className="h-5 w-5 text-white" />
                     </div>
                   ) : (

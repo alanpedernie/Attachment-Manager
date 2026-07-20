@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import {
   Plus, PackageSearch, ArrowRight, Loader2, Store, UserCheck,
   MessageSquare, User, Clock, CheckCircle2, TrendingUp, Bell,
-  ImageIcon, Camera,
+  ImageIcon, Camera, Bookmark,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -159,9 +159,9 @@ export default function CustomerDashboard() {
           <h1 className="text-2xl font-bold tracking-tight capitalize">{firstName} 👋</h1>
         </div>
         <Button asChild size="sm" className="gap-2">
-          <Link href="/orders/new">
-            <Plus className="h-4 w-4" />
-            <span>New Order</span>
+          <Link href="/gallery">
+            <Store className="h-4 w-4" />
+            <span>Shop Now</span>
           </Link>
         </Button>
       </motion.div>
@@ -192,9 +192,9 @@ export default function CustomerDashboard() {
       {/* Quick Actions */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { icon: Plus, label: "New Order", labelSo: "Dalab Cusub", href: "/orders/new", primary: true },
+          { icon: Store, label: "Shop", labelSo: "Dukaan", href: "/gallery", primary: true },
           { icon: PackageSearch, label: "My Orders", labelSo: "Dalabaadkayga", href: "/my-orders" },
-          { icon: Store, label: "Gallery", labelSo: "Ganacsiga", href: "/gallery" },
+          { icon: Bookmark, label: "Saved", labelSo: "Kaydsan", href: "/saved" },
           { icon: UserCheck, label: "Find Agents", labelSo: "Wakiillada", href: "/agents" },
         ].map(({ icon: Icon, label, labelSo, href, primary }) => (
           <Link key={href} href={href}>
@@ -386,15 +386,15 @@ export default function CustomerDashboard() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button asChild size="lg">
-                <Link href="/orders/new">
-                  <Plus className="mr-2 h-5 w-5" />
-                  New Order
-                </Link>
-              </Button>
-              <Button asChild size="lg" variant="outline">
                 <Link href="/gallery">
                   <Store className="mr-2 h-5 w-5" />
                   Browse Products
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/orders/new">
+                  <Plus className="mr-2 h-5 w-5" />
+                  Upload Image
                 </Link>
               </Button>
             </div>

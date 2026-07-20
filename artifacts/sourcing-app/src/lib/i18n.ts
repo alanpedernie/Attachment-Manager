@@ -25,6 +25,7 @@ const translations: Record<string, BiText> = {
   "nav.allOrders":  { so: "Dalabaadka oo dhan", en: "All Orders" },
   "nav.myOrders":   { so: "Dalabaadkayga",     en: "My Orders" },
   "nav.newOrder":   { so: "Dalab cusub",        en: "New Order" },
+  "nav.shop":       { so: "Dukaan",             en: "Shop" },
   "nav.users":      { so: "Isticmaalayaasha",   en: "Users" },
   "nav.settings":   { so: "Dejimaha",           en: "Settings" },
   "nav.logout":     { so: "Ka bax",             en: "Log out" },

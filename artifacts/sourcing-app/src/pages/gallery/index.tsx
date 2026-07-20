@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, ShoppingBag, Search, X, Camera, MessageCircle } from "lucide-react";
+import { Heart, ShoppingBag, Search, X, Camera, Upload, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -328,6 +328,38 @@ export default function GalleryPage() {
                 <X className="w-4 h-4 text-muted-foreground" />
               </button>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Fallback callout — shown below the filter bar */}
+      <div className="px-3 pt-3 pb-1">
+        <div className="flex flex-col sm:flex-row items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-3">
+          <div className="flex-1 min-w-0 text-center sm:text-left">
+            <p className="text-sm font-bold text-amber-900 dark:text-amber-200 leading-snug">
+              Ma heli karin waxa aad raadiso? — Can't find what you need?
+            </p>
+            <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+              Sawir alaabta u dir ama noogu soo dir WhatsApp — Upload a product image or send it to us on WhatsApp.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Button asChild size="sm" variant="outline" className="gap-1.5 border-amber-400 text-amber-900 hover:bg-amber-100 dark:text-amber-200 dark:border-amber-700 dark:hover:bg-amber-900/30 text-xs">
+              <Link href="/orders/new">
+                <Upload className="h-3.5 w-3.5" />
+                Upload Image
+              </Link>
+            </Button>
+            <Button asChild size="sm" className="gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs">
+              <a
+                href="https://wa.me/252633873279?text=Salaan%21%20Alaab%20ayaan%20rabo%20oo%20ma%20helin%20gallerida.%20/%20Hello%21%20I%20am%20looking%20for%20a%20product%20I%20could%20not%20find%20in%20the%20gallery."
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MessageCircle className="h-3.5 w-3.5" />
+                WhatsApp
+              </a>
+            </Button>
           </div>
         </div>
       </div>
