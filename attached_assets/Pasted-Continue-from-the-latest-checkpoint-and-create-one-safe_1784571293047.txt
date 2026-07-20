@@ -1,0 +1,304 @@
+Continue from the latest checkpoint and create one safe checkpoint before making changes.
+This is one complete launch-fix task. Do not stop to suggest extra tasks. Do not mark complete until the live production website has been republished and the essential customer, admin and agent flows have been tested successfully.
+Preserve all existing products, images, users, orders and working functionality.
+A. Fix customer, admin and agent authentication
+Test and repair:
+* Customer registration
+* Customer login and logout
+* Password reset
+* Admin login and logout
+* Agent login and logout
+* New agent application
+* Session persistence after refresh
+* Correct role redirects
+Required behavior:
+* Admin must always reach the admin dashboard.
+* Approved agents must reach the agent dashboard.
+* Customers must reach their customer dashboard.
+* Pending or rejected agents must not receive agent access.
+* Customers and agents must never access admin pages.
+* Fix all login loops, permission errors and incorrect redirects.
+B. Separate homepage and customer dashboard
+The public homepage and customer dashboard must be two different pages.
+* The Home navigation button must always open the public main homepage.
+* The homepage must not redirect logged-in users automatically to the dashboard.
+* The customer dashboard must have its own separate button or navigation item.
+* Logged-in users must always be able to return to the public homepage.
+Use the uploaded Somaliland-flag design as the visual direction for the homepage:
+* China
+* Türkiye
+* Dubai
+* Somaliland
+* Global sourcing
+* Large Somaliland flag
+* “Adduunka Ka Dalbo — Si Fudud oo Ammaan ah”
+* Primary action: browse products
+* Secondary action: upload a product image
+The product catalogue must be promoted more strongly than image upload.
+C. Product-first customer journey
+Remove the current flow where clicking “New Order” immediately sends customers to a long manual image-upload order form.
+New required flow:
+1. Customer clicks New Order.
+2. Customer is taken to the product catalogue first.
+3. Customer browses products already available.
+4. Customer can open a product, see the price, save it, share it, ask a question or buy it.
+5. Only if the product cannot be found should the customer choose “Upload a product image”.
+Clearly show:
+Can’t find what you need? Upload a product image or send it directly to us on WhatsApp.
+Customers must have a reason to browse existing products before uploading an image.
+D. Simplify product-image requests for logged-in customers
+When a logged-in customer uploads a product image:
+* Do not ask them to re-enter their name, email, phone or WhatsApp number.
+* Automatically use the details saved in their account.
+* Ask only for the image and optional short message.
+* Save the request to their account and admin dashboard.
+* Send an email notification to the admin.
+After upload, show:
+Thank you. For faster customer service, you can also send the image directly to us on WhatsApp. Please also check our catalogue because the product may already be available.
+E. Add a real Buy button and working checkout
+Add a clear Buy Now / Iibso Hadda button on products with a valid price.
+The complete testable flow must be:
+1. Open product
+2. Select options if applicable
+3. Choose quantity
+4. Add to cart or Buy Now
+5. Enter or confirm delivery information
+6. Select ZAAD
+7. Review order
+8. Submit order
+9. Receive an order number and confirmation
+10. Order appears in customer account and admin dashboard
+Products without a confirmed price may use Ask for Price, but products with a price must allow purchase.
+F. ZAAD payment as the primary payment method
+For launch, ZAAD must be the primary payment method.
+ZAAD business number:
+479974
+Account name:
+Cabdiraxman Cafe
+At checkout, clearly show:
+Before sending payment, confirm that the receiver name displayed in ZAAD is “Cabdiraxman Cafe”.
+The customer must enter:
+* ZAAD transaction/reference number
+* Sender phone number
+* Optional payment screenshot
+The order status must remain:
+Awaiting payment verification
+until the admin confirms it.
+Do not display Mastercard or Visa as functioning payment methods yet. They will be added later when a real secure card-payment provider is connected.
+G. Fix Save/Favorites
+The Save button is not working.
+Required behavior:
+* Logged-in users can save and remove products.
+* Saved products remain saved after refresh, logout and later login.
+* Saved products appear on a dedicated Saved Products / Favorites page.
+* Do not create duplicate saved records.
+* Logged-out users who press Save must see a clear login/register prompt:
+Create an account or log in to save products and view them later.
+After login or registration, return the customer to the same product so they can save it.
+H. Fix product sharing
+Make every Share button work.
+Support:
+* Native mobile share
+* Copy link
+* WhatsApp
+* Email
+* Facebook where supported
+The shared message must include:
+* Product name
+* Price or “Ask for price”
+* Correct live product URL
+* Product image metadata where supported
+The shared URL must open the exact product page.
+I. WhatsApp contacts and routing
+Restore the WhatsApp choices. At present only one number is visible.
+Use these contacts:
+Business, advertising and product questions
++252 63 9231506
+Main sourcing agent
++252 63 3873279
+Denmark contact
++45 21 36 38 36
+On product pages, contact pages and relevant inquiry forms, let customers choose the appropriate team.
+WhatsApp URLs must use these international formats:
+* 252639231506
+* 252633873279
+* 4521363836
+Pre-fill the WhatsApp message with:
+* Product name
+* Product reference
+* Product URL
+* Price if available
+* Customer’s question
+J. Ask for Price
+Fix Ask for Price completely.
+When submitted:
+* Save the request.
+* Show a success confirmation.
+* Display it in the admin dashboard.
+* Email the admin at:
+Abdirizak.adyr@gmail.com
+Include:
+* Customer information
+* Product name
+* Product image
+* Product URL
+* Quantity
+* Selected options
+* Message
+* Direct admin link
+K. Admin notifications
+Send email notifications to:
+Abdirizak.adyr@gmail.com
+for:
+* New customer registration
+* New agent application
+* New order
+* ZAAD payment submitted
+* Product-image request
+* Ask-for-price request
+* Contact-form submission
+* Order cancellation
+Avoid duplicate emails. Log delivery failures safely.
+L. Simple local-agent assignment
+The current agent/customer linking system is too technical.
+Admin must not need to copy a Supabase UUID or enter an order reference such as DYF-0044 into a “Customer User ID” field.
+Create a simple admin workflow:
+1. Admin opens a customer or order.
+2. Admin clicks Assign agent.
+3. Admin chooses either:
+    * International Sourcing Partner
+    * Local Hargeisa Agent
+4. Admin selects the agent by name or memorable agent code.
+5. Admin saves.
+Add both assignment fields where relevant:
+* International Sourcing Partner
+* Local Hargeisa Agent
+Local agents such as Adnan must be selectable directly from a dropdown.
+Each local Hargeisa agent must receive a short, memorable code based on their name or role.
+Example format:
+* HGA-ADNAN
+* HGA-MUSSE
+* HGA-001
+Existing agent records must receive unique codes automatically without deleting their current IDs.
+Admin must be able to search agents by:
+* Name
+* Agent code
+* Phone number
+* Email
+Never expose internal Supabase UUIDs to the admin in the normal user interface.
+M. Agent public page
+When a customer opens the Agent category, do not show a public list of all agents or their private information.
+Show only:
+* What an agent does
+* Benefits of becoming an agent
+* Rules and requirements
+* Commission is subject to approval
+* How to apply
+* WhatsApp contact
+Add an Apply to Become an Agent button.
+Agent applications must be visible in the admin dashboard and trigger an admin email.
+N. Rewards and discounts page
+Add a separate customer page:
+Rewards & Discounts / Abaalmarin iyo Qiimo-dhimis
+Customers must be able to see:
+* Reward points
+* Purchase progress
+* Available discounts
+* Personalized recommendations
+* Shipping rewards
+* Special offers
+The reward system may initially use clear configurable rules such as:
+* Points earned from completed purchases
+* Discount after reaching a spending threshold
+* Reduced shipping after reaching a threshold
+* Free shipping after reaching a higher threshold
+Admin must be able to configure the thresholds and rewards. Do not hard-code expensive permanent offers.
+Show selected products based on products the customer:
+* Purchased
+* Saved
+* Viewed frequently
+* Requested
+Example:
+If a customer purchased or viewed women’s bags, show similar bags with a special reward price or reduced shipping.
+The page should motivate the customer to continue shopping, but must clearly show the conditions before purchase.
+O. TikTok community partnership
+Add a section to the Rewards or Partnership page:
+Are you active on TikTok or do you often go live? Would you like to support your local community? Contact us about an exclusive partnership and the possibility of receiving promotional products.
+Explain that:
+* Approval is required.
+* Free products are not automatically guaranteed.
+* Applicants must follow campaign rules.
+* Applicants should contact us first on WhatsApp.
+Use the business/advertising WhatsApp number:
++252 63 9231506
+P. Local partners pages
+Add a main category:
+Our Local Partners / Saaxiibadayada Gudaha
+Add two separate partner pages:
+1. Taajka Qalbiga
+    * Bridal-dress rental business
+    * Hargeisa
+2. Cabdiraxman Cafe
+    * Fast-food and café business
+    * Hargeisa
+Make the pages easy for admin to update later with:
+* Logo
+* Images
+* Description
+* Address
+* Phone
+* WhatsApp
+* Opening hours
+Q. Remove unnecessary friction
+Review the customer journey and remove unnecessary forms and repeated information.
+The customer must not be asked questions about selling products when they are trying to buy or source a product.
+The customer journey should focus on:
+* Browse
+* Choose
+* Save
+* Ask
+* Buy
+* Pay
+* Track
+Do not force customers through administrative or agent-related fields.
+R. Final production verification
+After completing the fixes:
+1. Run migrations safely.
+2. Preserve existing data.
+3. Republish the application.
+4. Test the actual live domain dalboiyofaido.com.
+5. Test in a fresh private browser session.
+Verify these flows on production:
+* Public homepage
+* Home button
+* Customer dashboard
+* Customer registration
+* Customer login
+* Admin login
+* Agent application
+* Agent login
+* Catalogue-first New Order flow
+* Product details
+* Save
+* Share
+* Ask for price
+* WhatsApp choice
+* Buy Now
+* Cart
+* ZAAD checkout
+* Order confirmation
+* Admin order visibility
+* Local-agent assignment
+* International sourcing-partner assignment
+* Email notifications
+* Image upload
+* Rewards page
+* Agent information page
+* Local partners pages
+Use a modern shopping app such as SHEIN only as a quality benchmark for ease of use, navigation, favorites, catalogue browsing, checkout and mobile usability. Do not copy its branding, code or protected content.
+Do not generate additional suggested tasks and do not continue spending resources after the listed work is completed.
+At the end, provide one concise report listing:
+* Completed items
+* Production tests passed
+* Any genuine blockers requiring credentials or a decision from me
+Do not say “launch ready” unless the complete live customer order test using ZAAD has succeeded.
