@@ -366,6 +366,7 @@ function LoggedInImageUploadForm() {
 
 export default function NewOrder() {
   const { isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
 
   // While auth state is being determined, show nothing to avoid flicker
   if (isLoading) {
@@ -381,8 +382,9 @@ export default function NewOrder() {
     return <LoggedInImageUploadForm />;
   }
 
-  // Unauthenticated users get the full form (unchanged)
-  return <GuestNewOrder />;
+  // Guests: redirect to gallery — image upload requires login
+  setLocation("/gallery");
+  return null;
 }
 
 function GuestNewOrder() {

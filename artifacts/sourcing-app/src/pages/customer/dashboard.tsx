@@ -392,9 +392,9 @@ export default function CustomerDashboard() {
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link href="/orders/new">
+                <Link href="/gallery">
                   <Plus className="mr-2 h-5 w-5" />
-                  Upload Image
+                  Alaab Raadi — Browse
                 </Link>
               </Button>
             </div>

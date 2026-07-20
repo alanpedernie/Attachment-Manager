@@ -1,0 +1,161 @@
+PRIORITY FIX — do not re-analyze the whole project. Fix only the issues below.
+
+1. Remove the old “Create New Order / Request Product” form everywhere
+
+The current new-order flow is still wrong.
+
+Remove the long manual request form from all customer-facing “New Order” actions.
+
+The customer must never be asked to enter:
+
+* Seller name
+* Seller product code
+* Platform seller details
+* Long product-description fields
+* Administrative sourcing fields
+
+Remove those fields from the normal customer journey completely.
+
+2. Every “New Order” button must open the product catalogue
+
+Search the entire app for every button, link or route named or related to:
+
+* New Order
+* Create New Order
+* Dalab cusub
+* Request Order
+* Request Product
+* Order Now
+* Start Order
+
+Every one of these must redirect to:
+
+/gallery
+
+or the main product catalogue page.
+
+This includes buttons in:
+
+* Customer dashboard
+* My Orders
+* Cart
+* Empty cart page
+* Bottom navigation
+* Side menu
+* Home page
+* Any customer account page
+
+No “New Order” action may open the old upload/request form.
+
+3. Image upload must be a small secondary option only
+
+On the product catalogue page, show:
+
+Can’t find what you need? Upload a product image or send it to us on WhatsApp.
+
+But when the customer clicks Upload Image, the form must be simple:
+
+* Upload image
+* Optional short message
+
+For logged-in users, automatically use their saved:
+
+* Name
+* Phone
+* WhatsApp
+* Email
+
+Do not ask them to type their information again.
+
+Remove seller-name and seller-code fields from this flow too.
+
+4. Restore all existing products immediately
+
+Replit appears to have removed or hidden products that were previously added.
+
+Do not recreate placeholder products.
+
+Restore all existing product records, images, categories, prices and visibility from the database or the latest safe checkpoint.
+
+Check:
+
+* Products table
+* Published/visible status
+* Category filters
+* Gallery API
+* Image storage paths
+* Pagination
+* Search
+
+Do not delete or overwrite existing product data.
+
+Verify that all previously uploaded products appear again in the catalogue.
+
+5. Fix the Somaliland flag on the homepage
+
+The homepage currently shows the wrong flag and does not show the large Somaliland flag design.
+
+Use the uploaded reference image as the exact visual direction.
+
+Required:
+
+* Correct Somaliland flag:
+    * Green top stripe
+    * White middle stripe
+    * Black star
+    * Red bottom stripe
+    * Arabic shahada in the green stripe
+* Large Somaliland flag displayed prominently on the homepage.
+* Keep the dark blue premium design.
+* Keep these market buttons:
+    * China
+    * Türkiye
+    * Dubai
+    * Somaliland
+    * Global Sourcing
+* Keep the headline:
+    * “Adduunka Ka Dalbo — Si Fudud oo Ammaan ah”
+* Primary button must be:
+    * “Daawo Alaabta / Browse Products”
+* Secondary button:
+    * “Soo Gudbi Sawir / Upload a Product Image”
+
+The catalogue button must remain more prominent than the upload button.
+
+6. Do not change anything else
+
+Everything else currently looks acceptable.
+
+Do not:
+
+* Redesign unrelated pages
+* Remove products
+* Change login
+* Change checkout
+* Change rewards
+* Change agent pages
+* Add new optional features
+
+Fix only:
+
+1. New Order routing
+2. Removal of the old request form
+3. Simplified image upload
+4. Restore products
+5. Correct Somaliland homepage flag and layout
+
+7. Test before completion
+
+Test on the development preview:
+
+* Customer dashboard → New Order → opens product catalogue
+* My Orders → New Order → opens product catalogue
+* Empty cart → Browse Products → opens product catalogue
+* Side menu → Request Product/New Order → opens product catalogue
+* Upload Image → simple upload only
+* Existing products visible again
+* Correct large Somaliland flag visible on homepage
+
+Do not mark complete until all six tests pass.
+
+Do not publish automatically. Stop after the fix and show me the test results.

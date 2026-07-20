@@ -2,10 +2,11 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, ShoppingBag, Search, X, Camera, Upload, MessageCircle } from "lucide-react";
+import { Heart, ShoppingBag, Search, X, Camera, Upload, MessageCircle, Loader2, ImagePlus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -13,6 +14,8 @@ import {
 import { authedFetch } from "@/lib/authed-fetch";
 import { useAuth } from "@/hooks/useAuth";
 import { usePageMeta } from "@/hooks/usePageMeta";
+import { useRequestUploadUrl } from "@workspace/api-client-react";
+import { supabase } from "@/lib/supabase";
 
 const CATEGORIES = [
   { slug: "all", so: "Dhammaan", en: "All" },
@@ -185,6 +188,70 @@ export default function GalleryPage() {
   const debouncedSearch = useDebounce(searchInput, 300);
   const categoryRef = useRef<HTMLDivElement>(null);
 
+  // ── Inline upload dialog ──────────────────────────────────────────────────
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadFiles, setUploadFiles] = useState<File[]>([]);
+  const [uploadNotes, setUploadNotes] = useState("");
+  const [uploadSubmitting, setUploadSubmitting] = useState(false);
+  const [uploadDone, setUploadDone] = useState(false);
+  const uploadFileRef = useRef<HTMLInputElement>(null);
+  const requestUploadUrl = useRequestUploadUrl();
+
+  function inferContentType(filename: string): string {
+    const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+    if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+    if (ext === "png") return "image/png";
+    if (ext === "webp") return "image/webp";
+    if (ext === "heic" || ext === "heif") return "image/jpeg";
+    return "image/jpeg";
+  }
+
+  const handleUploadSubmit = async () => {
+    if (!user) { setUploadOpen(false); setLoginPrompt(true); return; }
+    if (uploadFiles.length === 0) { toast.error("Sawir ugu yaraan hal soo geli (Upload at least one image)"); return; }
+    setUploadSubmitting(true);
+    const objectPaths: string[] = [];
+    for (let i = 0; i < uploadFiles.length; i++) {
+      const file = uploadFiles[i];
+      const contentType = file.type || inferContentType(file.name);
+      try {
+        const { uploadURL, objectPath } = await requestUploadUrl.mutateAsync({
+          data: { name: file.name, size: file.size, contentType },
+        });
+        const r = await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": contentType }, body: file });
+        if (!r.ok) throw new Error(`Upload failed (${r.status})`);
+        objectPaths.push(objectPath);
+      } catch (e: any) {
+        toast.error(`Sawirka ${i + 1} la soo gelin kari waayay — ${e.message}`);
+        setUploadSubmitting(false);
+        return;
+      }
+    }
+    try {
+      const { data: sessionData } = await (await import("@/lib/supabase")).supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      const res = await fetch(`${import.meta.env.BASE_URL}api/orders/image-request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ customerNotes: uploadNotes || undefined, objectPaths }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || `HTTP ${res.status}`);
+      setUploadDone(true);
+    } catch (e: any) {
+      toast.error(`Dalabka guul-darraystay: ${e.message}`);
+    } finally {
+      setUploadSubmitting(false);
+    }
+  };
+
+  function openUpload() {
+    if (!user) { setLoginPrompt(true); return; }
+    setUploadFiles([]);
+    setUploadNotes("");
+    setUploadDone(false);
+    setUploadOpen(true);
+  }
+
   // Reset pagination when filters change
   useEffect(() => {
     setOffset(0);
@@ -344,11 +411,9 @@ export default function GalleryPage() {
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <Button asChild size="sm" variant="outline" className="gap-1.5 border-amber-400 text-amber-900 hover:bg-amber-100 dark:text-amber-200 dark:border-amber-700 dark:hover:bg-amber-900/30 text-xs">
-              <Link href="/orders/new">
-                <Upload className="h-3.5 w-3.5" />
-                Upload Image
-              </Link>
+            <Button size="sm" variant="outline" className="gap-1.5 border-amber-400 text-amber-900 hover:bg-amber-100 dark:text-amber-200 dark:border-amber-700 dark:hover:bg-amber-900/30 text-xs" onClick={openUpload}>
+              <Upload className="h-3.5 w-3.5" />
+              Upload Image
             </Button>
             <Button asChild size="sm" className="gap-1.5 bg-green-600 hover:bg-green-700 text-white text-xs">
               <a
@@ -432,16 +497,15 @@ export default function GalleryPage() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0 w-full sm:w-auto">
-            <Link href="/orders/new">
-              <Button
-                size="sm"
-                variant="outline"
-                className="rounded-full border-[#1e2d5a]/40 text-[#1e2d5a] w-full sm:w-auto gap-1.5"
-              >
-                <Camera className="w-3.5 h-3.5" />
-                Upload Image
-              </Button>
-            </Link>
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full border-[#1e2d5a]/40 text-[#1e2d5a] w-full sm:w-auto gap-1.5"
+              onClick={openUpload}
+            >
+              <Camera className="w-3.5 h-3.5" />
+              Upload Image
+            </Button>
             <a
               href={`https://wa.me/252639231506?text=${encodeURIComponent(
                 "Salaan! Alaab ayaan raadinayaa oo aan halkan ku heli waayay."
@@ -497,6 +561,113 @@ export default function GalleryPage() {
               Ka bax / Cancel
             </button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Inline image upload dialog ─────────────────────────────────────── */}
+      <Dialog open={uploadOpen} onOpenChange={(o) => { setUploadOpen(o); if (!o) { setUploadFiles([]); setUploadNotes(""); setUploadDone(false); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Sawir Soo Geli — Upload a Product Image</DialogTitle>
+            <DialogDescription>
+              Sawirka alaabta aad rabto soo geli. Waxaan kuu raadsanaa — Upload an image of the product you want and we'll source it for you.
+            </DialogDescription>
+          </DialogHeader>
+
+          {uploadDone ? (
+            <div className="text-center py-6 space-y-3">
+              <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-7 h-7 text-emerald-600">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <p className="font-bold text-lg">La helay! / Request Received</p>
+              <p className="text-sm text-muted-foreground">Waxaan kula soo xiriirnaa si dhakhso ah. We'll be in touch shortly.</p>
+              <Button className="w-full mt-2 rounded-full" onClick={() => setUploadOpen(false)}>
+                Xidh / Close
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {/* Image picker */}
+              <div>
+                <input
+                  ref={uploadFileRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    if (!e.target.files) return;
+                    const newFiles = Array.from(e.target.files);
+                    if (uploadFiles.length + newFiles.length > 5) {
+                      toast.error("5 sawir ugu badan (Max 5 images)"); return;
+                    }
+                    setUploadFiles(prev => [...prev, ...newFiles]);
+                  }}
+                />
+                <div
+                  className="border-2 border-dashed border-muted rounded-xl p-6 text-center cursor-pointer hover:border-primary/60 hover:bg-muted/10 transition-colors"
+                  onClick={() => uploadFileRef.current?.click()}
+                >
+                  <ImagePlus className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-sm font-medium">Sawir dhejiso ama halkaan taabo</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Click to browse or drag & drop (max 5)</p>
+                </div>
+                {uploadFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {uploadFiles.map((f, i) => (
+                      <div key={i} className="relative group">
+                        <img
+                          src={URL.createObjectURL(f)}
+                          alt={f.name}
+                          className="w-16 h-16 object-cover rounded-lg border"
+                        />
+                        <button
+                          className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-destructive text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          onClick={() => setUploadFiles(prev => prev.filter((_, idx) => idx !== i))}
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      className="w-16 h-16 rounded-lg border-2 border-dashed border-muted flex items-center justify-center text-muted-foreground hover:border-primary/50 transition-colors"
+                      onClick={() => uploadFileRef.current?.click()}
+                    >
+                      <ImagePlus className="h-5 w-5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Optional notes */}
+              <div className="space-y-1">
+                <label className="text-sm font-medium">Faallo (ikhtiyaari) — Note (optional)</label>
+                <Textarea
+                  placeholder="Xariir, midab, cabir... / Color, size, quantity..."
+                  rows={2}
+                  value={uploadNotes}
+                  onChange={(e) => setUploadNotes(e.target.value)}
+                  className="resize-none"
+                />
+              </div>
+
+              <p className="text-xs text-muted-foreground bg-muted/30 rounded-lg px-3 py-2">
+                ✓ Macluumaadkaaga (magac, taleefon) si toos ah ayaa loo adeegsanayaa — Your saved details will be used automatically.
+              </p>
+
+              <Button
+                className="w-full rounded-full"
+                disabled={uploadFiles.length === 0 || uploadSubmitting}
+                onClick={handleUploadSubmit}
+              >
+                {uploadSubmitting
+                  ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Soo Gelaya…</>
+                  : <><Upload className="h-4 w-4 mr-2" />Dir Dalabka — Send Request</>}
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

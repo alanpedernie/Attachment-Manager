@@ -1223,7 +1223,7 @@ export default function Home() {
                   {[
                     ["/",                    "Hoyga",               "Home"],
                     ["/gallery",             "Alaabta",             "Products"],
-                    ["/orders/new",          "Codso Alaab",         "Request a Product"],
+                    ["/gallery",             "Alaabta Raadi",       "Browse Products"],
                     ["/start-your-business", "Bilow Ganacsigaaga",  "Start Your Business"],
                     ["/customers",           "Macaamiisha",         "For Customers"],
                     ["/agents-programme",    "Wakiillada",          "Agents Programme"],
@@ -1351,20 +1351,26 @@ export default function Home() {
 
               {/* Right: Somaliland flag hero + stat cards (desktop only) */}
               <div className="hidden lg:flex flex-col gap-3 shrink-0 w-64 items-center">
-                {/* Somaliland flag visual */}
-                <div className="relative w-full rounded-2xl overflow-hidden border border-white/20 shadow-xl shadow-black/30">
-                  {/* Flag stripes: green / white / red with star */}
+                {/* Somaliland flag visual — correct colors and symbols */}
+                <div className="w-full rounded-2xl overflow-hidden border border-white/20 shadow-xl shadow-black/30">
                   <div className="flex flex-col">
-                    <div className="h-10 bg-[#4daa4d]" />
-                    <div className="h-10 bg-white flex items-center justify-center">
-                      <span className="text-black text-3xl font-black leading-none select-none">☪</span>
+                    {/* Green stripe with Arabic shahada */}
+                    <div className="h-12 bg-[#4daa4d] flex items-center justify-center">
+                      <span className="text-white text-xs font-bold leading-none select-none tracking-wide" dir="rtl">
+                        لا إله إلا الله محمد رسول الله
+                      </span>
                     </div>
-                    <div className="h-10 bg-[#e03434]" />
+                    {/* White stripe with black star */}
+                    <div className="h-14 bg-white flex items-center justify-center">
+                      <span className="text-black text-5xl font-black leading-none select-none">★</span>
+                    </div>
+                    {/* Red stripe */}
+                    <div className="h-12 bg-[#e03434]" />
                   </div>
-                  {/* Overlay label */}
-                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/30">
-                    <span className="text-white font-extrabold text-base tracking-wide drop-shadow">🇸🇱 Somaliland</span>
-                    <span className="text-white/75 text-xs mt-0.5 drop-shadow">Direct Sourcing</span>
+                  {/* Bottom label */}
+                  <div className="bg-[#1e2d5a]/80 py-2 text-center">
+                    <span className="text-white font-extrabold text-sm tracking-wide">🇸🇱 Somaliland</span>
+                    <span className="text-white/60 text-xs ml-2">Direct Sourcing</span>
                   </div>
                 </div>
 

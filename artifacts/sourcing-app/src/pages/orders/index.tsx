@@ -132,9 +132,9 @@ export default function MyOrders() {
           <p className="text-muted-foreground mt-0.5 text-sm">{t("nav.myOrders").en}</p>
         </div>
         <Button asChild>
-          <Link href="/orders/new">
+          <Link href="/gallery">
             <Plus className="mr-2 h-4 w-4" />
-            <span className="hidden sm:inline">Dalabka Cusub — </span>New Order
+            <span className="hidden sm:inline">Alaab Raadi — </span>Browse Products
           </Link>
         </Button>
       </div>
