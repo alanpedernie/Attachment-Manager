@@ -38,6 +38,8 @@ export function getPostLoginPath(role?: string | null): string {
   if (role === 'admin') return '/admin';
   if (['agent', 'senior_agent', 'staff'].includes(role ?? '')) return '/agent';
   if (role === 'international_sourcing_partner') return '/isp';
+  // Pending applicants land on the become-agent page which shows their status.
+  if (role === 'agent_pending') return '/become-agent';
   return '/dashboard';
 }
 
@@ -72,31 +74,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    // Tracks whether onAuthStateChange already resolved the initial session so
+    // we don't fire a redundant fetchProfile from getSession().
+    let initialResolved = false;
 
-    // 1. Hydrate from the persisted session on first mount.
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (cancelled) return;
-      if (data.session?.access_token) {
-        const profile = await fetchProfile(data.session.access_token);
-        if (!cancelled) setUser(profile);
-      }
-      if (!cancelled) setIsLoading(false);
-    });
-
-    // 2. React to every subsequent auth state change (SIGNED_IN, SIGNED_OUT,
-    //    TOKEN_REFRESHED, USER_UPDATED, etc.).
+    // React to every auth state change (INITIAL_SESSION, SIGNED_IN,
+    // SIGNED_OUT, TOKEN_REFRESHED, USER_UPDATED, etc.).
+    // onAuthStateChange fires INITIAL_SESSION synchronously on subscribe,
+    // covering the hydration case without a separate getSession() call.
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_event, session) => {
       if (cancelled) return;
+      initialResolved = true;
       if (session?.access_token) {
         const profile = await fetchProfile(session.access_token);
         if (!cancelled) setUser(profile);
       } else {
         if (!cancelled) setUser(null);
       }
-      // Ensure isLoading is cleared even if onAuthStateChange fires before
-      // the getSession() promise above resolves.
+      if (!cancelled) setIsLoading(false);
+    });
+
+    // Fallback: if onAuthStateChange did not fire synchronously (e.g. network
+    // event loop oddity), getSession() ensures we still resolve isLoading.
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled || initialResolved) return;
+      if (data.session?.access_token) {
+        const profile = await fetchProfile(data.session.access_token);
+        if (!cancelled) setUser(profile);
+      }
       if (!cancelled) setIsLoading(false);
     });
 

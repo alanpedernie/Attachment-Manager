@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useLocation, useSearch } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,17 +9,25 @@ import { getPostLoginPath } from "@/contexts/auth-context";
 import { t } from "@/lib/i18n";
 
 export default function Login() {
-  const { login } = useAuth();
+  // All hooks must be unconditional and at the top — Rules of Hooks.
+  const { login, user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
   const search = useSearch();
-  const params = new URLSearchParams(search);
-  const nextPath = params.get("next") || null;
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const params = new URLSearchParams(search);
+  const nextPath = params.get("next") || null;
+
+  // Already authenticated — go straight to the right dashboard.
+  // (placed after all hooks to avoid hook-order violations)
+  if (!isLoading && user) {
+    const dest = nextPath && nextPath.startsWith("/") ? nextPath : getPostLoginPath(user.role);
+    return <Redirect to={dest} />;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

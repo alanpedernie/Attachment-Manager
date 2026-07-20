@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link, Redirect, useLocation } from "wouter";
 import { Loader2, Eye, EyeOff, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
+import { getPostLoginPath } from "@/contexts/auth-context";
 import { authedFetch } from "@/lib/authed-fetch";
 import { t } from "@/lib/i18n";
 
 export default function Register() {
-  const { register } = useAuth();
+  // All hooks must be unconditional and at the top — Rules of Hooks.
+  const { register, user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,6 +22,12 @@ export default function Register() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registered, setRegistered] = useState(false);
+
+  // Already authenticated — go straight to the right dashboard.
+  // (placed after all hooks to avoid hook-order violations)
+  if (!isLoading && user) {
+    return <Redirect to={getPostLoginPath(user.role)} />;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
