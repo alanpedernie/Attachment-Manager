@@ -9,6 +9,7 @@ import {
   quotationsTable,
   paymentsTable,
   agentProfilesTable,
+  usersTable,
 } from "@workspace/db";
 import { sendTrackedEmail } from '../lib/send-tracked-email.js';
 import { ObjectStorageService } from "../lib/objectStorage.js";
@@ -47,6 +48,128 @@ router.post("/orders/upload-url", async (req, res) => {
   } catch (err) {
     req.log.error({ err }, "orders upload-url error");
     res.status(500).json({ error: "Failed to generate upload URL" });
+  }
+});
+
+// ─── Authenticated: simplified image-upload order (no personal details needed) ─
+
+router.post("/orders/image-request", async (req: any, res) => {
+  if (!req.isAuthenticated()) return res.status(401).json({ error: "Unauthorized" });
+
+  const schema = z.object({
+    customerNotes: z.string().max(1000).optional(),
+    objectPaths: z.array(z.string()).min(1).max(10),
+  });
+
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Invalid request", details: parsed.error.flatten() });
+  }
+
+  const { customerNotes, objectPaths } = parsed.data;
+
+  try {
+    // Look up the user's full profile to get phone (not in JWT/session)
+    const [userProfile] = await db
+      .select({ phone: usersTable.phone, firstName: usersTable.firstName, lastName: usersTable.lastName })
+      .from(usersTable)
+      .where(eq(usersTable.id, req.user.id));
+
+    const customerName = [userProfile?.firstName, userProfile?.lastName].filter(Boolean).join(" ") || null;
+    const customerPhone = userProfile?.phone || null;
+    const customerEmail = req.user.email || null;
+
+    // Create the order linked to the user account
+    const [order] = await db
+      .insert(ordersTable)
+      .values({
+        platform: "image",
+        customerId: req.user.id,
+        customerName,
+        customerPhone,
+        customerEmail,
+        customerNotes: customerNotes || null,
+        quantity: 1,
+        status: "pending_review",
+      })
+      .returning();
+
+    const ref = makeRef(order.id);
+    await db.update(ordersTable).set({ ref }).where(eq(ordersTable.id, order.id));
+
+    // Attach uploaded images
+    if (objectPaths.length > 0) {
+      await db.insert(orderImagesTable).values(
+        objectPaths.map((p) => ({ orderId: order.id, objectPath: p, uploadedBy: "customer" }))
+      );
+    }
+
+    // Notify admin (fire-and-forget)
+    const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+    if (adminEmail) {
+      (async () => {
+        const imageUrls: string[] = [];
+        for (const p of objectPaths.slice(0, 5)) {
+          try {
+            const signedUrl = await objectStorageService.getSignedDownloadUrl(p);
+            imageUrls.push(signedUrl);
+          } catch { /* non-fatal */ }
+        }
+
+        const waDigits = customerPhone?.replace(/\D/g, "") || "";
+        const imagesHtml = imageUrls.length > 0
+          ? `<div style="margin:16px 0">
+  <p style="font-size:12px;color:#666;margin-bottom:8px">${imageUrls.length} image${imageUrls.length > 1 ? "s" : ""} uploaded:</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    ${imageUrls.map(u =>
+      `<a href="${u}" target="_blank"><img src="${u}" alt="customer upload" style="width:160px;height:160px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb"/></a>`
+    ).join("\n    ")}
+  </div>
+</div>`
+          : "";
+
+        await sendTrackedEmail({
+          to: adminEmail,
+          subject: `🖼️ New image request ${ref}${customerName ? ` — ${customerName}` : ""}`,
+          html: `<h2 style="margin:0 0 16px;font-size:18px">New Image Sourcing Request (Logged-in Customer)</h2>
+<table cellpadding="7" style="border-collapse:collapse;width:100%;max-width:520px;font-size:14px">
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;width:160px;vertical-align:top;padding:8px 0">Reference</td>
+    <td style="font-weight:bold">${ref}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Customer</td>
+    <td>${customerName || '<em style="color:#999">Not provided</em>'}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Email</td>
+    <td>${customerEmail ? `<a href="mailto:${customerEmail}">${customerEmail}</a>` : '<em style="color:#999">Not provided</em>'}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Phone</td>
+    <td>${customerPhone
+      ? `${customerPhone}${waDigits ? ` &nbsp;<a href="https://wa.me/${waDigits}" style="color:#25D366;font-weight:600">WhatsApp ↗</a>` : ""}`
+      : '<em style="color:#999">Not provided</em>'}</td>
+  </tr>
+  ${customerNotes ? `<tr>
+    <td style="color:#666;vertical-align:top;padding:8px 0">Notes</td>
+    <td style="white-space:pre-wrap">${customerNotes}</td>
+  </tr>` : ""}
+</table>
+${imagesHtml}
+<p style="margin-top:20px">
+  <a href="https://dalboiyofaido.com/admin/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">View Request →</a>
+</p>`,
+          context: "image_request_submitted",
+          orderId: order.id,
+        }).catch(() => {});
+      })();
+    }
+
+    res.json({ success: true, ref, id: order.id });
+  } catch (err) {
+    req.log.error({ err }, "image-request submit error");
+    res.status(500).json({ error: "Failed to submit request" });
   }
 });
 
