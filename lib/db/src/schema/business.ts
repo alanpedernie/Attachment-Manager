@@ -1,4 +1,4 @@
-import { pgTable, serial, text, numeric, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, numeric, timestamp, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -65,3 +65,35 @@ export const insertBusinessRequestSchema = createInsertSchema(businessRequestsTa
 
 export type InsertBusinessRequest = z.infer<typeof insertBusinessRequestSchema>;
 export type BusinessRequest = typeof businessRequestsTable.$inferSelect;
+
+// ── Local Partners ────────────────────────────────────────────────────────────
+/**
+ * local_partners — Hargeisa (and future) business partners shown on /partners/:slug
+ *
+ * image_paths is a JSON-encoded string[] of object-storage paths.
+ */
+export const localPartnersTable = pgTable("local_partners", {
+  id:           serial("id").primaryKey(),
+  slug:         text("slug").notNull().unique(),         // URL-safe identifier
+  name:         text("name").notNull(),
+  nameSo:       text("name_so"),                         // Somali name if different
+  tagline:      text("tagline"),
+  taglineSo:    text("tagline_so"),
+  description:  text("description"),
+  descriptionSo:text("description_so"),
+  address:      text("address"),
+  phone:        text("phone"),
+  whatsapp:     text("whatsapp"),
+  openingHours: text("opening_hours"),                   // free text e.g. "8am–9pm daily"
+  logoPath:     text("logo_path"),                       // object-storage path
+  imagePaths:   text("image_paths"),                     // JSON string[]
+  category:     text("category"),                        // e.g. "cafe", "bridal"
+  isActive:     boolean("is_active").notNull().default(true),
+  displayOrder: serial("display_order"),
+  createdAt:    timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt:    timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+export type LocalPartner = typeof localPartnersTable.$inferSelect;
+export type InsertLocalPartner = typeof localPartnersTable.$inferInsert;

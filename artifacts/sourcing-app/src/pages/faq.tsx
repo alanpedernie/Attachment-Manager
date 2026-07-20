@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import {
   Accordion,
   AccordionContent,
@@ -207,6 +208,7 @@ const FAQ_CATEGORIES: FaqCategory[] = [
 ];
 
 export default function FAQ() {
+  usePageMeta({ title: "Su'aalaha — FAQ", description: "Frequently asked questions about ordering, shipping, payment and delivery with Dalbo iyo Faa'iido.", path: "/faq" });
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Nav strip */}

@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { reconcileUsersFromSupabase } from "./lib/reconcile";
 import { validateSmtpConfig } from "./lib/mailer";
+import { seedWhatsappContacts } from "./lib/seed-whatsapp-contacts";
 
 const rawPort = process.env["PORT"];
 
@@ -33,4 +34,7 @@ app.listen(port, (err) => {
   reconcileUsersFromSupabase().catch((reconcileErr) => {
     logger.error({ err: reconcileErr }, "Background user reconciliation threw unexpectedly");
   });
+
+  // Ensure all WhatsApp contacts are in the DB and enabled.
+  seedWhatsappContacts().catch(() => {/* already logged inside */});
 });

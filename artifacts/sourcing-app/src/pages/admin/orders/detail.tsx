@@ -88,6 +88,10 @@ export default function AdminOrderDetail() {
   const [ispSelectValue, setIspSelectValue] = useState<string>("none");
   const [isSavingIsp, setIsSavingIsp] = useState(false);
 
+  // Agent assignment
+  const [agentSelectValue, setAgentSelectValue] = useState<string>("none");
+  const [isSavingAgent, setIsSavingAgent] = useState(false);
+
   // Partial payment dialog
   const [showPartialDialog, setShowPartialDialog] = useState(false);
   const [partialRemaining, setPartialRemaining] = useState("");
@@ -101,6 +105,16 @@ export default function AdminOrderDetail() {
       const res = await authedFetch("/api/admin/isp-users");
       if (!res.ok) return [];
       return res.json() as Promise<{ id: string; email: string | null; firstName: string | null; lastName: string | null }[]>;
+    },
+  });
+
+  // Active agents list
+  const { data: activeAgents = [] } = useQuery({
+    queryKey: ["admin-agents-active"],
+    queryFn: async () => {
+      const res = await authedFetch(`${BASE}api/admin/agents-active`);
+      if (!res.ok) return [];
+      return res.json() as Promise<{ id: number; agentId: string; fullName: string | null; city: string | null }[]>;
     },
   });
 
@@ -137,6 +151,8 @@ export default function AdminOrderDetail() {
       purchasedProductDetails: order.purchasedProductDetails || "",
     });
     setIspSelectValue((order as any).ispId ?? "none");
+    const aId = (order as any).assistedByAgentId;
+    setAgentSelectValue(aId != null ? String(aId) : "none");
     const subscription = form.watch((value, { name }) => {
       if (name === "productPrice" && !form.formState.dirtyFields.serviceFee) {
         const price = Number(value.productPrice) || 0;
@@ -193,6 +209,25 @@ export default function AdminOrderDetail() {
       toast.error(e?.message || "Failed to assign ISP");
     } finally {
       setIsSavingIsp(false);
+    }
+  };
+
+  const handleSaveAgent = async () => {
+    setIsSavingAgent(true);
+    try {
+      const agentProfileId = agentSelectValue === "none" ? null : parseInt(agentSelectValue, 10);
+      const res = await authedFetch(`${BASE}api/admin/orders/${orderId}/assign-agent`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ agentProfileId }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error);
+      toast.success(agentSelectValue === "none" ? "Agent unassigned" : "Agent assigned successfully");
+      invalidateOrder();
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to assign agent");
+    } finally {
+      setIsSavingAgent(false);
     }
   };
 
@@ -467,6 +502,61 @@ export default function AdminOrderDetail() {
               disabled={isSavingIsp || ispSelectValue === ((order as any).ispId ?? "none")}
             >
               {isSavingIsp ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+              Save
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Agent Assignment */}
+      <Card className="border-emerald-200 dark:border-emerald-700">
+        <CardHeader className="pb-3 bg-emerald-50/50 dark:bg-emerald-950/20 border-b flex flex-row items-center gap-3 py-3">
+          <User className="h-4 w-4 text-emerald-600 shrink-0" />
+          <CardTitle className="text-sm text-emerald-900 dark:text-emerald-200 font-semibold">
+            Agent Assignment
+          </CardTitle>
+          {(order as any).assistedByAgentId && (
+            <span className="ml-auto text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+              <Lock className="h-3 w-3" /> Assigned
+            </span>
+          )}
+        </CardHeader>
+        <CardContent className="pt-4 pb-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-48">
+              <label className="text-xs font-medium text-muted-foreground block mb-1.5">
+                Assign agent to this order
+              </label>
+              <Select value={agentSelectValue} onValueChange={setAgentSelectValue}>
+                <SelectTrigger className="h-9">
+                  <SelectValue placeholder="— No agent assigned —" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">— No agent assigned —</SelectItem>
+                  {activeAgents.map((agent) => (
+                    <SelectItem key={agent.id} value={String(agent.id)}>
+                      {agent.fullName || agent.agentId}{agent.city ? ` (${agent.city})` : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {activeAgents.length === 0 && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  No active agents yet. Approve an application in Agent Management.
+                </p>
+              )}
+            </div>
+            <Button
+              className="bg-emerald-600 hover:bg-emerald-700 text-white h-9"
+              onClick={handleSaveAgent}
+              disabled={
+                isSavingAgent ||
+                agentSelectValue === ((order as any).assistedByAgentId != null
+                  ? String((order as any).assistedByAgentId)
+                  : "none")
+              }
+            >
+              {isSavingAgent ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
               Save
             </Button>
           </div>

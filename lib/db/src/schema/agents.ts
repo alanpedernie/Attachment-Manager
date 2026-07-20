@@ -68,6 +68,8 @@ export const agentApplicationsTable = pgTable('agent_applications', {
    */
   applicationStage: text('application_stage').notNull().default('submitted'),
   adminNotes: text('admin_notes'),
+  /** Applicant's response when status is 'more_info_required' */
+  applicantResponse: text('applicant_response'),
   reviewedBy: text('reviewed_by').references(() => usersTable.id),
   reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

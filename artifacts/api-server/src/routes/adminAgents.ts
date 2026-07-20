@@ -20,6 +20,7 @@ import {
   ordersTable,
 } from '@workspace/db';
 import { calculateCommission } from '../lib/commission';
+import { sendTrackedEmail } from '../lib/send-tracked-email.js';
 
 const router: IRouter = Router();
 
@@ -309,6 +310,26 @@ router.post('/admin/agents/applications/:id/approve', async (req, res): Promise<
     await writeAuditLog(req.user!.id, 'agent_approved', 'agent', String(profile.id), { applicationId: appId }, { agentId: profile.agentId, profileId: profile.id }, undefined, ip);
   }
 
+  // Send welcome email to the approved agent
+  if (user?.email) {
+    const agentName = profile.fullName || app.fullName || "Wakiilka";
+    sendTrackedEmail({
+      to: user.email,
+      subject: `🎉 Codsigaaga la aqbalay — You're now a Dalbo iyo Faa'iido Agent!`,
+      html: `<h2 style="margin:0 0 16px;font-size:18px">Ku soo dhawow Xaruntayada Wakiilada!</h2>
+<p>Mahadsanid <strong>${agentName}</strong>,</p>
+<p>Waanu ku faraxsanahay inaan ku oggolowno codsigaaga ah in aad noqoto wakiil Dalbo iyo Faa'iido. Hadda waxaad heli kartaa:</p>
+<ul style="margin:12px 0;padding-left:20px;line-height:1.8">
+  <li>Astaanta wakiilnimadaada: <strong>${profile.agentId}</strong></li>
+  <li>Xafiiskaaga wakiilnimada: waxaad u geli kartaa Dashboard → Agent</li>
+  <li>Haddaad su'aal qabtid nala xiriir WhatsApp: <a href="https://wa.me/252639231506">252639231506</a></li>
+</ul>
+<hr style="border:0;border-top:1px solid #eee;margin:20px 0">
+<p style="font-size:13px;color:#555">Welcome to the Dalbo iyo Faa'iido agent network! Your agent ID is <strong>${profile.agentId}</strong>. Log in to your dashboard to get started.</p>`,
+      context: 'agent_approved',
+    }).catch(() => {});
+  }
+
   res.status(201).json({
     profile: {
       ...profile,
@@ -334,6 +355,68 @@ router.post('/admin/agents/applications/:id/reject', async (req, res): Promise<v
 
   // Reset role to customer
   await db.update(usersTable).set({ role: 'customer' }).where(eq(usersTable.id, app.userId));
+
+  // Notify applicant
+  const [applicant] = await db.select({ email: usersTable.email, firstName: usersTable.firstName }).from(usersTable).where(eq(usersTable.id, app.userId));
+  if (applicant?.email) {
+    const name = applicant.firstName || app.fullName || "Applicant";
+    sendTrackedEmail({
+      to: applicant.email,
+      subject: `Codsigaaga Wakiilnimada — Application Update`,
+      html: `<p>Mahadsanid ${name},</p>
+<p>Waxaan ku xasuusinayaa codsigaaga wakiilnimada Dalbo iyo Faa'iido. Nasiib darro, mar kasta ma diyaarin karin xilligan.${reason ? ` Sababta: ${reason}` : ""}</p>
+<p>Waxaad mar labaad codsanaysaa marka xaaladaadu is beddesho. Mahadsanid xiisaynta!</p>
+<hr style="border:0;border-top:1px solid #eee;margin:16px 0">
+<p style="font-size:13px;color:#555">Thank you for your interest in becoming a Dalbo iyo Faa'iido agent. Unfortunately we are unable to proceed at this time.${reason ? ` Reason: ${reason}` : ""} You are welcome to reapply in the future.</p>`,
+      context: 'agent_rejected',
+    }).catch(() => {});
+  }
+
+  res.json({ ok: true });
+});
+
+// ── PATCH /agents/applications/my/respond — applicant submits additional info ──
+// (mounted on main router as /agents/applications/my/respond)
+router.patch('/agents/applications/my/respond', async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) { res.status(401).json({ error: 'Unauthorized' }); return; }
+
+  const [app] = await db
+    .select()
+    .from(agentApplicationsTable)
+    .where(eq(agentApplicationsTable.userId, req.user.id))
+    .limit(1);
+
+  if (!app) { res.status(404).json({ error: 'No application found' }); return; }
+  if (app.status !== 'more_info_required') {
+    res.status(409).json({ error: 'Application is not in more_info_required state' });
+    return;
+  }
+
+  const { response } = req.body as { response: string };
+  if (!response?.trim()) { res.status(400).json({ error: 'Response text is required' }); return; }
+
+  await db
+    .update(agentApplicationsTable)
+    .set({
+      applicantResponse: response.trim(),
+      status: 'pending',          // move back to pending so admin sees it
+      applicationStage: 'under_review',
+    })
+    .where(eq(agentApplicationsTable.id, app.id));
+
+  // Notify admin
+  const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmail) {
+    sendTrackedEmail({
+      to: adminEmail,
+      subject: `📝 Agent application response received — ${app.fullName}`,
+      html: `<h2>Agent Application: Additional Info Submitted</h2>
+<p><strong>${app.fullName}</strong> has responded to your request for more information.</p>
+<blockquote style="border-left:3px solid #1e3a5f;padding:8px 12px;margin:12px 0;color:#374151;font-style:italic">${response.trim().replace(/\n/g, "<br>")}</blockquote>
+<p><a href="https://dalboiyofaido.com/admin/agents/applications/${app.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Review Application →</a></p>`,
+      context: 'agent_application_response',
+    }).catch(() => {});
+  }
 
   res.json({ ok: true });
 });

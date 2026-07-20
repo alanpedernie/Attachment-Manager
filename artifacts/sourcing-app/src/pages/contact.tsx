@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { useQuery } from "@tanstack/react-query";
 import { Mail, MessageCircle, Clock, CheckCircle2, ExternalLink } from "lucide-react";
 import type { WaContact } from "@/components/WhatsAppPicker";
@@ -27,6 +28,7 @@ function useWaContacts() {
 }
 
 export default function Contact() {
+  usePageMeta({ title: "Nala Xiriir — Contact Us", description: "Contact Dalbo iyo Faa'iido by WhatsApp, phone or email. We're happy to help with your international order.", path: "/contact" });
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", message: "" });

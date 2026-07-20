@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
@@ -81,6 +81,81 @@ interface ApplicationData {
 
 function formatAppRef(id: number) {
   return `APP-${String(id).padStart(5, "0")}`;
+}
+
+/** Form that lets applicants respond to an admin "more info required" request */
+function AdditionalInfoForm({ appId, existingResponse }: { appId?: number; existingResponse?: string | null }) {
+  const queryClient = useQueryClient();
+  const [text, setText] = useState(existingResponse ?? "");
+  const [submitted, setSubmitted] = useState(!!existingResponse);
+
+  const mutation = useMutation({
+    mutationFn: async (response: string) => {
+      const res = await authedFetch("/api/agents/applications/my/respond", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ response }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed");
+    },
+    onSuccess: () => {
+      setSubmitted(true);
+      toast.success("Jawaabta la diray — Response submitted successfully");
+      queryClient.invalidateQueries({ queryKey: ["agent-application-status"] });
+    },
+    onError: (e: any) => toast.error(e.message || "Something went wrong"),
+  });
+
+  return (
+    <Card className="border-orange-200 bg-orange-50/40">
+      <CardContent className="p-5 space-y-3">
+        <p className="text-sm font-semibold text-orange-800">
+          {submitted ? "✅ Jawaabta la gudbiyay — Response submitted" : "Ku jawaab — Respond to Admin"}
+        </p>
+        {submitted ? (
+          <div className="bg-white border border-orange-200 rounded-lg p-3">
+            <p className="text-sm text-muted-foreground italic">{text}</p>
+            <p className="text-xs text-orange-600 mt-2">
+              Admin waa la ogeysiiyay. Admin has been notified and will review your response.
+            </p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-3 text-xs h-7"
+              onClick={() => setSubmitted(false)}
+            >
+              Wax ka beddel — Edit response
+            </Button>
+          </div>
+        ) : (
+          <>
+            <p className="text-xs text-orange-700">
+              Fadlan macluumaadka ee laga codsaday hoos ku qor, ka dibna gudbinta riix.
+              <br />
+              <em>Please provide the additional information requested above, then submit.</em>
+            </p>
+            <Textarea
+              rows={4}
+              placeholder="Jawaabta halkaan ku qor… / Write your response here…"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              disabled={mutation.isPending}
+              className="bg-white border-orange-300 focus-visible:ring-orange-400"
+            />
+            <Button
+              className="w-full bg-orange-600 hover:bg-orange-700 text-white"
+              disabled={!text.trim() || mutation.isPending}
+              onClick={() => mutation.mutate(text.trim())}
+            >
+              {mutation.isPending
+                ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Diraya…</>
+                : "Dir Jawaabta — Submit Response"}
+            </Button>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 function AgentPendingStatus({ justSubmitted, onGoToOrders, onGoToDashboard }: { justSubmitted: boolean; onGoToOrders: () => void; onGoToDashboard: () => void }) {
@@ -207,13 +282,18 @@ function AgentPendingStatus({ justSubmitted, onGoToOrders, onGoToDashboard }: { 
         )}
 
         {app?.adminNotes && status === "more_info_required" && (
-          <Alert>
-            <AlertCircle className="h-4 w-4" />
+          <Alert className="border-orange-300 bg-orange-50">
+            <AlertCircle className="h-4 w-4 text-orange-600" />
             <AlertDescription>
-              <p className="font-medium text-sm mb-1">Macluumaad dheeraad ah ayaa loo baahan yahay — More information needed</p>
-              <p className="text-sm">{app.adminNotes}</p>
+              <p className="font-medium text-sm mb-1 text-orange-800">Macluumaad dheeraad ah ayaa loo baahan yahay — More information needed</p>
+              <p className="text-sm text-orange-700">{app.adminNotes}</p>
             </AlertDescription>
           </Alert>
+        )}
+
+        {/* Response form — shown when admin requests more info */}
+        {status === "more_info_required" && (
+          <AdditionalInfoForm appId={app?.id} existingResponse={(app as any)?.applicantResponse} />
         )}
 
         {!isApproved && (

@@ -1,12 +1,14 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { authedFetch } from "@/lib/authed-fetch";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Mail, RefreshCw, ArrowLeft, ShieldAlert } from "lucide-react";
+import { AlertTriangle, Mail, RefreshCw, ArrowLeft, ShieldAlert, Send, CheckCircle2, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { toast } from "sonner";
 
 interface EmailFailure {
   id: number;
@@ -39,6 +41,22 @@ const CONTEXT_LABELS: Record<string, string> = {
 
 export default function AdminEmailFailures() {
   const { user } = useAuth();
+  const [resending, setResending] = useState<Set<number>>(new Set());
+  const [resent, setResent] = useState<Set<number>>(new Set());
+
+  const handleResend = async (failure: EmailFailure) => {
+    setResending((s) => new Set(s).add(failure.id));
+    try {
+      const res = await authedFetch(`/api/admin/email-failures/${failure.id}/resend`, { method: "POST" });
+      if (!res.ok) throw new Error((await res.json()).error || "Failed");
+      toast.success(`Re-sent to ${failure.recipientEmail}`);
+      setResent((s) => new Set(s).add(failure.id));
+    } catch (e: any) {
+      toast.error(e?.message || "Failed to re-send");
+    } finally {
+      setResending((prev) => { const n = new Set(prev); n.delete(failure.id); return n; });
+    }
+  };
 
   const { data, isLoading, refetch, isFetching } = useQuery<EmailFailuresResponse>({
     queryKey: ["admin-email-failures"],
@@ -149,6 +167,22 @@ export default function AdminEmailFailures() {
                 <pre className="text-xs bg-muted/50 rounded-md p-3 border text-destructive font-mono whitespace-pre-wrap break-all leading-relaxed">
                   {failure.errorMessage}
                 </pre>
+                <div className="mt-3 flex justify-end">
+                  <Button
+                    size="sm"
+                    variant={resent.has(failure.id) ? "default" : "outline"}
+                    className={`gap-1.5 ${resent.has(failure.id) ? "bg-emerald-600 hover:bg-emerald-700 text-white" : ""}`}
+                    disabled={resending.has(failure.id)}
+                    onClick={() => handleResend(failure)}
+                  >
+                    {resending.has(failure.id)
+                      ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      : resent.has(failure.id)
+                      ? <CheckCircle2 className="h-3.5 w-3.5" />
+                      : <Send className="h-3.5 w-3.5" />}
+                    {resent.has(failure.id) ? "Resent!" : "Resend"}
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}

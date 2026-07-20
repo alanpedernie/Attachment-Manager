@@ -1073,6 +1073,111 @@ router.post("/orders/:id/cancel", async (req, res): Promise<void> => {
   }
 });
 
+// POST /orders/cart-checkout — create a direct gallery purchase order with ZAAD payment info
+router.post("/orders/cart-checkout", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const { items, zaadMethod, senderZaad, phone, cartTotal, customerNotes } = req.body as {
+    items: { productId: string; productSlug: string; productName: string; price: number; quantity: number }[];
+    zaadMethod: string;
+    senderZaad: string;
+    phone?: string;
+    cartTotal: number;
+    customerNotes?: string;
+  };
+
+  if (!items?.length) { res.status(400).json({ error: "Cart is empty" }); return; }
+  if (!senderZaad?.trim()) { res.status(400).json({ error: "ZAAD sender number required" }); return; }
+
+  // Create a single order summarising the cart
+  const firstItem = items[0]!;
+  const productSummary = items.length === 1
+    ? `${firstItem.productName} × ${firstItem.quantity}`
+    : `${firstItem.productName} + ${items.length - 1} more item${items.length > 2 ? "s" : ""}`;
+
+  const [order] = await db
+    .insert(ordersTable)
+    .values({
+      customerId: req.user.id,
+      platform: "gallery",
+      productName: productSummary,
+      quantity: items.reduce((s, i) => s + i.quantity, 0),
+      customerNotes: customerNotes || null,
+    })
+    .returning();
+
+  // Update with generated ref
+  const ref = makeRef(order.id);
+  await db.update(ordersTable).set({ ref, updatedAt: new Date() }).where(eq(ordersTable.id, order.id));
+
+  // Create payment record so admin can verify
+  await db.insert(paymentsTable).values({
+    orderId: order.id,
+    paymentMethod: (zaadMethod as "business_zaad" | "private_zaad") ?? "business_zaad",
+    currency: "USD",
+    amountSent: String(cartTotal.toFixed(2)),
+    senderPhone: senderZaad,
+  });
+
+  // Move order to payment_submitted right away (customer already sent ZAAD)
+  await db.update(ordersTable)
+    .set({ status: "payment_submitted", updatedAt: new Date() })
+    .where(eq(ordersTable.id, order.id));
+
+  res.status(201).json({ ref, orderId: order.id });
+
+  // Admin notification
+  const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmail) {
+    const itemList = items.map((i) => `• ${i.productName} × ${i.quantity} @ ${i.price.toFixed(2)}`).join("\n");
+    sendTrackedEmail({
+      to: adminEmail,
+      subject: `🛒 Gallery Order + ZAAD — ${ref} (${cartTotal.toFixed(2)})`,
+      html: `<h2>New Gallery Purchase</h2>
+<p>A customer placed a direct buy order and submitted ZAAD payment.</p>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;max-width:500px">
+  <tr><td style="color:#666;width:140px">Order Ref</td><td><strong>${ref}</strong></td></tr>
+  <tr><td style="color:#666">Customer</td><td><a href="mailto:${req.user.email}">${req.user.email}</a></td></tr>
+  <tr><td style="color:#666">ZAAD Method</td><td>${zaadMethod === "business_zaad" ? "Business ZAAD" : "Private ZAAD"}</td></tr>
+  <tr><td style="color:#666">Sender ZAAD</td><td>${senderZaad}</td></tr>
+  <tr><td style="color:#666">Amount</td><td><strong>${cartTotal.toFixed(2)}</strong></td></tr>
+</table>
+<pre style="background:#f9fafb;padding:12px;border-radius:8px;font-size:13px;margin-top:12px">${itemList}</pre>
+<p style="margin-top:16px"><a href="https://dalboiyofaido.com/admin/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Verify Payment →</a></p>`,
+      context: 'order_submitted',
+      orderId: order.id,
+    }).catch(() => {});
+  }
+
+  // Customer confirmation
+  sendTrackedEmail({
+    to: req.user.email,
+    subject: `Dalabkaagu waa la helay — Order confirmed (${ref})`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+<div style="background:#1e3a5f;padding:24px 32px;border-radius:12px 12px 0 0">
+  <h1 style="color:#fff;margin:0;font-size:20px">Dalabkaagu waa la helay! 🎉</h1>
+  <p style="color:#fbbf24;margin:4px 0 0;font-size:13px">Gallery order received — ${ref}</p>
+</div>
+<div style="background:#fff;padding:28px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  <p style="color:#374151">Waxaan xaqiijiyay lacagtaada ZAAD-ka. Waxaan soo xaqiijin doonaa xaaladda dalabkaaga.<br>
+  <em>We've received your gallery order and ZAAD payment details. We will verify and process shortly.</em></p>
+  <table cellpadding="6" style="border-collapse:collapse;width:100%;margin:16px 0;background:#f9fafb;border-radius:8px">
+    <tr><td style="color:#6b7280;width:130px;padding:8px 10px">Order Ref</td><td style="font-weight:bold;padding:8px 10px">${ref}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Total</td><td style="padding:8px 10px">${cartTotal.toFixed(2)}</td></tr>
+  </table>
+  <p style="margin-top:20px">
+    <a href="https://dalboiyofaido.com/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Fiiri Dalabkaaga — View Order</a>
+  </p>
+</div>
+</div>`,
+    context: 'order_confirmation_customer',
+    orderId: order.id,
+  }).catch(() => {});
+});
+
 // GET /orders/my-agent - get agent assigned to current customer
 router.get("/orders/my-agent", async (req, res): Promise<void> => {
   if (!req.isAuthenticated()) {

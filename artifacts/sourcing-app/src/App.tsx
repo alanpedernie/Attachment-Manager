@@ -68,6 +68,13 @@ import AgentEarnings from '@/pages/agent/earnings';
 import AgentPayouts from '@/pages/agent/payouts';
 import AgentAgreement from '@/pages/agent/agreement';
 import AgentReferral from '@/pages/agent/referral';
+import RewardsPage from '@/pages/rewards';
+import CartPage from '@/pages/cart';
+import CheckoutPage from '@/pages/checkout';
+import Partners from '@/pages/partners';
+import PartnerDetail from '@/pages/partner-detail';
+import AdminPartners from '@/pages/admin/partners';
+import { CartProvider } from '@/contexts/cart-context';
 
 /** Immediate client-side redirect — renders nothing */
 function RedirectTo({ href }: { href: string }) {
@@ -122,6 +129,21 @@ function Router() {
       <Route path="/saved">
         <Layout>
           <RequireAuth><SavedProducts /></RequireAuth>
+        </Layout>
+      </Route>
+      <Route path="/rewards">
+        <Layout>
+          <RewardsPage />
+        </Layout>
+      </Route>
+      <Route path="/cart">
+        <Layout>
+          <CartPage />
+        </Layout>
+      </Route>
+      <Route path="/checkout">
+        <Layout>
+          <CheckoutPage />
         </Layout>
       </Route>
 
@@ -276,6 +298,11 @@ function Router() {
           <RequireAuth admin><AdminBusinessRequests /></RequireAuth>
         </Layout>
       </Route>
+      <Route path="/admin/partners">
+        <Layout>
+          <RequireAuth admin><AdminPartners /></RequireAuth>
+        </Layout>
+      </Route>
       <Route path="/admin/email-failures">
         <Layout>
           <RequireAuth admin><AdminEmailFailures /></RequireAuth>
@@ -297,6 +324,14 @@ function Router() {
         <Layout><TrackRequest /></Layout>
       </Route>
 
+      {/* Partners pages */}
+      <Route path="/partners/:slug">
+        <Layout><PartnerDetail /></Layout>
+      </Route>
+      <Route path="/partners">
+        <Layout><Partners /></Layout>
+      </Route>
+
       {/* Public gallery — no auth required */}
       <Route path="/gallery/:slug">
         <Layout><GalleryProductPage /></Layout>
@@ -314,12 +349,14 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
+        <CartProvider>
+          <TooltipProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

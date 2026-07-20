@@ -1,4 +1,5 @@
 import { useAuth } from "@/hooks/useAuth";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, useCallback, useRef } from "react";
@@ -1093,6 +1094,7 @@ function ImageRequestSection({
 // ─── Main Home ────────────────────────────────────────────────────────────────
 
 export default function Home() {
+  usePageMeta({ title: "Alaabta & Gaarsiin — Global Sourcing" });
   const { isAuthenticated, isLoading, user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();

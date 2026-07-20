@@ -1,11 +1,13 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import {
   Search, BadgeCheck, Wallet, Truck,
   CheckCircle2, Globe, ShieldCheck, ChevronRight,
 } from "lucide-react";
 
 export default function About() {
+  usePageMeta({ title: "Naga — About Us", description: "Learn about Dalbo iyo Faa'iido — Somaliland's trusted international sourcing and shipping service.", path: "/about" });
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Nav strip */}

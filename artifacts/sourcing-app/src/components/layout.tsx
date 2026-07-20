@@ -1,10 +1,12 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/contexts/cart-context";
 import {
   PackageSearch, LayoutDashboard, ListOrdered,
   LogOut, Menu, User, ChevronDown, Users, Settings, DollarSign,
   Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2, Star,
-  ShoppingBag, Tag, Gift, Image, Globe, Plus, Home, Store, ShieldAlert, Bookmark,
+  ShoppingBag, Tag, Gift, Image, Globe, Plus, Home, Store, ShieldAlert, Bookmark, ShoppingCart,
+  Handshake,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +23,23 @@ import { Bil } from "@/components/bil";
 
 interface LayoutProps {
   children: React.ReactNode;
+}
+
+// ── Cart icon ──────────────────────────────────────────────────────────────────
+function CartIcon() {
+  const { count } = useCart();
+  return (
+    <Link href="/cart">
+      <button className="relative p-2 rounded-full hover:bg-muted transition-colors">
+        <ShoppingCart className="h-5 w-5" />
+        {count > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
+            {count > 9 ? "9+" : count}
+          </span>
+        )}
+      </button>
+    </Link>
+  );
 }
 
 // ── Logo components ──────────────────────────────────────────────────────────
@@ -263,8 +282,26 @@ export function Layout({ children }: LayoutProps) {
             )}
           </div>
 
+          {/* Public links — visible to everyone on desktop */}
+          {!isAuthenticated && (
+            <nav className="hidden md:flex items-center gap-1 mr-2">
+              <Link href="/gallery" className="px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-secondary transition-colors">
+                Gallery
+              </Link>
+              <Link href="/partners" className="flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-secondary transition-colors">
+                <Handshake className="h-3.5 w-3.5" />
+                Our Partners
+              </Link>
+              <Link href="/agents" className="px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground rounded-md hover:bg-secondary transition-colors">
+                Agents
+              </Link>
+            </nav>
+          )}
+
           {/* Account menu */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            {/* Cart icon — visible to everyone */}
+            <CartIcon />
             {isAuthenticated ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>

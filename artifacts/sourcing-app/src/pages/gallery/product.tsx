@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Heart, ArrowLeft, CheckCircle2, ShoppingBag,
   Clock, Weight, Layers, MessageCircle, AlertTriangle, Loader2,
-  Phone, Mail,
+  Phone, Mail, ShoppingCart,
 } from "lucide-react";
 import { ShareSheet } from "@/components/ShareSheet";
 import { toast } from "sonner";
@@ -21,6 +21,8 @@ import {
 } from "@/components/ui/dialog";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useAuth } from "@/hooks/useAuth";
+import { useCart } from "@/contexts/cart-context";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 // WhatsApp number is fetched from /api/settings/payment at runtime
 const FALLBACK_WHATSAPP = "252633873279";
@@ -439,7 +441,9 @@ export default function GalleryProductPage() {
   const { user } = useAuth();
   const isAdmin = (user as any)?.role === "admin" || (user as any)?.role === "staff";
   const queryClient = useQueryClient();
+  const { add: addToCart } = useCart();
   const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [addedToCart, setAddedToCart] = useState(false);
 
   const { data: productData, isLoading, error } = useQuery<{ product: Product; isAdminPreview?: boolean }>({
     queryKey: ["gallery-product", slug, isPreviewMode && isAdmin],
@@ -459,6 +463,21 @@ export default function GalleryProductPage() {
 
   const product = productData?.product;
   const isAdminPreview = productData?.isAdminPreview ?? false;
+
+  // Dynamic SEO meta per product
+  const productDisplayName = product?.name?.trim() || product?.nameSo?.trim() || null;
+  const productCoverPath = product?.images?.find((img: any) => img.isCover)?.objectPath ?? product?.images?.[0]?.objectPath ?? null;
+  const productImageUrl = productCoverPath
+    ? `${typeof window !== "undefined" ? window.location.origin : "https://dalboiyofaido.com"}${import.meta.env.BASE_URL}api/gallery/image${productCoverPath}`
+    : undefined;
+  usePageMeta({
+    title: productDisplayName ?? undefined,
+    description: product
+      ? `${productDisplayName ?? "Product"} — ${product.category ?? ""} ${product.price != null && Number(product.price) > 0 ? `${Number(product.price).toFixed(2)}` : ""}. Order and receive in Somaliland via Dalbo iyo Faa'iido.`.trim()
+      : undefined,
+    image: productImageUrl,
+    path: product ? `/gallery/${product.slug}` : undefined,
+  });
 
   const { data: bizSettings } = useQuery<{ whatsappNumber?: string | null }>({
     queryKey: ["public-settings-payment"],
@@ -501,14 +520,11 @@ export default function GalleryProductPage() {
     onError: () => toast.error("Khalad ayaa dhacay / Something went wrong"),
   });
 
+  const [loginModal, setLoginModal] = useState(false);
+
   const handleFavorite = () => {
     if (!user) {
-      toast.error("Gal si aad u kaydiso / Log in to save products", {
-        action: {
-          label: "Log In →",
-          onClick: () => { window.location.href = "/login"; },
-        },
-      });
+      setLoginModal(true);
       return;
     }
     if (product) favoriteMutation.mutate({ id: product.id, isFavorited: !!product.isFavorited });
@@ -519,7 +535,9 @@ export default function GalleryProductPage() {
   const waMessage = useMemo(() => {
     if (!product) return "";
     const displayName = product.name?.trim() || product.nameSo?.trim() || "alaabtan";
-    const productUrl = `https://dalboiyofaido.com/gallery/${product.slug}`;
+    const productUrl = typeof window !== "undefined"
+      ? `${window.location.origin}/gallery/${product.slug}`
+      : `https://dalboiyofaido.com/gallery/${product.slug}`;
     const priceStr = product.price != null && Number(product.price) > 0
       ? `${Number(product.price).toFixed(2)}`
       : "Weydii / Ask for price";
@@ -756,6 +774,29 @@ export default function GalleryProductPage() {
 
           {/* Action buttons */}
           <div className="flex flex-col gap-2 mt-2">
+            {/* Buy Now — only shown when product has a set price */}
+            {product.price != null && Number(product.price) > 0 && (
+              <Button
+                className="w-full bg-amber-500 hover:bg-amber-600 text-black rounded-full font-bold py-6 text-base gap-2"
+                onClick={() => {
+                  addToCart({
+                    productId: product.id,
+                    productSlug: product.slug,
+                    productName: displayName || product.nameSo || product.slug,
+                    productNameSo: product.nameSo ?? null,
+                    price: Number(product.price),
+                    coverImage: product.images?.find((img: any) => img.isCover)?.objectPath ?? product.images?.[0]?.objectPath ?? null,
+                  });
+                  setAddedToCart(true);
+                  setTimeout(() => setAddedToCart(false), 2000);
+                }}
+              >
+                {addedToCart
+                  ? <><CheckCircle2 className="w-5 h-5" /> Dambiilka La Geliyay!</>
+                  : <><ShoppingCart className="w-5 h-5" /> Iibso — Buy Now (${Number(product.price).toFixed(2)})</>}
+              </Button>
+            )}
+
             {/* PRIMARY: Ask for Price */}
             <Button
               className="w-full bg-[#1e2d5a] hover:bg-[#16234a] text-white rounded-full font-bold py-6 text-base"
@@ -856,6 +897,37 @@ export default function GalleryProductPage() {
         onOpenChange={setWaPickerOpen}
         message={waMessage}
       />
+
+      {/* Task #53: Login prompt for guest trying to save */}
+      <Dialog open={loginModal} onOpenChange={setLoginModal}>
+        <DialogContent className="max-w-sm rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">Kaydi Alaabta / Save Product</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Gal ama akoon samee si aad u kaydsato alaabahan oo marka xigta aad si fudud u hesho.
+          </p>
+          <p className="text-xs text-muted-foreground">Log in or create a free account to save this product.</p>
+          <div className="flex flex-col gap-2 pt-1">
+            <a href={`/login?next=${encodeURIComponent(window.location.pathname)}`}>
+              <button className="w-full bg-primary text-primary-foreground rounded-full py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
+                Gal / Log In
+              </button>
+            </a>
+            <a href={`/register?next=${encodeURIComponent(window.location.pathname)}`}>
+              <button className="w-full border-2 border-primary/30 text-primary rounded-full py-2.5 text-sm font-semibold hover:bg-primary/5 transition-colors">
+                Samee Akoon / Create Account
+              </button>
+            </a>
+            <button
+              className="text-xs text-muted-foreground mt-1 hover:text-foreground transition-colors"
+              onClick={() => setLoginModal(false)}
+            >
+              Ka bax / Cancel
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,14 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Heart, ShoppingBag, Search, X } from "lucide-react";
+import { Heart, ShoppingBag, Search, X, Camera, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+} from "@/components/ui/dialog";
 import { authedFetch } from "@/lib/authed-fetch";
 import { useAuth } from "@/hooks/useAuth";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 const CATEGORIES = [
   { slug: "all", so: "Dhammaan", en: "All" },
@@ -81,7 +85,13 @@ function ProductCardSkeleton() {
   );
 }
 
-function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavoriteToggle: (id: string, current: boolean) => void }) {
+function ProductCard({
+  product,
+  onFavoriteToggle,
+}: {
+  product: Product;
+  onFavoriteToggle: (id: string, current: boolean) => void;
+}) {
   const primaryTag = product.tags?.[0];
   const badge = primaryTag ? TAG_BADGES[primaryTag] : null;
   const displayName = product.name?.trim() || null;
@@ -105,8 +115,8 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
           </Link>
         ) : (
           <Link href={`/gallery/${product.slug}`}>
-            <div className="w-full h-full flex items-center justify-center p-4">
-              <span className="text-white font-bold text-center text-sm leading-snug">
+            <div className="w-full h-full flex items-center justify-center p-4 bg-gradient-to-br from-amber-50 to-amber-100">
+              <span className="text-amber-800 font-bold text-center text-sm leading-snug">
                 {displayName ?? "Alaab Cusub"}
               </span>
             </div>
@@ -115,7 +125,9 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
 
         {/* Tag badge top-left */}
         {badge && (
-          <div className={`absolute top-2 left-2 ${badge.color} text-xs font-bold uppercase rounded-full px-2 py-0.5 flex items-center gap-1 pointer-events-none`}>
+          <div
+            className={`absolute top-2 left-2 ${badge.color} text-xs font-bold uppercase rounded-full px-2 py-0.5 flex items-center gap-1 pointer-events-none`}
+          >
             <span>{badge.emoji}</span>
             <span>{badge.label}</span>
           </div>
@@ -124,7 +136,10 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
         {/* Heart top-right */}
         <button
           className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center shadow-sm transition-transform hover:scale-110"
-          onClick={(e) => { e.preventDefault(); onFavoriteToggle(product.id, !!product.isFavorited); }}
+          onClick={(e) => {
+            e.preventDefault();
+            onFavoriteToggle(product.id, !!product.isFavorited);
+          }}
         >
           <Heart
             className={`w-4 h-4 ${product.isFavorited ? "fill-red-500 text-red-500" : "text-gray-500"}`}
@@ -137,13 +152,17 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
           {displayName ? (
             <p className="font-semibold text-sm leading-snug line-clamp-1">{displayName}</p>
           ) : (
-            <p className="text-sm leading-snug line-clamp-1 italic text-muted-foreground">Alaab Cusub / New Arrival</p>
+            <p className="text-sm leading-snug line-clamp-1 italic text-muted-foreground">
+              Alaab Cusub / New Arrival
+            </p>
           )}
           {displayName && product.nameSo && (
             <p className="text-xs text-muted-foreground line-clamp-1">{product.nameSo}</p>
           )}
           {hasPrice ? (
-            <p className="text-sm font-bold text-amber-600 mt-0.5">${Number(product.price).toFixed(2)}</p>
+            <p className="text-sm font-bold text-amber-600 mt-0.5">
+              ${Number(product.price).toFixed(2)}
+            </p>
           ) : (
             <p className="text-xs text-muted-foreground mt-0.5 italic">Qiimaha Weydii</p>
           )}
@@ -154,8 +173,11 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
 }
 
 export default function GalleryPage() {
+  usePageMeta({ title: "Suuqa / Gallery — Browse Products", description: "Browse our curated gallery of products sourced internationally — electronics, fashion, homeware and more. Order and receive in Somaliland.", path: "/gallery" });
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [, navigate] = useLocation();
+  const [loginPrompt, setLoginPrompt] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchInput, setSearchInput] = useState("");
   const [offset, setOffset] = useState(0);
@@ -188,7 +210,11 @@ export default function GalleryPage() {
   });
 
   // Products
-  const { data: productsData, isLoading, isFetching } = useQuery<{ products: Product[]; total: number }>({
+  const {
+    data: productsData,
+    isLoading,
+    isFetching,
+  } = useQuery<{ products: Product[]; total: number }>({
     queryKey: ["gallery", activeCategory, debouncedSearch, offset],
     queryFn: async () => {
       const params = new URLSearchParams({ limit: "40", offset: String(offset) });
@@ -215,7 +241,9 @@ export default function GalleryPage() {
   const favoriteMutation = useMutation({
     mutationFn: async ({ id, isFavorited }: { id: string; isFavorited: boolean }) => {
       const method = isFavorited ? "DELETE" : "POST";
-      const res = await authedFetch(`${import.meta.env.BASE_URL}api/gallery/${id}/favorite`, { method });
+      const res = await authedFetch(`${import.meta.env.BASE_URL}api/gallery/${id}/favorite`, {
+        method,
+      });
       if (!res.ok) throw new Error("Failed");
       return { id, nowFavorited: !isFavorited };
     },
@@ -228,18 +256,17 @@ export default function GalleryPage() {
     onError: () => toast.error("Khalad ayaa dhacay / Something went wrong"),
   });
 
-  const handleFavoriteToggle = useCallback((id: string, current: boolean) => {
-    if (!user) {
-      toast.error("Gal si aad u kaydiso / Log in to save products", {
-        action: {
-          label: "Log In →",
-          onClick: () => { window.location.href = "/login"; },
-        },
-      });
-      return;
-    }
-    favoriteMutation.mutate({ id, isFavorited: current });
-  }, [user, favoriteMutation]);
+  // Task #53: show modal instead of hard redirect
+  const handleFavoriteToggle = useCallback(
+    (id: string, current: boolean) => {
+      if (!user) {
+        setLoginPrompt(true);
+        return;
+      }
+      favoriteMutation.mutate({ id, isFavorited: current });
+    },
+    [user, favoriteMutation]
+  );
 
   const hasMore = allProducts.length < (productsData?.total ?? 0);
 
@@ -265,7 +292,6 @@ export default function GalleryPage() {
 
       {/* Sticky category tabs + search */}
       <div className="sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b">
-        {/* Category tabs */}
         <div ref={categoryRef} className="overflow-x-auto scrollbar-hide py-2 px-3">
           <div className="flex gap-2 w-max">
             {CATEGORIES.map((cat) => (
@@ -285,7 +311,6 @@ export default function GalleryPage() {
           </div>
         </div>
 
-        {/* Search bar */}
         <div className="px-3 pb-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -346,7 +371,6 @@ export default function GalleryPage() {
               </AnimatePresence>
             </div>
 
-            {/* Load more */}
             {hasMore && (
               <div className="flex justify-center mt-8">
                 <Button
@@ -361,7 +385,88 @@ export default function GalleryPage() {
             )}
           </>
         )}
+
+        {/* Task #49 (C): Can't find what you need? Fallback callout */}
+        <div className="mt-10 mb-4 bg-[#1e2d5a]/5 border border-[#1e2d5a]/20 rounded-2xl px-5 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
+          <div className="flex-1">
+            <p className="font-bold text-[#1e2d5a] text-sm">
+              Alaabta aad raadineyso ma heshay? / Can't find what you need?
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Soo geli sawirka alaabta oo aan kuu raadsanno — ama nala xiriir WhatsApp si degdeg ah.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Upload a product image and we'll source it for you, or contact us on WhatsApp.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2 flex-shrink-0 w-full sm:w-auto">
+            <Link href="/orders/new">
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-full border-[#1e2d5a]/40 text-[#1e2d5a] w-full sm:w-auto gap-1.5"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                Upload Image
+              </Button>
+            </Link>
+            <a
+              href={`https://wa.me/252639231506?text=${encodeURIComponent(
+                "Salaan! Alaab ayaan raadinayaa oo aan halkan ku heli waayay."
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button
+                size="sm"
+                className="rounded-full bg-[#25D366] hover:bg-[#1ebe5c] text-white w-full sm:w-auto gap-1.5"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                WhatsApp
+              </Button>
+            </a>
+          </div>
+        </div>
       </div>
+
+      {/* Task #53: Login prompt modal */}
+      <Dialog open={loginPrompt} onOpenChange={setLoginPrompt}>
+        <DialogContent className="max-w-sm rounded-3xl">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">
+              Kaydi Alaabta / Save Product
+            </DialogTitle>
+            <DialogDescription className="text-sm text-muted-foreground">
+              Gal ama akoon samee si aad u kaydsato alaabaha aad jeceshahay oo marka xigta aad si
+              fudud u hesho.
+            </DialogDescription>
+          </DialogHeader>
+          <p className="text-xs text-muted-foreground -mt-2">
+            Log in or create a free account to save products and view them later.
+          </p>
+          <div className="flex flex-col gap-2 pt-2">
+            <Button
+              className="w-full rounded-full"
+              onClick={() => navigate("/login?next=/gallery")}
+            >
+              Gal / Log In
+            </Button>
+            <Button
+              variant="outline"
+              className="w-full rounded-full"
+              onClick={() => navigate("/register?next=/gallery")}
+            >
+              Samee Akoon / Create Account
+            </Button>
+            <button
+              className="text-xs text-muted-foreground mt-1 hover:text-foreground transition-colors"
+              onClick={() => setLoginPrompt(false)}
+            >
+              Ka bax / Cancel
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

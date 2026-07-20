@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useGetDashboardSummary, getGetDashboardSummaryQueryKey } from "@workspace/api-client-react";
 import { Link } from "wouter";
@@ -6,15 +7,39 @@ import {
   ArrowRight, TrendingUp, Activity, ShieldAlert,
   ShoppingCart, Users, UserCheck, Box, Banknote, Mail,
   Tag, Gift, Image, Settings, FileText, AlertTriangle, Timer,
+  Send, Loader2, Handshake,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { StatusBadge, PlatformBadge } from "@/components/shared";
 import { format } from "date-fns";
 import { Bil } from "@/components/bil";
+import { authedFetch } from "@/lib/authed-fetch";
+import { toast } from "sonner";
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const [sendingDigest, setSendingDigest] = useState(false);
+  const [digestSent, setDigestSent] = useState(false);
+
+  const handleSendDigest = async () => {
+    setSendingDigest(true);
+    try {
+      const res = await authedFetch("/api/admin/send-digest", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed");
+      if (data.staleCount === 0) {
+        toast.success("No stale orders — digest not sent.");
+      } else {
+        toast.success(`Digest sent — ${data.staleCount} stale order${data.staleCount !== 1 ? "s" : ""}`);
+        setDigestSent(true);
+      }
+    } catch (e: any) {
+      toast.error(e.message || "Failed to send digest");
+    } finally {
+      setSendingDigest(false);
+    }
+  };
 
   const { data: summary, isLoading } = useGetDashboardSummary({
     query: {
@@ -123,6 +148,7 @@ export default function AdminDashboard() {
     { label: "Discounts", labelSo: "Dhimis", icon: Tag, href: "/admin/discounts" },
     { label: "Rewards", labelSo: "Abaal", icon: Gift, href: "/admin/rewards" },
     { label: "Banners", labelSo: "Xayeysiis", icon: Image, href: "/admin/banners" },
+    { label: "Partners", labelSo: "Saaxiibada", icon: Handshake, href: "/admin/partners" },
     { label: "Settings", labelSo: "Dejimaha", icon: Settings, href: "/admin/settings/payment" },
     { label: "Email Failures", labelSo: "Email Fashil", icon: Mail, href: "/admin/email-failures" },
   ];
@@ -163,6 +189,19 @@ export default function AdminDashboard() {
               </Link>
             </Button>
           ))}
+          <Button
+            variant="outline"
+            size="sm"
+            className={`flex items-center gap-1.5 h-8 ${digestSent ? "border-emerald-500 text-emerald-700" : ""}`}
+            onClick={handleSendDigest}
+            disabled={sendingDigest}
+            title="Email admin a list of stale orders"
+          >
+            {sendingDigest
+              ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              : <Send className="h-3.5 w-3.5" />}
+            <span className="font-medium text-xs">{digestSent ? "Digest Sent!" : "Send Digest"}</span>
+          </Button>
         </div>
       </div>
 

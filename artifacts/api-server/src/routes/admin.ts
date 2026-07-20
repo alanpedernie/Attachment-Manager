@@ -691,12 +691,143 @@ router.patch("/admin/orders/:id/reopen", async (req, res): Promise<void> => {
   res.json({ id: updated.id, status: updated.status, updatedAt: updated.updatedAt });
 });
 
+// POST /admin/send-digest — email admin a stale-orders digest (callable manually or by a cron)
+router.post("/admin/send-digest", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const STALE_DAYS = 3;
+  const staleOrders = await db
+    .select({
+      id: ordersTable.id,
+      ref: ordersTable.ref,
+      status: ordersTable.status,
+      platform: ordersTable.platform,
+      productName: ordersTable.productName,
+      updatedAt: ordersTable.updatedAt,
+      customerEmail: usersTable.email,
+      customerName: sql<string | null>`CASE WHEN ${usersTable.firstName} IS NOT NULL THEN CONCAT(${usersTable.firstName}, ' ', COALESCE(${usersTable.lastName}, '')) ELSE NULL END`,
+    })
+    .from(ordersTable)
+    .leftJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
+    .where(
+      sql`${ordersTable.updatedAt} < NOW() - INTERVAL '${sql.raw(String(STALE_DAYS))} days'
+          AND ${ordersTable.status} NOT IN ('delivered', 'cancelled', 'rejected')`
+    )
+    .orderBy(sql`${ordersTable.updatedAt} ASC`)
+    .limit(50);
+
+  const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+  if (!adminEmail) { res.status(500).json({ error: "SMTP_ADMIN_EMAIL not configured" }); return; }
+
+  if (staleOrders.length === 0) {
+    res.json({ ok: true, staleCount: 0, message: "No stale orders — digest not sent." });
+    return;
+  }
+
+  const rows = staleOrders.map((o) => {
+    const daysSince = Math.floor((Date.now() - new Date(o.updatedAt!).getTime()) / 86_400_000);
+    const ref = o.ref ?? `#${o.id.toString().padStart(5, "0")}`;
+    return `<tr style="border-bottom:1px solid #f3f4f6">
+      <td style="padding:8px 12px"><a href="https://dalboiyofaido.com/admin/orders/${o.id}" style="color:#1e3a5f;font-weight:bold;text-decoration:none">${ref}</a></td>
+      <td style="padding:8px 12px;max-width:200px;overflow:hidden;text-overflow:ellipsis">${o.productName ?? "—"}</td>
+      <td style="padding:8px 12px"><span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:12px;font-size:12px">${o.status}</span></td>
+      <td style="padding:8px 12px;color:#6b7280;font-size:13px">${o.customerEmail ?? "—"}</td>
+      <td style="padding:8px 12px;color:#ef4444;font-weight:bold">${daysSince}d</td>
+    </tr>`;
+  }).join("\n");
+
+  const now = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  await sendTrackedEmail({
+    to: adminEmail,
+    subject: `📋 Daily Digest — ${staleOrders.length} stale order${staleOrders.length !== 1 ? "s" : ""} need attention (${now})`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:700px;margin:auto">
+<div style="background:#1e3a5f;padding:20px 28px;border-radius:12px 12px 0 0">
+  <h2 style="color:#fff;margin:0;font-size:18px">📋 Dalbo iyo Faa'iido — Daily Digest</h2>
+  <p style="color:#fbbf24;margin:6px 0 0;font-size:12px">${now}</p>
+</div>
+<div style="background:#fff;padding:24px 28px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  <p style="color:#374151;margin:0 0 16px"><strong>${staleOrders.length} order${staleOrders.length !== 1 ? "s" : ""}</strong> have had no status update in more than ${STALE_DAYS} days.</p>
+  <table style="width:100%;border-collapse:collapse;font-size:13px">
+    <thead>
+      <tr style="background:#f9fafb">
+        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">Ref</th>
+        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">Product</th>
+        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">Status</th>
+        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">Customer</th>
+        <th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase;color:#6b7280">Stale</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <p style="margin-top:20px">
+    <a href="https://dalboiyofaido.com/admin/orders?stale=true" style="background:#1e3a5f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">View All Stale Orders →</a>
+  </p>
+</div>
+</div>`,
+    context: 'admin_digest',
+  });
+
+  res.json({ ok: true, staleCount: staleOrders.length });
+});
+
 // GET /admin/email-failures
 router.get("/admin/email-failures", async (req, res): Promise<void> => {
   if (!requireAdmin(req, res)) return;
   const limit = Math.min(Number(req.query.limit ?? 50), 200);
   const failures = await db.select().from(emailFailuresTable).orderBy(desc(emailFailuresTable.createdAt)).limit(limit);
   res.json({ failures, total: failures.length });
+});
+
+// POST /admin/email-failures/:id/resend — re-send a fresh notification for a logged failure
+router.post("/admin/email-failures/:id/resend", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const failureId = parseInt(req.params.id, 10);
+  if (isNaN(failureId)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const [failure] = await db.select().from(emailFailuresTable).where(eq(emailFailuresTable.id, failureId));
+  if (!failure) { res.status(404).json({ error: "Failure record not found" }); return; }
+
+  // Fetch order details if available
+  let orderRef = "";
+  let orderLink = "";
+  if (failure.orderId) {
+    const [order] = await db.select({ ref: ordersTable.ref, id: ordersTable.id }).from(ordersTable).where(eq(ordersTable.id, failure.orderId));
+    if (order) {
+      orderRef = order.ref ?? `#${order.id.toString().padStart(5, "0")}`;
+      orderLink = `https://dalboiyofaido.com/orders/${order.id}`;
+    }
+  }
+
+  const isAdminRecipient = failure.recipientEmail === process.env.SMTP_ADMIN_EMAIL;
+  const subject = `[Resent] ${failure.subject}`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+<div style="background:#1e3a5f;padding:20px 28px;border-radius:12px 12px 0 0">
+  <h2 style="color:#fff;margin:0;font-size:18px">📧 Email Re-sent by Admin</h2>
+  <p style="color:#fbbf24;margin:6px 0 0;font-size:12px">This is a re-send of a previously failed email</p>
+</div>
+<div style="background:#fff;padding:24px 28px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  ${isAdminRecipient
+    ? `<p>An admin manually re-sent this notification. Original subject: <strong>${failure.subject}</strong></p>
+       ${orderRef ? `<p>Related to order: <strong>${orderRef}</strong></p>` : ""}`
+    : `<p>This email was originally sent regarding your ${orderRef ? `order <strong>${orderRef}</strong>` : "account"} but failed to deliver. We are re-sending it now.</p>
+       <p>Original email subject: <em>${failure.subject}</em></p>
+       ${orderLink ? `<p><a href="${orderLink}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold;display:inline-block">View Order →</a></p>` : ""}
+       <p style="color:#6b7280;font-size:13px;margin-top:16px">If you have questions, contact us on WhatsApp: <a href="https://wa.me/252639231506">252639231506</a></p>`
+  }
+  <p style="color:#9ca3af;font-size:11px;margin-top:20px;border-top:1px solid #f3f4f6;padding-top:12px">
+    Originally failed on: ${new Date(failure.createdAt).toLocaleString()} · Re-sent by admin on ${new Date().toLocaleString()}
+  </p>
+</div>
+</div>`;
+
+  try {
+    await sendTrackedEmail({ to: failure.recipientEmail, subject, html, context: "resent_failure", orderId: failure.orderId ?? undefined });
+    res.json({ ok: true, sentTo: failure.recipientEmail });
+  } catch (err: any) {
+    res.status(500).json({ error: err?.message ?? "Failed to send" });
+  }
 });
 
 // GET /admin/dashboard
@@ -811,6 +942,55 @@ router.get("/admin/dashboard", async (req, res): Promise<void> => {
     platforms: platformCounts,
     recentOrders,
   });
+});
+
+// GET /admin/agents-active — list active agent profiles for assignment dropdown
+router.get("/admin/agents-active", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const agents = await db
+    .select({
+      id: agentProfilesTable.id,
+      agentId: agentProfilesTable.agentId,
+      fullName: agentProfilesTable.fullName,
+      city: agentProfilesTable.city,
+    })
+    .from(agentProfilesTable)
+    .where(eq(agentProfilesTable.status, "active"))
+    .orderBy(agentProfilesTable.fullName);
+
+  res.json(agents);
+});
+
+// PATCH /admin/orders/:id/assign-agent — assign or unassign a field agent
+router.patch("/admin/orders/:id/assign-agent", async (req, res): Promise<void> => {
+  if (!requireAdmin(req, res)) return;
+
+  const orderId = parseInt(req.params.id, 10);
+  if (isNaN(orderId)) { res.status(400).json({ error: "Invalid order id" }); return; }
+
+  const { agentProfileId } = req.body as { agentProfileId: number | null };
+
+  const [order] = await db.select({ id: ordersTable.id }).from(ordersTable).where(eq(ordersTable.id, orderId));
+  if (!order) { res.status(404).json({ error: "Order not found" }); return; }
+
+  if (agentProfileId !== null && agentProfileId !== undefined) {
+    const [agent] = await db
+      .select({ id: agentProfilesTable.id, status: agentProfilesTable.status })
+      .from(agentProfilesTable)
+      .where(eq(agentProfilesTable.id, agentProfileId));
+    if (!agent || agent.status !== "active") {
+      res.status(400).json({ error: "Agent not found or not active" }); return;
+    }
+  }
+
+  const [updated] = await db
+    .update(ordersTable)
+    .set({ assistedByAgentId: agentProfileId ?? null, updatedAt: new Date() })
+    .where(eq(ordersTable.id, orderId))
+    .returning({ id: ordersTable.id, assistedByAgentId: ordersTable.assistedByAgentId });
+
+  res.json(updated);
 });
 
 // GET /admin/isp-users — list all users with ISP role (for assignment dropdowns)
