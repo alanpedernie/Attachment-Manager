@@ -1,0 +1,362 @@
+
+Continue from the latest checkpoint.
+
+Before making changes, create a new safe checkpoint.
+
+The app is still not ready for launch. Several important functions are broken or incomplete. Fix all of the following without removing or breaking any existing working functionality.
+
+1. Fix all login systems
+
+Test and fix every authentication flow:
+
+* Customer login
+* Customer registration
+* Customer logout
+* Password reset
+* Admin login
+* Admin logout
+* Agent login
+* Agent registration/application
+* Session persistence
+* Role-based redirects
+* Protected pages
+
+Make sure:
+
+* Customers cannot access admin or agent pages.
+* Agents cannot access admin-only pages.
+* Admin can log in reliably.
+* Login does not loop.
+* Login does not return users to the wrong page.
+* Sessions work after refresh.
+* Error messages are clear.
+* Duplicate phone numbers or emails are handled correctly.
+
+Test all login flows on the live production deployment, not only in development.
+
+2. New customer registration
+
+New customer registration must work completely.
+
+After successful registration:
+
+* The customer account must be saved correctly.
+* The customer must be able to log in immediately.
+* The admin must receive an email notification.
+* The notification must contain:
+    * Customer name
+    * Phone number
+    * WhatsApp number
+    * Email address
+    * Registration date and time
+    * Direct admin link
+
+Send admin notifications to:
+
+Abdirizak.adyr@gmail.com
+
+3. Agent applications and login
+
+New agent applications must work completely.
+
+The agent application form must save:
+
+* Full name
+* Phone number
+* WhatsApp number
+* Email
+* City
+* Country
+* Business information
+* Application notes
+
+After submission:
+
+* The admin must receive an email notification.
+* The application must appear in the admin dashboard.
+* Admin must be able to approve or reject it.
+* Approved agents must be able to log in.
+* Rejected or pending agents must not receive full agent access.
+
+4. Save products
+
+The Save/Favorite product function is not working.
+
+Fix it so that:
+
+* Only logged-in users can save products.
+* Logged-out users are asked to log in.
+* Saved products remain saved after page refresh, logout and later login.
+* The save icon updates immediately.
+* Users can view all saved products in a dedicated page.
+* Users can remove saved products.
+* Duplicate saved entries are prevented.
+* Saved products work on mobile and desktop.
+
+5. Share products
+
+Product sharing is not working.
+
+Fix the Share button on every product page.
+
+It should support:
+
+* Native mobile share sheet where available.
+* Copy product link.
+* WhatsApp sharing.
+* Facebook sharing.
+* Messenger sharing if supported.
+* Email sharing.
+
+The shared content must include:
+
+* Product name
+* Product price or “Ask for price”
+* Product image
+* Correct public product URL
+
+Make sure the shared link opens the exact product page on the live domain.
+
+6. Product image upload notifications
+
+When a customer uploads a product image or sourcing request:
+
+* The upload must complete successfully.
+* The image must be visible to the admin.
+* The request must appear in the admin dashboard.
+* The admin must receive an email notification.
+* The notification must include:
+    * Customer name
+    * Phone number
+    * WhatsApp number
+    * Email
+    * Uploaded image
+    * Customer message
+    * Request number
+    * Direct admin link
+
+Send the email to:
+
+Abdirizak.adyr@gmail.com
+
+7. Ask for price
+
+The “Ask for price” function must work correctly.
+
+When the customer submits a price request:
+
+* Save the request in the database.
+* Show a success confirmation to the customer.
+* Display it in the admin dashboard.
+* Send an email notification to the admin.
+
+The notification must include:
+
+* Product name
+* Product link
+* Product image
+* Customer name
+* Phone number
+* WhatsApp number
+* Email
+* Quantity
+* Selected options
+* Customer message
+* Direct admin link
+
+Admin notification email:
+
+Abdirizak.adyr@gmail.com
+
+8. WhatsApp questions
+
+All “Ask on WhatsApp”, “Contact on WhatsApp” and product inquiry buttons must work.
+
+The user must be able to choose or clearly see the available WhatsApp contacts:
+
+
+* +252 63 9231506
+* +252 63 3873279
+
+Use correct international WhatsApp links without spaces or symbols in the URL.
+
+Pre-fill the WhatsApp message with:
+
+* Product name
+* Product URL
+* Product price or “Ask for price”
+* Product ID
+* Customer question
+
+Test every WhatsApp button on mobile and desktop.
+
+9. Email inquiries
+
+Product and customer inquiries must also be sent or available by email:
+
+Abdirizak.adyr@gmail.com
+
+Test:
+
+* Contact form
+* Price request
+* Product image upload
+* New customer registration
+* Agent application
+* New order
+* Payment submission
+* Order cancellation
+
+Make sure emails are not silently lost. Log failures and retry safely.
+
+10. Complete ordering flow
+
+Verify that a customer can:
+
+1. Register or log in.
+2. Open a product.
+3. View correct images.
+4. Select product options.
+5. Save the product.
+6. Share the product.
+7. Ask for a price.
+8. Add it to the cart.
+9. Edit quantity.
+10. Remove it from the cart.
+11. Enter delivery information.
+12. Select ZAAD, Mastercard or Visa.
+13. Submit the order.
+14. Receive confirmation.
+15. See the order in the customer account.
+16. Let the admin see and manage the order.
+
+Do not simulate a completed Visa or Mastercard payment unless a real secure payment provider is connected.
+
+11. Full launch audit
+
+Perform a complete audit of the entire app as:
+
+* A new customer
+* A returning customer
+* An agent applicant
+* An approved agent
+* An admin
+
+Test all important pages and actions:
+
+* Homepage
+* Categories
+* Search
+* Product detail
+* Product images
+* Save/favorites
+* Share
+* Ask for price
+* WhatsApp buttons
+* Registration
+* Login
+* Password reset
+* Agent application
+* Agent login
+* Cart
+* Checkout
+* Payments
+* Order confirmation
+* Customer account
+* Order history
+* Image upload sourcing request
+* Contact form
+* Admin dashboard
+* Admin users
+* Admin agents
+* Admin products
+* Admin price requests
+* Admin uploaded requests
+* Admin orders
+* Admin email notifications
+
+Check:
+
+* Mobile
+* Tablet
+* Desktop
+* Safari
+* Chrome
+* Logged-in state
+* Logged-out state
+
+12. Compare the customer experience with a professional shopping app
+
+Review the customer journey against the expected standard of a modern e-commerce app such as SHEIN.
+
+Do not copy SHEIN branding, design, text, images or proprietary features.
+
+Use it only as a quality benchmark for:
+
+* Easy registration
+* Reliable login
+* Clear product images
+* Favorites
+* Sharing
+* Product options
+* Cart
+* Checkout
+* Clear confirmations
+* Order history
+* Mobile usability
+* Fast loading
+* Clear error messages
+* Consistent navigation
+
+Identify anything confusing, missing or broken in Dalbo iyo Faa’iido and fix it.
+
+13. Production verification
+
+After all fixes:
+
+* Republish the app.
+* Test the real live production domain.
+* Do not only test the development preview.
+* Clear cache or test in private browsing.
+* Check server logs.
+* Check browser console errors.
+* Check API errors.
+* Check database writes.
+* Check email delivery.
+* Check WhatsApp links.
+* Check role permissions.
+
+14. Final proof
+
+Do not simply say “all work is complete”.
+
+Provide a final checklist showing:
+
+* Every issue fixed
+* Exact test performed
+* Test result
+* Production URL tested
+* Remaining blockers
+* Screenshots or logs where possible
+
+Include proof for:
+
+* Customer registration
+* Customer login
+* Admin login
+* Agent application
+* Agent login
+* New user admin email
+* Image upload admin email
+* Ask-for-price admin email
+* Saved product
+* Shared product
+* WhatsApp inquiry to all three numbers
+* New order
+* Checkout
+* Admin order management
+
+If any item is not working, do not mark the app ready for launch.
+
+Save a checkpoint after each major section and do not remove existing products, users, images, settings or orders.
+
