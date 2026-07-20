@@ -460,11 +460,11 @@ function HomeProductCard({
 
   return (
     <div className="flex-shrink-0 w-36 sm:w-40 group">
-      <div className="relative overflow-hidden rounded-2xl aspect-[3/4] bg-gradient-to-br from-gray-200 to-gray-300 shadow-sm group-hover:shadow-md transition-shadow">
+      <div className="relative overflow-hidden rounded-2xl aspect-[3/4] bg-white shadow-sm group-hover:shadow-md transition-shadow border border-gray-100">
         {src ? (
           <Link href={`/gallery/${product.slug}`}>
             <img src={src} alt={displayName ?? "Alaab Cusub"}
-              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              className="w-full h-full object-contain transition-opacity duration-300 group-hover:opacity-90"
               loading="lazy" />
           </Link>
         ) : (

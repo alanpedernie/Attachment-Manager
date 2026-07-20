@@ -1,0 +1,167 @@
+Continue from the latest checkpoint and resume all pending tasks.
+
+The goal is to make Dalbo iyo Faa’iido fully ready for launch without breaking or removing any existing functionality.
+
+Please first create a safe checkpoint before making new changes.
+
+Then complete the following:
+
+1. Fix all product image issues
+
+* Product images must display correctly on all customer-facing pages.
+* Do not crop, zoom, stretch, or cut off dresses, bags, machines, vehicles, or other products.
+* Use a responsive contain-style layout where the full product is visible.
+* Check homepage cards, category pages, search results, product detail pages, cart, admin preview, mobile view, tablet view, and desktop view.
+* Make sure multiple product images, image upload, image replacement, thumbnails, and gallery navigation all work.
+
+2. Make the full ordering flow functional
+
+A customer must be able to:
+
+* Open a product.
+* View the full product details and images.
+* Select available options such as size, color, quantity, model, or variation.
+* See the correct product price.
+* Add the product to cart.
+* Update quantity or remove products from cart.
+* Continue to checkout.
+* Enter name, phone number, WhatsApp number, email, delivery address, city, and order notes.
+* Choose home delivery.
+* Review the complete order before confirming.
+* Place the order successfully.
+
+3. Payment options
+
+Add and clearly display these payment methods:
+
+* ZAAD
+* Mastercard
+* Visa
+
+Do not simulate successful card payments if no real payment gateway is connected.
+
+If ZAAD, Mastercard, or Visa integrations are not yet configured, create a launch-safe payment status flow:
+
+* Payment pending
+* Payment instructions shown clearly
+* Admin can verify and confirm payment
+* Customer receives confirmation after payment is approved
+
+Keep the payment architecture ready for secure gateway integration later.
+
+Never store full card numbers, CVV codes, or sensitive card details in the application database.
+
+4. Order status and customer communication
+
+Create a clear order status flow:
+
+* Order received
+* Awaiting payment
+* Payment confirmed
+* Product being sourced
+* Purchased from supplier
+* In transit
+* Arrived in Hargeisa
+* Ready for home delivery
+* Out for delivery
+* Delivered
+* Cancelled
+* Refunded
+
+When the product arrives in Hargeisa, the customer must be contacted through:
+
+* Phone
+* WhatsApp
+* Email
+
+The admin must be able to see the customer’s contact information and trigger or record these communications.
+
+Add editable WhatsApp and email message templates for order confirmation, payment confirmation, shipping updates, arrival in Hargeisa, home delivery, and completed delivery.
+
+5. Admin order management
+
+The admin must be able to:
+
+* View all orders.
+* Search and filter orders.
+* Open full order details.
+* View customer information.
+* View ordered products, quantities, options, prices, delivery details, and payment method.
+* Change order status.
+* Confirm payment.
+* Contact the customer by phone, WhatsApp, and email.
+* Add internal notes.
+* Cancel an order.
+* Record a refund.
+* See timestamps and order history.
+
+6. Price and product validation
+
+* Products must not be orderable without a valid price unless they are explicitly marked “Request a quote”.
+* Prices must remain consistent across product page, cart, checkout, admin, and order confirmation.
+* Prevent negative prices, zero quantity, invalid totals, duplicate checkout submission, and accidental double orders.
+* Calculate subtotal, service fee, delivery fee, discounts, and total correctly.
+* Clearly show whether shipping or sourcing fees are included or added later.
+
+7. Full customer-experience audit
+
+Test the entire website as a real first-time customer on mobile and desktop.
+
+Review:
+
+* Homepage
+* Navigation
+* Product categories
+* Search
+* Product pages
+* Image upload sourcing request
+* Registration and login
+* Password reset
+* Cart
+* Checkout
+* Payment selection
+* Order confirmation
+* Order tracking
+* Contact page
+* WhatsApp buttons
+* Email links
+* Admin login
+* Admin products
+* Admin orders
+* Admin users
+* Admin settings
+
+Identify and fix broken buttons, dead links, unclear wording, missing validation, loading problems, mobile layout issues, permissions problems, database errors, duplicate records, and failed API calls.
+
+8. Launch readiness
+
+Before declaring the app launch-ready:
+
+* Run all available tests.
+* Add tests for the most important ordering and payment-status flows.
+* Check browser console errors.
+* Check server logs.
+* Verify database migrations and permissions.
+* Verify image storage and access.
+* Verify customer and admin role protection.
+* Verify order creation and persistence.
+* Verify that no secrets or private keys are exposed in frontend code.
+* Verify the production deployment.
+* Test the live public domain, not only the development preview.
+* Do not delete real products, users, orders, images, or settings.
+
+9. Final report
+
+When finished, provide a structured report containing:
+
+* What was fixed.
+* What was added.
+* What was tested.
+* Any remaining blockers.
+* Any payment-provider credentials or business information still required from me.
+* The live deployment URL.
+* A step-by-step test order showing that a customer can select a product, add it to cart, choose a payment method, submit the order, and receive an order confirmation.
+
+Do not claim the website is launch-ready unless the complete customer ordering flow has been tested successfully on the live deployment.
+
+Work carefully in stages and save a checkpoint after each major completed section. Do not redesign the brand or change existing working functionality unless necessary to fix a verified problem.

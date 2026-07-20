@@ -33,8 +33,44 @@ Plain `<img src="...">` tags ALWAYS return 401 because browsers never send Autho
 - `international_sourcing_partner` (ISP) — sourcing partner portal
 - `agent` — Somaliland agent portal
 
-## Order statuses (orders table)
-pending_review → info_requested → quoted → accepted → payment_submitted → partial_payment → payment_verified → ordered → shipped → delivered | cancelled | cancellation_requested | rejected
+## Order statuses (full list — orders table)
+pending_review → info_requested → quoted → accepted → payment_submitted → partial_payment →
+payment_verified → ordered → supplier_preparing → inspection → shipped → in_transit →
+arrived → customs → out_for_delivery → delivered | cancelled | cancellation_requested |
+rejected | refunded
+
+Status email notifications are triggered via `STATUS_EMAIL_CONFIG` in admin.ts for: ordered,
+supplier_preparing, inspection, shipped, in_transit, arrived, customs, out_for_delivery, delivered.
+
+## Product image display
+All product images use `object-contain` (NOT `object-cover`) with a white background (`bg-white`).
+This ensures full products (dresses, bags, machines) are never cropped.
+Applies to: gallery listing cards, homepage product cards, product detail main image + thumbnails,
+related product cards.
+
+## WhatsApp multi-contact system
+- `whatsapp_contacts` table in `lib/db/src/schema/orders.ts` (exported)
+- Three contacts seeded: Somaliland Support, Hargeisa Agent, Denmark & Diaspora
+- Public API: `GET /api/settings/whatsapp-contacts` (returns enabled contacts)
+- Admin API: `GET /api/admin/settings/whatsapp-contacts`, `PUT /api/admin/settings/whatsapp-contacts/:id`
+- `WhatsAppPicker` component: `artifacts/sourcing-app/src/components/WhatsAppPicker.tsx`
+  - Exports: `WaContact` (type), `useWaContacts()`, `formatWaDisplay()`, `WhatsAppPicker` (component)
+  - Props: `open`, `onOpenChange`, `message` (pre-filled WA text)
+- Admin can edit contacts from Admin → Settings → Payment Methods (WaContactsSection)
+
+## paymentSettingsTable — no productSlug
+`productSlug` was incorrectly added to `paymentSettingsTable` at some point and caused production 500s.
+It has been removed. The column DOES exist on `ordersTable` (for product inquiry orders).
+**Why:** productSlug is order-level data (snapshot of gallery slug at inquiry time), not a payment setting.
+
+## Ordering model (inquiry-based, NOT cart-based)
+The app is NOT a traditional e-commerce cart. The flow is:
+1. Customer submits inquiry (image upload OR gallery product "Ask for Price")
+2. Admin/ISP provides quotation
+3. Customer accepts quotation
+4. Customer submits ZAAD payment proof (screenshot + transaction ID)
+5. Admin confirms payment → sourcing begins → shipping → delivery
+Mastercard/Visa are shown as "coming soon" — no real gateway integrated.
 
 ## Image Request workflow
 - `image_requests` table: id, ref (DYF-XXXX), customerName, phoneNumber, city, quantity, description, status, assignedAgentId (→ agent_profiles.id), assignedIspId (→ users.id), internalNotes, foundProduct, finalPrice, availability, leadTime, linkedUserId (→ users.id, for account linking), createdAt, updatedAt
@@ -65,4 +101,10 @@ SMTP vars configured: SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_ADMIN_EMA
 Avoids circular imports between schema files. The column still works for equality queries. The actual FK constraint at DB level can be added via raw SQL if needed.
 
 ## API TypeScript errors (pre-existing, non-blocking)
-The API server builds with esbuild (not tsc). Several pre-existing TS errors exist (missing exports like `agentApplicationsTable`, `emailFailuresTable`, and `ispId` column issues in admin routes). These do NOT block the build or runtime. Do not try to fix them unless specifically tasked — they reflect schema/export issues in other parts of the codebase.
+The API server builds with esbuild (not tsc). ~213 pre-existing TS errors exist (missing exports like `agentApplicationsTable`, `emailFailuresTable`, and `ispId` column issues in admin routes). These do NOT block the build or runtime. Do not try to fix them unless specifically tasked — they reflect schema/export issues in other parts of the codebase.
+
+## Production schema sync
+Production DB schema is managed by Replit's Publish flow (auto-diffs and applies changes).
+Do NOT write custom migration scripts or run ALTER TABLE in production manually.
+When production is missing a column or table, the fix is: ensure schema is correct in dev, then user Publishes.
+Current production gaps (will be fixed on next Publish): `whatsapp_contacts` table, `orders.ref`, `orders.product_slug`.

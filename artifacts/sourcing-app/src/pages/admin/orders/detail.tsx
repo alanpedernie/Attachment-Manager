@@ -39,6 +39,7 @@ import {
   Loader2, Send, CheckCircle, CheckCircle2, XCircle, Search, Edit2, Check,
   DollarSign, Banknote, Phone, User, Calendar, Smartphone, BadgeDollarSign,
   AlertTriangle, Ban, RotateCcw, Globe, Lock, ExternalLink, Package,
+  MessageCircle, Mail, RefreshCw,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL;
@@ -322,6 +323,17 @@ export default function AdminOrderDetail() {
           {(order.status === "shipped") && (
             <Button variant="outline" onClick={() => handleStatusChange("delivered")}>Mark as Delivered</Button>
           )}
+          {/* Refund: available after delivery or cancellation */}
+          {(order.status === "delivered" || order.status === "cancelled") && (
+            <Button
+              variant="outline"
+              className="border-slate-400 text-slate-600 hover:bg-slate-50"
+              onClick={() => handleStatusChange("refunded")}
+            >
+              <RefreshCw className="mr-2 h-4 w-4" />
+              Mark as Refunded
+            </Button>
+          )}
         </div>
       </div>
 
@@ -474,19 +486,53 @@ export default function AdminOrderDetail() {
                   <span className="text-muted-foreground">Platform</span>
                   <PlatformBadge platform={order.platform} className="scale-90 origin-right" />
                 </div>
-                {/* Guest customer contact info */}
+                {/* Guest customer contact info + action links */}
                 {!(order as any).customerId && (
                   <>
                     {(order as any).customerPhone && (
-                      <div className="flex justify-between border-b pb-2">
-                        <span className="text-muted-foreground">Phone</span>
-                        <span className="font-medium">📞 {(order as any).customerPhone}</span>
-                      </div>
+                      <>
+                        <div className="flex justify-between border-b pb-2">
+                          <span className="text-muted-foreground">Phone</span>
+                          <a
+                            href={`tel:${(order as any).customerPhone}`}
+                            className="font-medium text-primary hover:underline flex items-center gap-1"
+                          >
+                            <Phone className="h-3 w-3" />
+                            {(order as any).customerPhone}
+                          </a>
+                        </div>
+                        <div className="flex gap-2 pb-2 border-b">
+                          <a
+                            href={`https://wa.me/${String((order as any).customerPhone).replace(/\D/g, "")}?text=${encodeURIComponent(`Salaan ${(order as any).customerName || ""}!\nOrdarka: ${(order as any).ref || order.id}\nStatus: ${order.status}`)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3 transition-colors"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            WhatsApp
+                          </a>
+                          {(order as any).customerEmail && (
+                            <a
+                              href={`mailto:${(order as any).customerEmail}?subject=Order ${(order as any).ref || order.id}`}
+                              className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border hover:bg-muted text-xs font-semibold py-2 px-3 transition-colors"
+                            >
+                              <Mail className="h-3.5 w-3.5" />
+                              Email
+                            </a>
+                          )}
+                        </div>
+                      </>
                     )}
-                    {(order as any).customerEmail && (
+                    {(order as any).customerEmail && !(order as any).customerPhone && (
                       <div className="flex justify-between border-b pb-2">
                         <span className="text-muted-foreground">Email</span>
-                        <span className="font-medium">✉️ {(order as any).customerEmail}</span>
+                        <a
+                          href={`mailto:${(order as any).customerEmail}`}
+                          className="font-medium text-primary hover:underline flex items-center gap-1"
+                        >
+                          <Mail className="h-3 w-3" />
+                          {(order as any).customerEmail}
+                        </a>
                       </div>
                     )}
                     {(order as any).preferredContact && (

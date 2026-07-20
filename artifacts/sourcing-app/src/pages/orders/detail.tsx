@@ -889,6 +889,27 @@ export default function OrderDetail() {
                         )}
                       </div>
 
+                      {/* ── Other payment methods (coming soon) ── */}
+                      <div className="rounded-lg border border-dashed border-muted-foreground/30 bg-muted/20 p-4 space-y-2">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Other Payment Methods</p>
+                        <div className="flex gap-3">
+                          {[
+                            { name: "Mastercard", icon: "💳", color: "text-red-600" },
+                            { name: "Visa",       icon: "💳", color: "text-blue-700" },
+                          ].map(m => (
+                            <div key={m.name} className="flex-1 flex items-center gap-2 rounded-md border bg-background/60 px-3 py-2 opacity-50 cursor-not-allowed">
+                              <span className={`text-base ${m.color}`}>{m.icon}</span>
+                              <span className="text-xs font-semibold">{m.name}</span>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Card payments are coming soon. Currently, ZAAD mobile money is the only accepted method.
+                          <br />
+                          <span className="font-medium text-foreground/70">Kaarka bangiga waa la soo shidi doonaa dhawaan.</span>
+                        </p>
+                      </div>
+
                       {/* ── Payment proof fields ── */}
                       <div className="space-y-4">
                         <p className="font-semibold text-sm border-b pb-2">Payment Proof</p>

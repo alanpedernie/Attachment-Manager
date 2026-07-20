@@ -401,6 +401,26 @@ export default function PaymentSettingsPage() {
           </CardContent>
         </Card>
 
+        {/* ── WhatsApp Contacts ── */}
+        <Card>
+          <CardHeader className="border-b">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-lg bg-emerald-100 flex items-center justify-center">
+                <Phone className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <CardTitle>WhatsApp Contacts</CardTitle>
+                <CardDescription>
+                  Three named contacts shown in the customer WhatsApp picker. Edit names, numbers, and toggle visibility without a code deployment.
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <WaContactsSection />
+          </CardContent>
+        </Card>
+
         <Separator />
 
         <div className="flex justify-end pb-8">
@@ -415,6 +435,162 @@ export default function PaymentSettingsPage() {
           </Button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── WhatsApp Contacts inline editor ──────────────────────────────────────────
+
+type WaContact = {
+  id: number; nameSo: string; nameEn: string;
+  number: string; enabled: boolean; region: string | null; sortOrder: number;
+};
+
+const FLAG_MAP: Record<string, string> = { somaliland: "🇸🇴", denmark: "🇩🇰", global: "🌍" };
+
+function WaContactsSection() {
+  const BASE = import.meta.env.BASE_URL;
+  const qc = useQueryClient();
+
+  const { data: contacts = [], isLoading } = useQuery<WaContact[]>({
+    queryKey: ["admin-wa-contacts"],
+    queryFn: async () => {
+      const res = await fetch(`${BASE}api/admin/settings/whatsapp-contacts`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to load contacts");
+      return res.json();
+    },
+  });
+
+  const [edits, setEdits] = useState<Record<number, Partial<WaContact>>>({});
+  const [saving, setSaving] = useState<Record<number, boolean>>({});
+
+  const setField = (id: number, field: keyof WaContact, val: unknown) => {
+    setEdits(e => ({ ...e, [id]: { ...e[id], [field]: val } }));
+  };
+
+  const handleSaveContact = async (id: number) => {
+    const patch = edits[id];
+    if (!patch || Object.keys(patch).length === 0) return;
+    setSaving(s => ({ ...s, [id]: true }));
+    try {
+      const res = await fetch(`${BASE}api/admin/settings/whatsapp-contacts/${id}`, {
+        method: "PUT", credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error("Save failed");
+      await qc.invalidateQueries({ queryKey: ["admin-wa-contacts"] });
+      setEdits(e => { const n = { ...e }; delete n[id]; return n; });
+      toast.success("Contact saved");
+    } catch {
+      toast.error("Failed to save contact");
+    } finally {
+      setSaving(s => ({ ...s, [id]: false }));
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2">
+        {[1, 2, 3].map(i => <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />)}
+      </div>
+    );
+  }
+
+  if (contacts.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground py-4 text-center">
+        No WhatsApp contacts configured. Run the database seed to add defaults.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {contacts.map(c => {
+        const edit = edits[c.id] ?? {};
+        const cur = { ...c, ...edit };
+        const isDirtyRow = !!edits[c.id] && Object.keys(edits[c.id]!).length > 0;
+
+        return (
+          <div
+            key={c.id}
+            className={`rounded-xl border p-4 space-y-3 transition-all ${
+              cur.enabled
+                ? "border-emerald-200 bg-emerald-50/30"
+                : "border-muted bg-muted/10 opacity-60"
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xl leading-none">{FLAG_MAP[c.region ?? "global"] ?? "📞"}</span>
+                <span className="font-semibold text-sm text-foreground">{c.nameSo}</span>
+                {c.number && (
+                  <a
+                    href={`https://wa.me/${c.number}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-600 hover:text-emerald-700"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Label className="text-xs text-muted-foreground">
+                  {cur.enabled ? "Visible" : "Hidden"}
+                </Label>
+                <Switch
+                  checked={!!cur.enabled}
+                  onCheckedChange={v => setField(c.id, "enabled", v)}
+                />
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <Label className="text-xs">Somali Name</Label>
+                <Input
+                  value={cur.nameSo}
+                  onChange={e => setField(c.id, "nameSo", e.target.value)}
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">English Name</Label>
+                <Input
+                  value={cur.nameEn}
+                  onChange={e => setField(c.id, "nameEn", e.target.value)}
+                  className="h-8 text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs">Number (digits only, no +)</Label>
+                <Input
+                  value={cur.number}
+                  onChange={e => setField(c.id, "number", e.target.value.replace(/\D/g, ""))}
+                  className="h-8 text-xs font-mono"
+                  placeholder="e.g. 252633873279"
+                />
+              </div>
+            </div>
+
+            {isDirtyRow && (
+              <Button
+                size="sm"
+                onClick={() => handleSaveContact(c.id)}
+                disabled={saving[c.id]}
+                className="h-7 text-xs gap-1.5"
+              >
+                {saving[c.id]
+                  ? <Loader2 className="h-3 w-3 animate-spin" />
+                  : <CheckCircle2 className="h-3 w-3" />}
+                Save this contact
+              </Button>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

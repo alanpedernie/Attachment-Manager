@@ -10,11 +10,18 @@ export type OrderStatus =
   | "payment_submitted" 
   | "partial_payment"
   | "payment_verified" 
-  | "ordered" 
-  | "shipped" 
+  | "ordered"
+  | "supplier_preparing"
+  | "inspection"
+  | "shipped"
+  | "in_transit"
+  | "arrived"
+  | "customs"
+  | "out_for_delivery"
   | "delivered"
   | "cancelled"
-  | "cancellation_requested";
+  | "cancellation_requested"
+  | "refunded";
 
 interface StatusBadgeProps {
   status: string;
@@ -47,9 +54,40 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
       variantClass = "bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400";
       break;
     case "payment_verified":
-    case "ordered":
-    case "shipped":
       variantClass = "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400";
+      label = "Payment Confirmed";
+      break;
+    case "ordered":
+      variantClass = "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400";
+      label = "Order Placed";
+      break;
+    case "supplier_preparing":
+      variantClass = "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-900/30 dark:text-teal-400";
+      label = "Being Sourced";
+      break;
+    case "inspection":
+      variantClass = "bg-violet-100 text-violet-800 border-violet-200 dark:bg-violet-900/30 dark:text-violet-400";
+      label = "Quality Check";
+      break;
+    case "shipped":
+      variantClass = "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-900/30 dark:text-sky-400";
+      label = "Shipped";
+      break;
+    case "in_transit":
+      variantClass = "bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-900/30 dark:text-sky-400";
+      label = "In Transit";
+      break;
+    case "arrived":
+      variantClass = "bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-400";
+      label = "Arrived in Hargeisa";
+      break;
+    case "customs":
+      variantClass = "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400";
+      label = "Customs Clearance";
+      break;
+    case "out_for_delivery":
+      variantClass = "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400";
+      label = "Out for Delivery";
       break;
     case "partial_payment":
       variantClass = "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/30 dark:text-orange-400";
@@ -64,6 +102,10 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
     case "cancellation_requested":
       variantClass = "bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/30 dark:text-rose-400";
       label = "Cancellation Requested";
+      break;
+    case "refunded":
+      variantClass = "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900/30 dark:text-slate-400";
+      label = "Refunded";
       break;
   }
 

@@ -96,8 +96,8 @@ function ImageCarousel({ images, name }: { images: ProductImage[]; name: string 
 
   if (!images || images.length === 0) {
     return (
-      <div className="w-full aspect-[4/3] md:aspect-square rounded-2xl bg-gradient-to-br from-gray-900 to-gray-700 flex items-center justify-center">
-        <p className="text-white font-bold text-center px-4">{name || "Alaab Cusub"}</p>
+      <div className="w-full aspect-[4/3] md:aspect-square rounded-2xl bg-gray-100 flex items-center justify-center border">
+        <p className="text-muted-foreground font-bold text-center px-4">{name || "Alaab Cusub"}</p>
       </div>
     );
   }
@@ -118,12 +118,12 @@ function ImageCarousel({ images, name }: { images: ProductImage[]; name: string 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="w-full aspect-[4/3] md:aspect-square rounded-2xl overflow-hidden bg-gray-100"
+          className="w-full aspect-[4/3] md:aspect-square rounded-2xl overflow-hidden bg-white border border-gray-100"
         >
           <img
             src={imgUrl(sorted[selected].objectPath)}
             alt={name || "Alaab Cusub"}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
           />
         </motion.div>
       </AnimatePresence>
@@ -135,14 +135,14 @@ function ImageCarousel({ images, name }: { images: ProductImage[]; name: string 
             <button
               key={img.id}
               onClick={() => setSelected(i)}
-              className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-all ${
+              className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 transition-all bg-white ${
                 i === selected ? "ring-2 ring-black border-black" : "border-transparent opacity-60"
               }`}
             >
               <img
                 src={imgUrl(img.objectPath)}
                 alt=""
-                className="w-full h-full object-cover"
+                className="w-full h-full object-contain"
               />
             </button>
           ))}
@@ -161,12 +161,12 @@ function RelatedProductCard({ product }: { product: Product }) {
         transition={{ duration: 0.15 }}
         className="cursor-pointer"
       >
-        <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-br from-gray-900 to-gray-700">
+        <div className="aspect-[3/4] rounded-2xl overflow-hidden bg-white border border-gray-100">
           {product.coverImage ? (
             <img
               src={imgUrl(product.coverImage)}
               alt={displayName ?? "Alaab Cusub"}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain"
               loading="lazy"
             />
           ) : (

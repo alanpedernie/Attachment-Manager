@@ -93,13 +93,13 @@ function ProductCard({ product, onFavoriteToggle }: { product: Product; onFavori
       whileHover={{ scale: 1.02 }}
       transition={{ duration: 0.2 }}
     >
-      <div className="relative overflow-hidden rounded-2xl aspect-[3/4] bg-gradient-to-br from-gray-900 to-gray-700">
+      <div className="relative overflow-hidden rounded-2xl aspect-[3/4] bg-white border border-gray-100">
         {product.coverImage ? (
           <Link href={`/gallery/${product.slug}`}>
             <img
               src={imgUrl(product.coverImage)}
               alt={displayName ?? "Alaab Cusub"}
-              className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+              className="w-full h-full object-contain transition-opacity duration-200 group-hover:opacity-90"
               loading="lazy"
             />
           </Link>
