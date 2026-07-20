@@ -132,6 +132,7 @@ const SOURCING_BADGES = [
   { flag: "🇨🇳", label: "China" },
   { flag: "🇹🇷", label: "Türkiye" },
   { flag: "🇦🇪", label: "Dubai" },
+  { flag: "🇸🇱", label: "Somaliland" },
   { flag: "🌍", label: "Global Sourcing" },
 ];
 
@@ -1092,7 +1093,7 @@ function ImageRequestSection({
 // ─── Main Home ────────────────────────────────────────────────────────────────
 
 export default function Home() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
 
@@ -1104,10 +1105,6 @@ export default function Home() {
 
   // Image-request sheet trigger exposed to Hero
   const [imgReqOpen, setImgReqOpen] = useState(false);
-
-  useEffect(() => {
-    if (isAuthenticated) setLocation("/orders");
-  }, [isAuthenticated, setLocation]);
 
   // Authenticated favourite toggle
   const favMutation = useMutation({
@@ -1140,7 +1137,7 @@ export default function Home() {
     favMutation.mutate({ id: p.id, isFav: !!p.isFavorited });
   }, [isAuthenticated, sessionFavs, toggleSessionFav, favMutation, setLocation]);
 
-  if (isLoading || isAuthenticated) return <div className="min-h-screen bg-background" />;
+  if (isLoading) return <div className="min-h-screen bg-background" />;
 
   const returnTo = "/";
 
@@ -1179,13 +1176,29 @@ export default function Home() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm" className="font-semibold hidden sm:inline-flex rounded-full text-xs h-8">
-              <Link href="/login">Gal / Log in</Link>
-            </Button>
-            <Button asChild size="sm"
-              className="font-bold rounded-full text-xs h-8 bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] shadow-sm hidden sm:inline-flex">
-              <Link href={registerHref(returnTo)}>Samee Akoon / Register</Link>
-            </Button>
+            {isAuthenticated ? (
+              <>
+                <Button asChild size="sm" variant="outline"
+                  className="font-semibold hidden sm:inline-flex rounded-full text-xs h-8 border-amber-300 text-amber-700 hover:bg-amber-50">
+                  <Link href="/dashboard">Dashboard</Link>
+                </Button>
+                <Button size="sm" variant="ghost"
+                  className="font-semibold hidden sm:inline-flex rounded-full text-xs h-8 text-muted-foreground hover:text-foreground"
+                  onClick={() => logout().then(() => setLocation("/"))}>
+                  Bixi / Log out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="outline" size="sm" className="font-semibold hidden sm:inline-flex rounded-full text-xs h-8">
+                  <Link href="/login">Gal / Log in</Link>
+                </Button>
+                <Button asChild size="sm"
+                  className="font-bold rounded-full text-xs h-8 bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] shadow-sm hidden sm:inline-flex">
+                  <Link href={registerHref(returnTo)}>Samee Akoon / Register</Link>
+                </Button>
+              </>
+            )}
             {/* Mobile hamburger */}
             <Sheet>
               <SheetTrigger asChild>
@@ -1223,14 +1236,32 @@ export default function Home() {
                       <span className="text-xs text-muted-foreground">{en}</span>
                     </Link>
                   ))}
+                  {isAuthenticated && (
+                    <Link href="/dashboard"
+                      className="flex flex-col px-3 py-2.5 rounded-md hover:bg-secondary transition-colors border-t mt-1 pt-3">
+                      <span className="text-sm font-semibold text-primary">Guddi</span>
+                      <span className="text-xs text-muted-foreground">My Dashboard</span>
+                    </Link>
+                  )}
                 </nav>
                 <div className="border-t pt-4 mt-auto space-y-2">
-                  <Button asChild className="w-full font-bold bg-amber-400 hover:bg-amber-300 text-[#1e2d5a]">
-                    <Link href={registerHref(returnTo)}>Samee Akoon / Create Account</Link>
-                  </Button>
-                  <Button asChild variant="outline" className="w-full font-semibold">
-                    <Link href="/login">Gal / Log in</Link>
-                  </Button>
+                  {isAuthenticated ? (
+                    <Button
+                      className="w-full font-bold"
+                      variant="outline"
+                      onClick={() => logout().then(() => setLocation("/"))}>
+                      Bixi / Log out
+                    </Button>
+                  ) : (
+                    <>
+                      <Button asChild className="w-full font-bold bg-amber-400 hover:bg-amber-300 text-[#1e2d5a]">
+                        <Link href={registerHref(returnTo)}>Samee Akoon / Create Account</Link>
+                      </Button>
+                      <Button asChild variant="outline" className="w-full font-semibold">
+                        <Link href="/login">Gal / Log in</Link>
+                      </Button>
+                    </>
+                  )}
                 </div>
               </SheetContent>
             </Sheet>
@@ -1277,33 +1308,38 @@ export default function Home() {
                   Order from Around the World — Simply and Safely
                 </p>
                 <p className="text-white/70 text-sm leading-relaxed mb-1 mt-3">
-                  Ka hel alaab Shiinaha, Turkiga, Dubai iyo suuqyo kale.
+                  Ka hel alaab Shiinaha, Turkiga, Dubai, Somaliland iyo suuqyo kale.
                 </p>
                 <p className="text-white/45 text-xs leading-relaxed mb-7">
-                  Find products from China, Türkiye, Dubai, and other global markets.
+                  Find products from China, Türkiye, Dubai, Somaliland, and other global markets.
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-3">
-                  {/* Primary: upload image — opens the ImageRequestSection sheet */}
+                  {/* Primary: browse products */}
+                  <Button asChild size="lg"
+                    className="bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-full shadow-lg shadow-amber-400/25 hover:scale-[1.02] transition-transform text-sm">
+                    <Link href="/gallery">
+                      <Package className="mr-2 h-4 w-4" />
+                      Browse Products / Daawo Alaabta
+                    </Link>
+                  </Button>
+
+                  {/* Secondary: upload image */}
                   <Button
                     size="lg"
                     type="button"
+                    variant="outline"
                     onClick={() => setImgReqOpen(true)}
-                    className="bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-full shadow-lg shadow-amber-400/25 hover:scale-[1.02] transition-transform text-sm"
+                    className="bg-white/10 border-white/25 text-white hover:bg-white/20 font-semibold h-12 px-6 rounded-full text-sm"
                   >
                     <Camera className="mr-2 h-4 w-4" />
-                    Soo Gudbi Sawir / Upload a Product Image
-                  </Button>
-
-                  {/* Secondary: browse */}
-                  <Button asChild size="lg" variant="outline"
-                    className="bg-white/10 border-white/25 text-white hover:bg-white/20 font-semibold h-12 px-6 rounded-full text-sm">
-                    <Link href="/gallery">
-                      <Package className="mr-2 h-4 w-4" />
-                      Daawo Alaabta / Browse Products
-                    </Link>
+                    Soo Gudbi Sawir / Upload Image
                   </Button>
                 </div>
+
+                <p className="text-white/45 text-xs mt-2">
+                  Can&apos;t find what you need? Upload a product image and we&apos;ll source it for you.
+                </p>
 
                 <div className="flex items-center gap-4 mt-5 text-white/40 text-[11px]">
                   <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" />Qiime cad / Transparent pricing</span>
@@ -1311,15 +1347,33 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Right: decorative stat cards (desktop only) */}
-              <div className="hidden lg:flex flex-col gap-3 shrink-0 w-56">
+              {/* Right: Somaliland flag hero + stat cards (desktop only) */}
+              <div className="hidden lg:flex flex-col gap-3 shrink-0 w-64 items-center">
+                {/* Somaliland flag visual */}
+                <div className="relative w-full rounded-2xl overflow-hidden border border-white/20 shadow-xl shadow-black/30">
+                  {/* Flag stripes: green / white / red with star */}
+                  <div className="flex flex-col">
+                    <div className="h-10 bg-[#4daa4d]" />
+                    <div className="h-10 bg-white flex items-center justify-center">
+                      <span className="text-black text-3xl font-black leading-none select-none">☪</span>
+                    </div>
+                    <div className="h-10 bg-[#e03434]" />
+                  </div>
+                  {/* Overlay label */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/30">
+                    <span className="text-white font-extrabold text-base tracking-wide drop-shadow">🇸🇱 Somaliland</span>
+                    <span className="text-white/75 text-xs mt-0.5 drop-shadow">Direct Sourcing</span>
+                  </div>
+                </div>
+
+                {/* Stat cards */}
                 {[
                   { emoji: "📦", label: "Dalabyo la qabtay", sub: "Orders completed", val: "500+" },
                   { emoji: "🌍", label: "Dal iibiyeyaasha ka ah", sub: "Supplier countries", val: "12+" },
                   { emoji: "⭐", label: "Macaamiil raalli ah", sub: "Satisfied customers", val: "98%" },
                 ].map((s) => (
                   <div key={s.val}
-                    className="flex items-center gap-3 bg-white/10 border border-white/15 rounded-2xl px-4 py-3 backdrop-blur-sm">
+                    className="flex items-center gap-3 bg-white/10 border border-white/15 rounded-2xl px-4 py-3 backdrop-blur-sm w-full">
                     <span className="text-2xl">{s.emoji}</span>
                     <div>
                       <p className="text-white font-extrabold text-lg leading-none">{s.val}</p>

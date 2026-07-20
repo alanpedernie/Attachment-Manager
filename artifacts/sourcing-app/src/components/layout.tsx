@@ -88,7 +88,8 @@ export function Layout({ children }: LayoutProps) {
   const isCustomer = isAuthenticated && !isAdmin && !isAgent && !isIsp;
 
   const customerNav: NavItem[] = [
-    { labelKey: "nav.dashboard",  href: "/dashboard",  icon: Home,          exactMatch: true },
+    { labelKey: "nav.home",       href: "/",           icon: Home,          exactMatch: true },
+    { labelKey: "nav.dashboard",  href: "/dashboard",  icon: LayoutDashboard, exactMatch: true },
     { labelKey: "nav.myOrders",   href: "/orders",     icon: PackageSearch  },
     { labelKey: "nav.newOrder",   href: "/orders/new", icon: Plus           },
     { labelKey: "nav.gallery",    href: "/gallery",    icon: ShoppingBag    },
@@ -162,11 +163,11 @@ export function Layout({ children }: LayoutProps) {
 
   // Customer mobile bottom nav tabs (5 key actions)
   const customerBottomNav = [
-    { icon: Home, labelSo: "Guddi", labelEn: "Home", href: "/dashboard", exact: true },
-    { icon: PackageSearch, labelSo: "Dalabaad", labelEn: "Orders", href: "/orders", exact: false },
-    { icon: Plus, labelSo: "Cusub", labelEn: "New", href: "/orders/new", exact: true },
-    { icon: Store, labelSo: "Ganacsi", labelEn: "Gallery", href: "/gallery", exact: false },
-    { icon: User, labelSo: "Adigoo", labelEn: "Account", href: "/orders", exact: false },
+    { icon: Home,         labelSo: "Hoyga",    labelEn: "Home",      href: "/",           exact: true  },
+    { icon: PackageSearch,labelSo: "Dalabaad", labelEn: "Orders",    href: "/orders",     exact: false },
+    { icon: Plus,         labelSo: "Cusub",    labelEn: "New",       href: "/orders/new", exact: true  },
+    { icon: Store,        labelSo: "Ganacsi",  labelEn: "Gallery",   href: "/gallery",    exact: false },
+    { icon: LayoutDashboard, labelSo: "Guddi", labelEn: "Dashboard", href: "/dashboard",  exact: true  },
   ];
 
   return (
