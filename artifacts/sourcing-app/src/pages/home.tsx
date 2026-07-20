@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { WhatsAppPicker } from "@/components/WhatsAppPicker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -21,7 +22,7 @@ import {
   ChevronRight, Shirt, Footprints, BriefcaseBusiness, Tv, Sofa,
   CircleDollarSign, Cog, BrickWall, Sparkles, LayoutGrid, HelpCircle,
   Search, BadgeCheck, Wallet, Truck, Globe, Users, Star, HeadphonesIcon,
-  PackageCheck, Menu, X, Camera, Loader2, Heart, Phone, Mail, Gift, Bell,
+  PackageCheck, Menu, X, Camera, Loader2, Heart, Phone, Mail, Gift, Bell, MessageCircle,
   ClipboardList, BookmarkCheck, History, Zap as ZapIcon, Tag,
   ArrowRight,
 } from "lucide-react";
@@ -220,6 +221,7 @@ function QuickInquiryModal({ product, open, onClose }: {
   const [done,     setDone]     = useState(false);
   const [ref,      setRef]      = useState("");
   const [contactConfirmation, setContactConfirmation] = useState("");
+  const [waPickerOpen, setWaPickerOpen] = useState(false);
 
   // Sync when user logs in mid-session
   useEffect(() => {
@@ -280,7 +282,10 @@ function QuickInquiryModal({ product, open, onClose }: {
 
   const bothFilled = !isLoggedIn && phone.trim().length > 0 && email.trim().length > 0;
 
+  const waMsg = `Salaan!\nCodsigayga / My request: ${ref || ""}\nAlaabta: ${displayName || ""}\nXiriirka: ${typeof window !== "undefined" ? window.location.origin : ""}${BASE}gallery/${product?.slug || ""}`;
+
   return (
+    <>
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-sm rounded-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -314,6 +319,16 @@ function QuickInquiryModal({ product, open, onClose }: {
                 </Link>
               </div>
             )}
+            {/* WhatsApp follow-up: let customer choose which team to contact */}
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full rounded-full border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+              onClick={() => setWaPickerOpen(true)}
+            >
+              <MessageCircle className="mr-2 h-4 w-4" />
+              WhatsApp — Xiriiri / Contact Us
+            </Button>
             <Button className="w-full rounded-full" onClick={onClose}>Xidh / Close</Button>
           </div>
         ) : (
@@ -411,6 +426,8 @@ function QuickInquiryModal({ product, open, onClose }: {
         )}
       </DialogContent>
     </Dialog>
+    <WhatsAppPicker open={waPickerOpen} onOpenChange={setWaPickerOpen} message={waMsg} />
+    </>
   );
 }
 
@@ -841,8 +858,20 @@ function MemberBenefitPopup({ returnTo }: { returnTo: string }) {
 
 // ─── Image Request Section ────────────────────────────────────────────────────
 
-function ImageRequestSection() {
-  const [open, setOpen] = useState(false);
+function ImageRequestSection({
+  open: externalOpen,
+  onOpenChange,
+}: {
+  open?: boolean;
+  onOpenChange?: (o: boolean) => void;
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = externalOpen !== undefined;
+  const open = isControlled ? externalOpen : internalOpen;
+  const setOpen = (o: boolean) => {
+    if (!isControlled) setInternalOpen(o);
+    onOpenChange?.(o);
+  };
   const [submitted, setSubmitted] = useState<{ ref: string } | null>(null);
   const [previews, setPreviews] = useState<PreviewFile[]>([]);
   const [phone, setPhone]           = useState("");
@@ -1255,17 +1284,16 @@ export default function Home() {
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-3">
-                  {/* Primary: upload image */}
-                  <Sheet>
-                    <SheetTrigger asChild>
-                      <Button size="lg"
-                        className="bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-full shadow-lg shadow-amber-400/25 hover:scale-[1.02] transition-transform text-sm">
-                        <Camera className="mr-2 h-4 w-4" />
-                        Soo Gudbi Sawir / Upload a Product Image
-                      </Button>
-                    </SheetTrigger>
-                    {/* Re-use the same sheet content — simpler: just link to the section */}
-                  </Sheet>
+                  {/* Primary: upload image — opens the ImageRequestSection sheet */}
+                  <Button
+                    size="lg"
+                    type="button"
+                    onClick={() => setImgReqOpen(true)}
+                    className="bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-full shadow-lg shadow-amber-400/25 hover:scale-[1.02] transition-transform text-sm"
+                  >
+                    <Camera className="mr-2 h-4 w-4" />
+                    Soo Gudbi Sawir / Upload a Product Image
+                  </Button>
 
                   {/* Secondary: browse */}
                   <Button asChild size="lg" variant="outline"
@@ -1358,7 +1386,7 @@ export default function Home() {
         </div>
 
         {/* ── IMAGE REQUEST ──────────────────────────────────────────────────── */}
-        <ImageRequestSection />
+        <ImageRequestSection open={imgReqOpen} onOpenChange={setImgReqOpen} />
 
         {/* ── MEMBER BENEFIT BANNER ─────────────────────────────────────────── */}
         <MemberBenefitBanner returnTo={returnTo} />

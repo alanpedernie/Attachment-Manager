@@ -1,0 +1,290 @@
+URGENT REVISION — FIX HOMEPAGE IMAGE UPLOAD + MULTIPLE WHATSAPP CONTACT OPTIONS
+
+Please revise the current implementation carefully.
+
+There are two separate customer flows and both must work:
+
+1. Browse an existing product and tap “Ask for Price”
+2. Upload a new product image from the homepage when the desired product is not already in the catalogue
+
+Do not remove the homepage image-upload option.
+
+The current problem is that tapping:
+
+“Soo Gudbi Sawir / Upload a Product Image”
+
+does nothing.
+
+This is a production bug and must be fixed permanently.
+
+====================================================
+PRIORITY 1 — FIX HOMEPAGE IMAGE UPLOAD BUTTON
+====================================================
+
+The homepage must continue to show the button:
+
+Somali:
+“Soo Gudbi Sawir”
+
+English:
+“Upload a Product Image”
+
+When the customer taps it, it must open the existing simple image-request form or page immediately.
+
+Do not create another image-upload system.
+
+Reuse the existing unified sourcing/order workflow.
+
+Please investigate:
+
+- Is the button missing its click handler?
+- Is the route incorrect?
+- Does the target page no longer exist after the Orders/Image Requests refactor?
+- Is authentication incorrectly required?
+- Is mobile Safari blocking the navigation?
+- Is the button behind an overlay?
+- Is the route returning an error?
+- Is there a frontend console or network error?
+
+====================================================
+SIMPLE IMAGE REQUEST FLOW
+====================================================
+
+The image-request experience must remain extremely simple.
+
+Required:
+
+- At least one product image
+
+Optional:
+
+- Phone number
+- Email address
+- Quantity
+- Size
+- Colour
+- Short message
+
+For a guest, at least one contact method must be provided:
+
+- Phone
+or
+- Email
+
+For a logged-in customer, use the account contact information automatically.
+
+Do not require:
+
+- Product link
+- Existing price
+- Supplier name
+- Seller code
+- City
+- Full product description
+- Account creation before upload
+
+The customer should be able to submit a request almost as easily as sending a picture on WhatsApp.
+
+====================================================
+AFTER IMAGE SUBMISSION
+====================================================
+
+After successful submission:
+
+- Save the image request as a real sourcing order
+- Generate a reference number
+- Notify Admin
+- Make it visible in Admin
+- Allow Admin to assign a Somaliland Agent
+- Allow Admin to assign an International Sourcing Partner
+- Show a success message to the customer
+- Offer optional free account creation
+- Preserve the request if the customer later creates an account
+
+====================================================
+PRIORITY 2 — FIX ASK FOR PRICE EVERYWHERE
+====================================================
+
+The “Weydii Qiimaha / Ask for Price” button must work on every product shown in:
+
+- Homepage
+- Recommended products
+- New Arrivals
+- Wedding & Bridal
+- Women’s Fashion
+- Trending
+- Featured
+- Search results
+- Full Gallery
+- Product detail pages
+
+Every successful price request must:
+
+- Save to the database
+- Include the exact product ID
+- Include all product images
+- Generate a request reference number
+- Notify Admin
+- Be visible to the assigned Agent
+- Show a success confirmation to the customer
+
+Do not allow silent failure.
+
+====================================================
+MULTIPLE WHATSAPP CONTACT OPTIONS
+====================================================
+
+Add three configurable WhatsApp contact options.
+
+1. Somaliland Main Support
+   Number:
+   +252639231506
+
+2. Hargeisa Agent
+   Number:
+   +252633873279
+
+3. Denmark / Diaspora Support
+   Number:
+   +4521363836
+
+Customer-facing labels:
+
+Somali Main Support:
+“Kooxda Somaliland”
+
+English:
+“Somaliland Support”
+
+Hargeisa Agent:
+“Wakiilka Hargeysa”
+
+English:
+“Hargeisa Agent”
+
+Denmark / Diaspora:
+“Kooxda Denmark & Qurbaha”
+
+English:
+“Denmark & Diaspora Support”
+
+====================================================
+WHATSAPP CHOICE
+====================================================
+
+Where WhatsApp contact is offered, let the customer choose the most relevant contact.
+
+Suggested options:
+
+🇸🇴 Somaliland Support
++252639231506
+
+📍 Hargeisa Agent
++252633873279
+
+🇩🇰 Denmark & Diaspora Support
++4521363836
+
+Do not randomly send every customer to one number.
+
+Suggested default routing:
+
+- Customers in Somaliland:
+  show Somaliland Support and Hargeisa Agent first
+
+- Customers in Denmark or diaspora:
+  show Denmark & Diaspora Support first
+
+The customer may still choose another contact.
+
+====================================================
+ADMIN SETTINGS
+====================================================
+
+Do not hardcode these numbers throughout the application.
+
+Store them in:
+
+Admin → Business Settings → WhatsApp Contacts
+
+Admin must be able to:
+
+- Edit each number
+- Edit each label
+- Enable or disable a contact
+- Choose the default contact
+- Choose which customer region it serves
+- Preview the wa.me link before saving
+
+Use international digits-only format internally.
+
+Example:
+252639231506
+252633873279
+4521363836
+
+====================================================
+WHATSAPP MESSAGE CONTENT
+====================================================
+
+When WhatsApp opens for an existing catalogue product, include:
+
+- Request reference number, if already created
+- Product reference
+- Product name, if available
+- Exact public product URL
+
+When WhatsApp opens for a customer-uploaded image request, include:
+
+- Request reference number
+- A secure link to the sourcing request
+
+Important:
+Do not rely on the WhatsApp link preview to show the actual product.
+
+The Agent Dashboard must always show the product image or customer-uploaded image directly.
+
+====================================================
+DO NOT CREATE DUPLICATE REQUESTS
+====================================================
+
+If the inquiry has already been saved before WhatsApp opens, do not create another inquiry when the customer returns.
+
+Use one request reference throughout:
+
+- Admin
+- Agent
+- Customer
+- Email
+- WhatsApp
+
+====================================================
+MANDATORY PRODUCTION TEST
+====================================================
+
+Do not mark the task complete until all of these are verified:
+
+1. Open the public homepage on iPhone Safari.
+2. Tap “Upload a Product Image”.
+3. Confirm the image-request form opens.
+4. Upload one image.
+5. Submit using phone only.
+6. Confirm success and reference number.
+7. Confirm Admin receives the request and sees the image.
+8. Repeat with email only.
+9. Tap Ask for Price on a homepage product.
+10. Confirm the form submits successfully.
+11. Confirm the Agent sees the exact product images.
+12. Confirm the customer can choose:
+    - Somaliland Support
+    - Hargeisa Agent
+    - Denmark & Diaspora Support
+13. Confirm every WhatsApp option opens the correct number.
+14. Test Android Chrome.
+15. Confirm no silent failures or broken buttons.
+
+Please report the exact root cause of the homepage Upload Product Image button failure and the permanent fix applied.
+
+Do not redesign unrelated pages.
+
+Create a rollback-safe checkpoint before changing routes, endpoints, or business settings.

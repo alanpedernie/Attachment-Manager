@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
 import { db } from "@workspace/db";
-import { paymentSettingsTable } from "@workspace/db";
+import { paymentSettingsTable, whatsappContactsTable } from "@workspace/db";
 import {
   UpdatePaymentSettingsBody,
 } from "@workspace/api-zod";
@@ -126,6 +126,55 @@ router.put("/admin/settings/payment", async (req, res): Promise<void> => {
     .returning();
 
   res.json(coerceSettings(updated));
+});
+
+// ── WhatsApp Contacts ────────────────────────────────────────────────────────
+
+// GET /settings/whatsapp-contacts — public: returns all enabled contacts
+router.get("/settings/whatsapp-contacts", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select()
+    .from(whatsappContactsTable)
+    .orderBy(asc(whatsappContactsTable.sortOrder));
+  res.json(rows.filter((r) => r.enabled));
+});
+
+// GET /admin/settings/whatsapp-contacts — admin: returns all contacts including disabled
+router.get("/admin/settings/whatsapp-contacts", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
+  if (req.user.role !== "admin" && req.user.role !== "staff") { res.status(403).json({ error: "Forbidden" }); return; }
+  const rows = await db
+    .select()
+    .from(whatsappContactsTable)
+    .orderBy(asc(whatsappContactsTable.sortOrder));
+  res.json(rows);
+});
+
+// PUT /admin/settings/whatsapp-contacts/:id — admin: update a single contact
+router.put("/admin/settings/whatsapp-contacts/:id", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) { res.status(401).json({ error: "Unauthorized" }); return; }
+  if (req.user.role !== "admin" && req.user.role !== "staff") { res.status(403).json({ error: "Forbidden" }); return; }
+
+  const id = parseInt(req.params.id, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const { nameSo, nameEn, number, enabled, isDefault, region, sortOrder } = req.body;
+  const patch: Record<string, unknown> = { updatedAt: new Date() };
+  if (nameSo    !== undefined) patch.nameSo    = String(nameSo).trim();
+  if (nameEn    !== undefined) patch.nameEn    = String(nameEn).trim();
+  if (number    !== undefined) patch.number    = String(number).replace(/\D/g, "");
+  if (enabled   !== undefined) patch.enabled   = !!enabled;
+  if (isDefault !== undefined) patch.isDefault = !!isDefault;
+  if (region    !== undefined) patch.region    = region;
+  if (sortOrder !== undefined) patch.sortOrder = Number(sortOrder);
+
+  const [updated] = await db
+    .update(whatsappContactsTable)
+    .set(patch)
+    .where(eq(whatsappContactsTable.id, id))
+    .returning();
+  if (!updated) { res.status(404).json({ error: "Contact not found" }); return; }
+  res.json(updated);
 });
 
 export default router;

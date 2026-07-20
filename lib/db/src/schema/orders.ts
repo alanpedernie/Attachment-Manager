@@ -199,3 +199,18 @@ export const emailFailuresTable = pgTable("email_failures", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 export type EmailFailure = typeof emailFailuresTable.$inferSelect;
+
+// ── WhatsApp Contacts ────────────────────────────────────────────────────────
+// Three configurable support contacts shown in the customer-facing WhatsApp picker.
+export const whatsappContactsTable = pgTable("whatsapp_contacts", {
+  id: serial("id").primaryKey(),
+  nameSo: text("name_so").notNull(),
+  nameEn: text("name_en").notNull(),
+  number: text("number").notNull(),         // digits only, E.164 without "+"
+  enabled: boolean("enabled").notNull().default(true),
+  isDefault: boolean("is_default").notNull().default(false),
+  region: text("region"),                   // "somaliland" | "denmark" | "global"
+  sortOrder: integer("sort_order").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true }),
+});
+export type WhatsAppContact = typeof whatsappContactsTable.$inferSelect;

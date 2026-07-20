@@ -2,37 +2,34 @@ import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Mail, MessageCircle, Clock, CheckCircle2 } from "lucide-react";
+import { Mail, MessageCircle, Clock, CheckCircle2, ExternalLink } from "lucide-react";
+import type { WaContact } from "@/components/WhatsAppPicker";
+import { formatWaDisplay } from "@/components/WhatsAppPicker";
 
 const BASE = import.meta.env.BASE_URL;
 
-function useWhatsAppNumber() {
-  const { data } = useQuery<{ whatsappNumber?: string | null }>({
-    queryKey: ["public-settings-payment"],
+const FLAG: Record<string, string> = {
+  somaliland: "🇸🇴",
+  denmark: "🇩🇰",
+  global: "🌍",
+};
+
+function useWaContacts() {
+  return useQuery<WaContact[]>({
+    queryKey: ["admin-wa-contacts-public"],
     queryFn: async () => {
-      const res = await fetch(`${BASE}api/settings/payment`);
-      if (!res.ok) return {};
+      const res = await fetch(`${BASE}api/settings/whatsapp-contacts`);
+      if (!res.ok) return [];
       return res.json();
     },
     staleTime: 5 * 60 * 1000,
   });
-  return data?.whatsappNumber || "252633873279";
 }
 
 export default function Contact() {
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
-  const whatsappNumber = useWhatsAppNumber();
-
-  // Format for display: 252633873279 → +252 63 3873279
-  const formatDisplay = (digits: string) => {
-    if (!digits) return "";
-    const d = digits.replace(/\D/g, "");
-    if (d.startsWith("252") && d.length >= 12) {
-      return `+${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5)}`;
-    }
-    return `+${d}`;
-  };
+  const { data: waContacts = [], isLoading: waLoading } = useWaContacts();
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -69,41 +66,72 @@ export default function Contact() {
       <main className="flex-1 py-12">
         <div className="container mx-auto px-4 sm:px-6 max-w-3xl space-y-6">
 
-          {/* Contact channels */}
-          <div className="grid sm:grid-cols-2 gap-4">
-            {/* Email */}
-            <a
-              href="mailto:support@dalboiyofaido.com"
-              className="flex items-start gap-4 rounded-2xl border bg-white px-5 py-5 hover:border-primary/40 hover:shadow-sm transition-all"
-            >
-              <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                <Mail className="h-5 w-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-bold text-sm text-foreground mb-0.5">Iimeyl — Email</p>
-                <p className="text-xs text-amber-600 font-semibold">support@dalboiyofaido.com</p>
-                <p className="text-xs text-muted-foreground mt-1">Ku qor su'aashaada — waxaanu uga jawaabaa sida ugu dhaqsaha badan.</p>
-                <p className="text-[10px] text-muted-foreground/60">Send us your question — we reply as quickly as we can.</p>
-              </div>
-            </a>
+          {/* Email */}
+          <a
+            href="mailto:support@dalboiyofaido.com"
+            className="flex items-start gap-4 rounded-2xl border bg-white px-5 py-5 hover:border-primary/40 hover:shadow-sm transition-all"
+          >
+            <div className="h-11 w-11 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+              <Mail className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <p className="font-bold text-sm text-foreground mb-0.5">Iimeyl — Email</p>
+              <p className="text-xs text-amber-600 font-semibold">support@dalboiyofaido.com</p>
+              <p className="text-xs text-muted-foreground mt-1">Ku qor su'aashaada — waxaanu uga jawaabaa sida ugu dhaqsaha badan.</p>
+              <p className="text-[10px] text-muted-foreground/60">Send us your question — we reply as quickly as we can.</p>
+            </div>
+          </a>
 
-            {/* WhatsApp */}
-            <a
-              href={`https://wa.me/${whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-start gap-4 rounded-2xl border bg-white px-5 py-5 hover:border-emerald-300 hover:shadow-sm transition-all"
-            >
-              <div className="h-11 w-11 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
-                <MessageCircle className="h-5 w-5 text-emerald-600" />
+          {/* WhatsApp contacts */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <MessageCircle className="h-4 w-4 text-emerald-600" />
+              <p className="font-bold text-sm">WhatsApp — Dooro koox / Choose a team</p>
+            </div>
+
+            {waLoading ? (
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-[72px] rounded-2xl bg-muted animate-pulse" />
+                ))}
               </div>
-              <div>
-                <p className="font-bold text-sm text-foreground mb-0.5">WhatsApp</p>
-                <p className="text-xs text-emerald-600 font-semibold">{formatDisplay(whatsappNumber)}</p>
-                <p className="text-xs text-muted-foreground mt-1">Fariin noogu soo dir WhatsApp-ka — waxaan uga jawaabaa sida ugu dhaqsaha badan.</p>
-                <p className="text-[10px] text-muted-foreground/60">Send us a WhatsApp message — we reply as quickly as we can.</p>
+            ) : waContacts.length === 0 ? (
+              /* Fallback single link if table is empty */
+              <a
+                href="https://wa.me/252633873279"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-start gap-4 rounded-2xl border bg-white px-5 py-5 hover:border-emerald-300 hover:shadow-sm transition-all"
+              >
+                <div className="h-11 w-11 rounded-xl bg-emerald-50 flex items-center justify-center shrink-0">
+                  <MessageCircle className="h-5 w-5 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="font-bold text-sm text-foreground mb-0.5">WhatsApp</p>
+                  <p className="text-xs text-emerald-600 font-semibold">+252 63 3873279</p>
+                </div>
+              </a>
+            ) : (
+              <div className="space-y-2.5">
+                {waContacts.map((c) => (
+                  <a
+                    key={c.id}
+                    href={`https://wa.me/${c.number}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 transition-all px-5 py-4"
+                  >
+                    <span className="text-2xl leading-none shrink-0">{FLAG[c.region ?? "global"] ?? "📞"}</span>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-sm text-emerald-900 leading-tight">{c.nameSo}</p>
+                      <p className="text-xs text-emerald-700">{c.nameEn}</p>
+                      <p className="text-xs text-emerald-600 font-mono mt-0.5">{formatWaDisplay(c.number)}</p>
+                    </div>
+                    <ExternalLink className="h-4 w-4 text-emerald-500 shrink-0" />
+                  </a>
+                ))}
               </div>
-            </a>
+            )}
           </div>
 
           {/* Response time & hours */}

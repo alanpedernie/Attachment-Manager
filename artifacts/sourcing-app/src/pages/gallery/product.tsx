@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { WhatsAppPicker } from "@/components/WhatsAppPicker";
 import { Link, useRoute, useSearch } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -500,20 +501,19 @@ export default function GalleryProductPage() {
     }
   };
 
-  const handleWhatsApp = () => {
-    if (!product) return;
+  const [waPickerOpen, setWaPickerOpen] = useState(false);
+
+  const waMessage = useMemo(() => {
+    if (!product) return "";
     const displayName = product.name?.trim() || product.nameSo?.trim() || "alaabtan";
     const productUrl = window.location.href;
-    const productRef = product.slug;
-    const msg = encodeURIComponent(
+    return (
       `Salaan!\nWaxaan doonayaa in aan qiimaha weydiiyo alaabtan:\n\n` +
       `Magaca: ${displayName}\n` +
       `Xiriirka: ${productUrl}\n` +
-      `Tixraaca: ${productRef}`
+      `Tixraaca: ${product.slug}`
     );
-    const waNumber = whatsappNumber || FALLBACK_WHATSAPP;
-    window.open(`https://wa.me/${waNumber}?text=${msg}`, "_blank");
-  };
+  }, [product]);
 
   if (isLoading) {
     return (
@@ -746,10 +746,10 @@ export default function GalleryProductPage() {
               💬 Weydii Qiimaha / Ask for Price
             </Button>
 
-            {/* WhatsApp */}
+            {/* WhatsApp — opens multi-contact picker */}
             <Button
               className="w-full bg-[#25D366] hover:bg-[#1ebe5c] text-white rounded-full font-bold py-4 text-sm"
-              onClick={handleWhatsApp}
+              onClick={() => setWaPickerOpen(true)}
             >
               <MessageCircle className="w-4 h-4 mr-2" />
               WhatsApp — Su'aal / Ask a Question
@@ -829,6 +829,13 @@ export default function GalleryProductPage() {
         onClose={() => setInquiryOpen(false)}
         product={product}
         coverImageUrl={coverImageUrl}
+      />
+
+      {/* WhatsApp contact picker */}
+      <WhatsAppPicker
+        open={waPickerOpen}
+        onOpenChange={setWaPickerOpen}
+        message={waMessage}
       />
     </div>
   );
