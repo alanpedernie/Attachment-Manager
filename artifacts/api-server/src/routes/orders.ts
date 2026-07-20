@@ -306,19 +306,73 @@ router.post("/orders", async (req, res): Promise<void> => {
         );
       }
 
-      // Notify admin
+      // Notify admin (fire-and-forget, but we await signed URLs first)
       const adminEmail = process.env.SMTP_ADMIN_EMAIL;
       if (adminEmail) {
-        sendTrackedEmail({
-          to: adminEmail,
-          subject: `New image request ${ref}`,
-          html: `<p>A new image sourcing request has been submitted.</p>
-<p><strong>Ref:</strong> ${ref}<br>
-${customerName ? `<strong>Customer:</strong> ${customerName}<br>` : ''}${customerPhone ? `<strong>Phone:</strong> ${customerPhone}<br>` : ''}${customerCity ? `<strong>City:</strong> ${customerCity}<br>` : ''}</p>
-<p>Log in to review it: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Order</a></p>`,
-          context: 'image_request_submitted',
-          orderId: order.id,
-        }).catch(() => {});
+        (async () => {
+          // Generate signed 72-hour GET URLs for each uploaded image (max 5)
+          const imageUrls: string[] = [];
+          for (const p of objectPaths.slice(0, 5)) {
+            try {
+              const signedUrl = await objectStorageService.getSignedDownloadUrl(p);
+              imageUrls.push(signedUrl);
+            } catch {
+              // Non-fatal: skip this image if signing fails
+            }
+          }
+
+          const waDigits = customerPhone?.replace(/\D/g, '') || '';
+          const imagesHtml = imageUrls.length > 0
+            ? `<div style="margin:16px 0">
+  <p style="font-size:12px;color:#666;margin-bottom:8px">${imageUrls.length} image${imageUrls.length > 1 ? 's' : ''} uploaded:</p>
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    ${imageUrls.map(u =>
+      `<a href="${u}" target="_blank"><img src="${u}" alt="customer upload" style="width:160px;height:160px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb"/></a>`
+    ).join('\n    ')}
+  </div>
+</div>`
+            : '';
+
+          await sendTrackedEmail({
+            to: adminEmail,
+            subject: `🖼️ New image request ${ref}${customerName ? ` — ${customerName}` : ''}`,
+            html: `<h2 style="margin:0 0 16px;font-size:18px">New Image Sourcing Request</h2>
+<table cellpadding="7" style="border-collapse:collapse;width:100%;max-width:520px;font-size:14px">
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;width:160px;vertical-align:top;padding:8px 0">Reference</td>
+    <td style="font-weight:bold">${ref}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Customer</td>
+    <td>${customerName || '<em style="color:#999">Not provided</em>'}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Phone</td>
+    <td>${customerPhone
+      ? `${customerPhone}${waDigits ? ` &nbsp;<a href="https://wa.me/${waDigits}" style="color:#25D366;font-weight:600">WhatsApp ↗</a>` : ''}`
+      : '<em style="color:#999">Not provided</em>'}</td>
+  </tr>
+  ${customerCity ? `<tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">City</td>
+    <td>${customerCity}</td>
+  </tr>` : ''}
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Quantity</td>
+    <td>${quantity ?? 1}</td>
+  </tr>
+  ${customerNotes ? `<tr>
+    <td style="color:#666;vertical-align:top;padding:8px 0">Notes</td>
+    <td style="white-space:pre-wrap">${customerNotes}</td>
+  </tr>` : ''}
+</table>
+${imagesHtml}
+<p style="margin-top:20px">
+  <a href="https://dalboiyofaido.com/admin/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">View Request →</a>
+</p>`,
+            context: 'image_request_submitted',
+            orderId: order.id,
+          }).catch(() => {});
+        })();
       }
 
       res.json({ success: true, ref, id: order.id });

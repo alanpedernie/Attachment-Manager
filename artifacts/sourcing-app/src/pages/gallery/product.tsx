@@ -502,12 +502,17 @@ export default function GalleryProductPage() {
   const waMessage = useMemo(() => {
     if (!product) return "";
     const displayName = product.name?.trim() || product.nameSo?.trim() || "alaabtan";
-    const productUrl = window.location.href;
+    const productUrl = `https://dalboiyofaido.com/gallery/${product.slug}`;
+    const priceStr = product.price != null && Number(product.price) > 0
+      ? `${Number(product.price).toFixed(2)}`
+      : "Weydii / Ask for price";
     return (
-      `Salaan!\nWaxaan doonayaa in aan qiimaha weydiiyo alaabtan:\n\n` +
-      `Magaca: ${displayName}\n` +
-      `Xiriirka: ${productUrl}\n` +
-      `Tixraaca: ${product.slug}`
+      `Salaan! 👋\nWaxaan su'aal ka weydiin rabaa alaabtan:\n\n` +
+      `📦 Magaca / Product: ${displayName}\n` +
+      `💰 Qiimaha / Price: ${priceStr}\n` +
+      `🔗 Xiriirka / Link: ${productUrl}\n` +
+      `🆔 ID: ${product.id}\n\n` +
+      `❓ Su'aashayda / My question:\n`
     );
   }, [product]);
 

@@ -209,6 +209,33 @@ export class ObjectStorageService {
       requestedPermission: requestedPermission ?? ObjectPermission.READ,
     });
   }
+
+  /**
+   * Returns a signed GET URL for a private object (e.g. for admin email thumbnails).
+   * Default TTL: 72 hours.
+   */
+  async getSignedDownloadUrl(objectPath: string, ttlSec: number = 72 * 3600): Promise<string> {
+    const objectFile = await this.getObjectEntityFile(objectPath);
+    const response = await fetch(
+      `${REPLIT_SIDECAR_ENDPOINT}/object-storage/signed-object-url`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bucket_name: objectFile.bucket.name,
+          object_name: objectFile.name,
+          method: 'GET',
+          expires_at: new Date(Date.now() + ttlSec * 1000).toISOString(),
+        }),
+        signal: AbortSignal.timeout(30_000),
+      },
+    );
+    if (!response.ok) {
+      throw new Error(`Failed to sign download URL: ${response.status}`);
+    }
+    const body = await response.json() as { signed_url: string };
+    return body.signed_url;
+  }
 }
 
 function parseObjectPath(path: string): {

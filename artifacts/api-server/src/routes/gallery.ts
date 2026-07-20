@@ -580,15 +580,76 @@ router.post("/gallery/:slug/inquiry", async (req: Request, res: Response) => {
     // Notify admin
     const adminEmail = process.env.SMTP_ADMIN_EMAIL;
     if (adminEmail) {
+      const waDigits = phone?.replace(/\D/g, '') || '';
+      const productThumbUrl = coverImg
+        ? `https://dalboiyofaido.com/api/gallery/image${coverImg.objectPath}`
+        : null;
+      const productPageUrl = `https://dalboiyofaido.com/gallery/${product.slug}`;
+      const customerFullName = user
+        ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || user.email || null
+        : null;
+
       sendTrackedEmail({
         to: adminEmail,
-        subject: `Qiimo su'aal ${ref} — ${displayName}`,
-        html: `<p>Macmiil cusub ayaa qiimaha weydiiyay alaabtan.</p>
-<p><strong>Ref:</strong> ${ref}<br>
-<strong>Alaabta / Product:</strong> ${displayName}<br>
-${phone ? `<strong>Taleefanka / Phone:</strong> ${phone}<br>` : ""}${email ? `<strong>Iimaylka / Email:</strong> ${email}<br>` : ""}<strong>Xiriirka / Preferred:</strong> ${resolvedPreferred}<br>
-<strong>Xaddiga / Quantity:</strong> ${qty}${size ? `<br><strong>Xajmiga / Size:</strong> ${size}` : ""}${color ? `<br><strong>Midabka / Color:</strong> ${color}` : ""}${customerNotes ? `<br><strong>Farriin / Message:</strong> ${customerNotes}` : ""}</p>
-<p>Log in to review: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Inquiry</a></p>`,
+        subject: `📋 Qiimo su'aal ${ref} — ${displayName}`,
+        html: `<h2 style="margin:0 0 4px;font-size:18px">New Price Inquiry</h2>
+<p style="color:#666;margin:0 0 16px;font-size:13px">A customer has asked for the price of a product.</p>
+
+${productThumbUrl ? `
+<div style="display:flex;align-items:center;gap:16px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:20px;max-width:520px">
+  <img src="${productThumbUrl}" alt="${displayName}" style="width:80px;height:80px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid #e5e7eb;flex-shrink:0"/>
+  <div>
+    <p style="font-weight:bold;font-size:15px;margin:0 0 4px">${displayName}</p>
+    <p style="margin:0"><a href="${productPageUrl}" style="color:#1e3a5f;font-size:13px">View product page ↗</a></p>
+  </div>
+</div>` : ''}
+
+<table cellpadding="7" style="border-collapse:collapse;width:100%;max-width:520px;font-size:14px">
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;width:160px;vertical-align:top;padding:8px 0">Reference</td>
+    <td style="font-weight:bold">${ref}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Customer</td>
+    <td>${customerFullName || '<em style="color:#999">Guest</em>'}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Phone</td>
+    <td>${phone
+      ? `${phone}${waDigits ? ` &nbsp;<a href="https://wa.me/${waDigits}" style="color:#25D366;font-weight:600">WhatsApp ↗</a>` : ''}`
+      : '<em style="color:#999">Not provided</em>'}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Email</td>
+    <td>${email
+      ? `<a href="mailto:${email}" style="color:#1e3a5f">${email}</a>`
+      : '<em style="color:#999">Not provided</em>'}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Preferred Contact</td>
+    <td>${resolvedPreferred}</td>
+  </tr>
+  <tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Quantity</td>
+    <td>${qty}</td>
+  </tr>
+  ${size ? `<tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Size</td>
+    <td>${size}</td>
+  </tr>` : ''}
+  ${color ? `<tr style="border-bottom:1px solid #f0f0f0">
+    <td style="color:#666;vertical-align:top;padding:8px 0">Color</td>
+    <td>${color}</td>
+  </tr>` : ''}
+  ${customerNotes ? `<tr>
+    <td style="color:#666;vertical-align:top;padding:8px 0">Message</td>
+    <td style="white-space:pre-wrap">${customerNotes}</td>
+  </tr>` : ''}
+</table>
+
+<p style="margin-top:20px">
+  <a href="https://dalboiyofaido.com/admin/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">View Inquiry →</a>
+</p>`,
         context: "product_inquiry_submitted",
         orderId: order.id,
       }).catch(() => {});
