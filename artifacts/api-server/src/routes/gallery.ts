@@ -225,6 +225,60 @@ router.get("/gallery", async (req: Request, res: Response) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// GET /api/gallery/favorites — authenticated user's saved products
+// IMPORTANT: must be registered BEFORE /:slug so "favorites" isn't captured as
+// a product slug.
+// ─────────────────────────────────────────────────────────────────────────────
+router.get("/gallery/favorites", authMiddleware, async (req: Request, res: Response) => {
+  const userId = (req as any).user!.id;
+  try {
+    const favs = await db
+      .select({
+        id: productsTable.id,
+        slug: productsTable.slug,
+        name: productsTable.name,
+        nameSo: productsTable.nameSo,
+        category: productsTable.category,
+        price: productsTable.estimatedChinaPrice,
+        status: productsTable.status,
+        tags: productsTable.tags,
+        // NEVER include admin-only fields here
+      })
+      .from(productFavoritesTable)
+      .innerJoin(productsTable, eq(productFavoritesTable.productId, productsTable.id))
+      .where(and(
+        eq(productFavoritesTable.userId, userId),
+        eq(productsTable.isHidden, false),
+        eq(productsTable.isArchived, false),
+      ))
+      .orderBy(desc(productFavoritesTable.createdAt));
+
+    // Fetch cover images in a single query
+    const productIds = favs.map(p => p.id);
+    const covers = productIds.length
+      ? await db
+          .select({ productId: productImagesTable.productId, objectPath: productImagesTable.objectPath })
+          .from(productImagesTable)
+          .where(and(
+            inArray(productImagesTable.productId, productIds),
+            eq(productImagesTable.isCover, true),
+          ))
+      : [];
+    const coverMap = new Map((covers as any[]).map(c => [c.productId, c.objectPath]));
+
+    res.json({
+      favorites: favs.map(p => ({
+        ...p,
+        coverImage: coverMap.get(p.id) ?? null,
+        isFavorited: true,
+      })),
+    });
+  } catch (err) {
+    res.status(500).json({ error: "Failed to load favorites" });
+  }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // GET /api/gallery/:slug — product detail (public)
 // ─────────────────────────────────────────────────────────────────────────────
 router.get("/gallery/:slug", async (req: Request, res: Response) => {
@@ -402,38 +456,7 @@ router.delete("/gallery/:id/favorite", authMiddleware, async (req: Request, res:
   }
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// GET /api/gallery/favorites — authenticated user's saved products
-// ─────────────────────────────────────────────────────────────────────────────
-router.get("/gallery-favorites", authMiddleware, async (req: Request, res: Response) => {
-  const userId = (req as any).user!.id;
-  try {
-    const favs = await db
-      .select({
-        id: productsTable.id,
-        slug: productsTable.slug,
-        name: productsTable.name,
-        nameSo: productsTable.nameSo,
-        category: productsTable.category,
-        price: productsTable.estimatedChinaPrice,
-        status: productsTable.status,
-        tags: productsTable.tags,
-        // NEVER include admin-only fields here
-      })
-      .from(productFavoritesTable)
-      .innerJoin(productsTable, eq(productFavoritesTable.productId, productsTable.id))
-      .where(and(
-        eq(productFavoritesTable.userId, userId),
-        eq(productsTable.isHidden, false),
-        eq(productsTable.isArchived, false),
-      ))
-      .orderBy(desc(productFavoritesTable.createdAt));
-
-    res.json({ favorites: favs });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to load favorites" });
-  }
-});
+// /gallery/favorites is now registered before /:slug — see above.
 
 // ─────────────────────────────────────────────────────────────────────────────
 // POST /api/gallery/:slug/inquiry — price inquiry for a product

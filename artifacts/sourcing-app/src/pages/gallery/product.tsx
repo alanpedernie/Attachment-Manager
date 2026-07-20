@@ -4,10 +4,11 @@ import { Link, useRoute, useSearch } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Heart, Share2, ArrowLeft, CheckCircle2, ShoppingBag,
+  Heart, ArrowLeft, CheckCircle2, ShoppingBag,
   Clock, Weight, Layers, MessageCircle, AlertTriangle, Loader2,
   Phone, Mail,
 } from "lucide-react";
+import { ShareSheet } from "@/components/ShareSheet";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -485,20 +486,15 @@ export default function GalleryProductPage() {
 
   const handleFavorite = () => {
     if (!user) {
-      toast.error("Gal si aad u kaydiso / Log in to save favorites");
+      toast.error("Gal si aad u kaydiso / Log in to save products", {
+        action: {
+          label: "Log In →",
+          onClick: () => { window.location.href = "/login"; },
+        },
+      });
       return;
     }
     if (product) favoriteMutation.mutate({ id: product.id, isFavorited: !!product.isFavorited });
-  };
-
-  const handleShare = async () => {
-    const url = window.location.href;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success("Xiriirka la koobiyeeyay / Link copied!");
-    } catch {
-      toast.error("Ma koobiyeyn karo / Could not copy");
-    }
   };
 
   const [waPickerOpen, setWaPickerOpen] = useState(false);
@@ -765,14 +761,15 @@ export default function GalleryProductPage() {
                 <Heart className={`w-4 h-4 mr-1.5 ${product.isFavorited ? "fill-red-500 text-red-500" : "text-gray-500"}`} />
                 <span className="text-sm">{product.isFavorited ? "Kaydsan / Saved" : "Kaydi / Save"}</span>
               </Button>
-              <Button
-                variant="outline"
-                className="flex-1 rounded-full border-2 border-gray-300 h-10"
-                onClick={handleShare}
-              >
-                <Share2 className="w-4 h-4 mr-1.5 text-gray-500" />
-                <span className="text-sm">Wadaaji / Share</span>
-              </Button>
+              <ShareSheet
+                url={`/gallery/${product.slug}`}
+                title={displayName || product.nameSo || "Alaab Cusub"}
+                priceLabel={
+                  product.price != null && Number(product.price) > 0
+                    ? `${Number(product.price).toFixed(2)}`
+                    : "Ask for price"
+                }
+              />
             </div>
           </div>
         </div>

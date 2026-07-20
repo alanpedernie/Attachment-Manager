@@ -32,6 +32,7 @@ const translations: Record<string, BiText> = {
   "nav.login":      { so: "Gal",               en: "Log in" },
   "nav.agents":     { so: "Wakiillada",        en: "Agents" },
   "nav.gallery":    { so: "Ganacsiga",         en: "Gallery" },
+  "nav.saved":      { so: "Kaydsan",           en: "Saved" },
   "nav.profile":    { so: "Adigoo",            en: "Profile" },
   "admin.products": { so: "Alaabta",           en: "Products" },
   "admin.discounts":{ so: "Dhimista iyo Kuuban",en: "Discounts" },

@@ -47,6 +47,7 @@ import AgentTerms from '@/pages/legal/agent-terms';
 import RefundPolicy from '@/pages/legal/refund-policy';
 // Customer dashboard
 import CustomerDashboard from '@/pages/customer/dashboard';
+import SavedProducts from '@/pages/saved';
 // Agent pages
 import BecomeAgent from '@/pages/become-agent';
 import StartYourBusiness from '@/pages/start-your-business';
@@ -106,6 +107,13 @@ function Router() {
       <Route path="/dashboard">
         <Layout>
           <RequireAuth><CustomerDashboard /></RequireAuth>
+        </Layout>
+      </Route>
+
+      {/* Saved / favorited products */}
+      <Route path="/saved">
+        <Layout>
+          <RequireAuth><SavedProducts /></RequireAuth>
         </Layout>
       </Route>
 

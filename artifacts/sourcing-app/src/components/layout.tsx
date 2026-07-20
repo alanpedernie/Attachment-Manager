@@ -4,7 +4,7 @@ import {
   PackageSearch, LayoutDashboard, ListOrdered,
   LogOut, Menu, User, ChevronDown, Users, Settings, DollarSign,
   Briefcase, UserCheck, TrendingUp, Link2, FileText, CreditCard, Share2, Star,
-  ShoppingBag, Tag, Gift, Image, Globe, Plus, Home, Store, ShieldAlert,
+  ShoppingBag, Tag, Gift, Image, Globe, Plus, Home, Store, ShieldAlert, Bookmark,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,6 +92,7 @@ export function Layout({ children }: LayoutProps) {
     { labelKey: "nav.myOrders",   href: "/orders",     icon: PackageSearch  },
     { labelKey: "nav.newOrder",   href: "/orders/new", icon: Plus           },
     { labelKey: "nav.gallery",    href: "/gallery",    icon: ShoppingBag    },
+    { labelKey: "nav.saved",      href: "/saved",      icon: Bookmark,      exactMatch: true },
     { labelKey: "nav.agents",     href: "/agents",     icon: Star           },
   ];
 

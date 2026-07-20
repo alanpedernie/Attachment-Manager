@@ -230,7 +230,12 @@ export default function GalleryPage() {
 
   const handleFavoriteToggle = useCallback((id: string, current: boolean) => {
     if (!user) {
-      toast.error("Gal si aad u kaydiso / Log in to save favorites");
+      toast.error("Gal si aad u kaydiso / Log in to save products", {
+        action: {
+          label: "Log In →",
+          onClick: () => { window.location.href = "/login"; },
+        },
+      });
       return;
     }
     favoriteMutation.mutate({ id, isFavorited: current });
