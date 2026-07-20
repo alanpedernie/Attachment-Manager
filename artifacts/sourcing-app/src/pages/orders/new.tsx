@@ -60,6 +60,7 @@ export default function NewOrder() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState<{ orderId: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const createOrder = useCreateOrder();
@@ -162,13 +163,59 @@ export default function NewOrder() {
         await addOrderImage.mutateAsync({ id: order.id, data: { objectPath } });
       }
 
-      toast.success("Dalabka si guul ah baa loo gudbiyey! (Order submitted successfully!)");
-      setLocation(`/orders/${order.id}`);
+      setSubmitted({ orderId: order.id });
     } catch (err) {
       toast.error("Dalabka abuurida ayaa ku guul-darraystay. Isku day mar kale. (Order creation failed. Please try again.)");
       setIsSubmitting(false);
     }
   };
+
+  // ── Success state ────────────────────────────────────────────────────────────
+  if (submitted) {
+    const orderRef = `#${submitted.orderId.toString().padStart(5, "0")}`;
+    return (
+      <div className="max-w-lg mx-auto pb-12 pt-8">
+        <div className="bg-card border rounded-2xl shadow-sm p-8 text-center space-y-5">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
+              className="w-8 h-8 text-emerald-600">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-2xl font-bold">Dalabka waa la gudbiyey! 🎉</h2>
+            <p className="text-muted-foreground">Order submitted successfully</p>
+          </div>
+          <div className="bg-muted/40 rounded-xl px-4 py-3 border inline-block">
+            <p className="text-xs text-muted-foreground mb-0.5">Order number</p>
+            <p className="font-mono font-bold text-lg">{orderRef}</p>
+          </div>
+          <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 space-y-1 text-left">
+            <p className="text-sm font-semibold text-blue-900">Maxaa xiga? — What happens next?</p>
+            <p className="text-xs text-blue-700">
+              Kooxdeenu waxay dib u eegi doontaa codsigaaga oo waxay kuu diri doontaa qiime
+              hal ilaa laba maalmood gudahood.
+            </p>
+            <p className="text-xs text-blue-600">
+              Our team will review your request and send you a quotation within 1–2 business days.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Button
+              className="flex-1"
+              onClick={() => setLocation(`/orders/${submitted.orderId}`)}
+            >
+              View My Order
+            </Button>
+            <Button variant="outline" className="flex-1"
+              onClick={() => setLocation("/dashboard")}>
+              Back to Dashboard
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-3xl mx-auto pb-12">

@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/select";
 import { useQuery, useQueryClient as useQC } from "@tanstack/react-query";
 import { authedFetch } from "@/lib/authed-fetch";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -643,10 +644,14 @@ export default function AdminOrderDetail() {
                       <div
                         key={img.id}
                         className="relative aspect-square rounded-lg border group cursor-zoom-in overflow-hidden"
-                        onClick={() => setSelectedImage(orderImgSrc(img.objectPath, (img as any).uploadedBy ?? "customer"))}
                       >
-                        <img src={orderImgSrc(img.objectPath, (img as any).uploadedBy ?? "customer")} className="w-full h-full object-cover" alt="" />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                        <ProtectedImage
+                          objectPath={img.objectPath}
+                          alt=""
+                          className="w-full h-full object-cover"
+                          onClick={(blobUrl) => setSelectedImage(blobUrl)}
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity pointer-events-none">
                           <Search className="text-white h-6 w-6" />
                         </div>
                       </div>
@@ -825,14 +830,12 @@ export default function AdminOrderDetail() {
                 {/* Screenshot */}
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-2">Payment Screenshot</p>
-                  <div
-                    className="w-full max-w-sm aspect-[4/3] rounded border bg-muted cursor-zoom-in overflow-hidden"
-                    onClick={() => setSelectedImage(`/api/storage${payment.screenshotPath}`)}
-                  >
-                    <img
-                      src={`/api/storage${payment.screenshotPath}`}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform"
+                  <div className="w-full max-w-sm aspect-[4/3] rounded border bg-muted cursor-zoom-in overflow-hidden">
+                    <ProtectedImage
+                      objectPath={payment.screenshotPath}
                       alt="Payment screenshot"
+                      className="w-full h-full object-cover hover:scale-105 transition-transform"
+                      onClick={(blobUrl) => setSelectedImage(blobUrl)}
                     />
                   </div>
                 </div>

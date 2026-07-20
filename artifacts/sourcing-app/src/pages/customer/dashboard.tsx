@@ -193,7 +193,7 @@ export default function CustomerDashboard() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           { icon: Plus, label: "New Order", labelSo: "Dalab Cusub", href: "/orders/new", primary: true },
-          { icon: PackageSearch, label: "My Orders", labelSo: "Dalabaadkayga", href: "/orders" },
+          { icon: PackageSearch, label: "My Orders", labelSo: "Dalabaadkayga", href: "/my-orders" },
           { icon: Store, label: "Gallery", labelSo: "Ganacsiga", href: "/gallery" },
           { icon: UserCheck, label: "Find Agents", labelSo: "Wakiillada", href: "/agents" },
         ].map(({ icon: Icon, label, labelSo, href, primary }) => (
@@ -224,7 +224,7 @@ export default function CustomerDashboard() {
                 <Bell className="h-4 w-4 text-amber-500" />
                 <Bil so="Dalabaadka Firfircoon" en="Active Orders" size="sm" />
               </CardTitle>
-              <Link href="/orders">
+              <Link href="/my-orders">
                 <Button size="sm" variant="ghost" className="text-xs gap-1">
                   All <ArrowRight className="h-3 w-3" />
                 </Button>
@@ -414,7 +414,7 @@ export default function CustomerDashboard() {
               <CardTitle className="text-sm">
                 <Bil so="Taariikhda Dalabaadka" en="Order History" size="sm" />
               </CardTitle>
-              <Link href="/orders">
+              <Link href="/my-orders">
                 <Button size="sm" variant="ghost" className="text-xs gap-1">
                   All <ArrowRight className="h-3 w-3" />
                 </Button>
@@ -461,7 +461,7 @@ export default function CustomerDashboard() {
                 <p className="text-xs text-muted-foreground">{user?.email}</p>
               </div>
             </div>
-            <Link href="/orders">
+            <Link href="/my-orders">
               <Button size="sm" variant="outline" className="text-xs">
                 My Orders
               </Button>

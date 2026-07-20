@@ -2,7 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import { Route, Switch, Router as WouterRouter } from 'wouter';
+import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
+import { useEffect } from 'react';
 import { Layout } from '@/components/layout';
 import { RequireAuth } from '@/components/require-auth';
 import { AuthProvider } from '@/contexts/auth-context';
@@ -68,6 +69,13 @@ import AgentPayouts from '@/pages/agent/payouts';
 import AgentAgreement from '@/pages/agent/agreement';
 import AgentReferral from '@/pages/agent/referral';
 
+/** Immediate client-side redirect — renders nothing */
+function RedirectTo({ href }: { href: string }) {
+  const [, navigate] = useLocation();
+  useEffect(() => { navigate(href, { replace: true }); }, []);
+  return null;
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -117,8 +125,12 @@ function Router() {
         </Layout>
       </Route>
 
-      {/* Customer-authenticated routes */}
+      {/* /orders redirects to /dashboard — kept for legacy bookmarks */}
       <Route path="/orders">
+        <RedirectTo href="/dashboard" />
+      </Route>
+      {/* Full order list — linked from dashboard */}
+      <Route path="/my-orders">
         <Layout>
           <RequireAuth><MyOrders /></RequireAuth>
         </Layout>

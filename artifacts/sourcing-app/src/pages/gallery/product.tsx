@@ -217,6 +217,7 @@ function InquiryModal({
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [ref, setRef] = useState("");
+  const [orderId, setOrderId] = useState<number | null>(null);
   const [contactConfirmation, setContactConfirmation] = useState("");
 
   const displayName = product.name?.trim() || product.nameSo?.trim() || null;
@@ -257,6 +258,7 @@ function InquiryModal({
       }
       const data = await res.json();
       setRef(data.ref ?? "");
+      setOrderId(data.id ?? null);
       setContactConfirmation(data.contactConfirmation ?? "");
       setDone(true);
     } catch (err: any) {
@@ -269,7 +271,7 @@ function InquiryModal({
   const handleClose = () => {
     onClose();
     setTimeout(() => {
-      setDone(false); setRef(""); setMessage(""); setQuantity("1");
+      setDone(false); setRef(""); setOrderId(null); setMessage(""); setQuantity("1");
       setSize(""); setColor(""); setContactConfirmation("");
     }, 300);
   };
@@ -288,26 +290,41 @@ function InquiryModal({
         {done ? (
           <div className="space-y-4 py-2">
             <div className="text-center space-y-2">
-              <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
-                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+              <div className="w-14 h-14 rounded-full bg-emerald-100 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-7 h-7 text-emerald-600" />
               </div>
-              <p className="font-semibold text-emerald-800">Codsigaaga la helay!</p>
+              <p className="font-bold text-emerald-800 text-base">Codsigaaga la helay! ✅</p>
               <p className="text-sm text-muted-foreground">Your inquiry has been received.</p>
               {ref && (
-                <p className="text-sm bg-gray-100 rounded-lg px-3 py-1.5 font-mono font-bold">{ref}</p>
+                <p className="text-sm bg-gray-100 rounded-lg px-3 py-2 font-mono font-bold tracking-wide">{ref}</p>
               )}
+              <p className="text-sm text-emerald-700 font-medium">
+                ⏱ Waxaan kula xiriiri doonaa 24 saac gudahood.
+              </p>
+              <p className="text-xs text-muted-foreground">We will contact you within 24 hours.</p>
               {contactConfirmation && (
-                <p className="text-xs text-muted-foreground px-2">{contactConfirmation}</p>
+                <p className="text-xs text-muted-foreground px-2 italic">{contactConfirmation}</p>
               )}
             </div>
+            {isLoggedIn && orderId && (
+              <Button
+                asChild
+                className="w-full rounded-full bg-[#1e2d5a] hover:bg-[#16234a] text-white"
+                onClick={handleClose}
+              >
+                <Link href={`/orders/${orderId}`}>
+                  View your order →
+                </Link>
+              </Button>
+            )}
             {!isLoggedIn && (
               <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3 space-y-1.5">
                 <p className="text-xs text-blue-900 font-semibold">Samee akoon bilaash ah</p>
                 <p className="text-xs text-blue-700">si aad ula socoto codsigan iyo jawaabaha.</p>
-                <p className="text-xs text-blue-600">Create a free account to track this request and receive replies in your Dalbo Inbox.</p>
+                <p className="text-xs text-blue-600">Create a free account to track this request in your Dalbo Inbox.</p>
               </div>
             )}
-            <Button className="w-full rounded-full" onClick={handleClose}>
+            <Button variant="outline" className="w-full rounded-full" onClick={handleClose}>
               Xidh / Close
             </Button>
           </div>

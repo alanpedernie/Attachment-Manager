@@ -58,6 +58,7 @@ import {
   ArrowLeft, Clock, AlertTriangle, Smartphone, BadgeDollarSign,
   Ban,
 } from "lucide-react";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -395,10 +396,10 @@ export default function OrderDetail() {
       {/* Header */}
       <div className="mb-8">
         <Link
-          href="/orders"
+          href="/dashboard"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 block"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Back to My Orders
+          <ArrowLeft className="h-3.5 w-3.5" /> Back to Dashboard
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -460,21 +461,20 @@ export default function OrderDetail() {
               <CardContent className="pt-5">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {order.images.map((img) => (
-                    <button
+                    <div
                       key={img.id}
-                      type="button"
                       className="relative aspect-square rounded-lg overflow-hidden border group cursor-zoom-in"
-                      onClick={() => setSelectedImage(`/api/storage${img.objectPath}`)}
                     >
-                      <img
-                        src={`/api/storage${img.objectPath}`}
+                      <ProtectedImage
+                        objectPath={img.objectPath}
                         alt="Product screenshot"
                         className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                        onClick={(blobUrl) => setSelectedImage(blobUrl)}
                       />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity pointer-events-none">
                         <ZoomIn className="text-white h-5 w-5" />
                       </div>
-                    </button>
+                    </div>
                   ))}
                 </div>
               </CardContent>
