@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useRoute, useLocation } from "wouter";
 import { authedFetch } from "@/lib/authed-fetch";
+import { openProtectedFile } from "@/lib/open-protected-file";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bil } from "@/components/bil";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -419,10 +420,16 @@ export default function AdminAgentDetail() {
                 )}
                 {app.idDocumentPath && (
                   <div><p className="text-xs text-muted-foreground font-medium mb-1">Kaadhka aqoonsiga — ID Document</p>
-                    <a href={`/api/storage/objects${app.idDocumentPath}`} target="_blank" rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
+                      onClick={async () => {
+                        const ok = await openProtectedFile(`/api/storage/objects${app.idDocumentPath}`);
+                        if (!ok) toast.error("Could not open document — please try again.");
+                      }}
+                    >
                       <FileText className="h-4 w-4" /> View Document
-                    </a>
+                    </button>
                   </div>
                 )}
                 {app.adminNotes && (

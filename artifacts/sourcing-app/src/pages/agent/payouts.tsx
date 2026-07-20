@@ -1,4 +1,5 @@
 import { authedFetch } from "@/lib/authed-fetch";
+import { openProtectedFile } from "@/lib/open-protected-file";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bil } from "@/components/bil";
@@ -98,7 +99,19 @@ export default function AgentPayouts() {
                   {p.paidAt && <p className="text-xs text-green-600">La bixiyay: {new Date(p.paidAt).toLocaleDateString()}</p>}
                   {p.note && <p className="text-xs text-muted-foreground italic mt-0.5">"{p.note}"</p>}
                 </div>
-                {p.proofPath && <Button size="sm" variant="outline" className="shrink-0" onClick={() => window.open(`/api/storage/objects/${p.proofPath}`, "_blank")}>Caddaynta — Proof</Button>}
+                {p.proofPath && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="shrink-0"
+                    onClick={async () => {
+                      const ok = await openProtectedFile(`/api/storage/objects/${p.proofPath}`);
+                      if (!ok) toast.error("Could not open proof — please try again.");
+                    }}
+                  >
+                    Caddaynta — Proof
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ))}

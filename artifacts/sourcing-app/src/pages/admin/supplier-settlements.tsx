@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { authedFetch } from "@/lib/authed-fetch";
+import { openProtectedFile } from "@/lib/open-protected-file";
 import { Bil } from "@/components/bil";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -144,14 +145,16 @@ function SettlementCard({ s, onUpdate }: { s: SupplierSettlement; onUpdate: (id:
             </div>
             {s.paymentProofPath && (
               <div>
-                <a
-                  href={`/api/storage/objects${s.paymentProofPath}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
                   className="text-xs text-primary flex items-center gap-1 hover:underline"
+                  onClick={async () => {
+                    const ok = await openProtectedFile(`/api/storage/objects${s.paymentProofPath}`);
+                    if (!ok) toast.error("Could not open payment proof — please try again.");
+                  }}
                 >
                   <ExternalLink className="h-3 w-3" />View Payment Proof
-                </a>
+                </button>
               </div>
             )}
             {s.notes && (

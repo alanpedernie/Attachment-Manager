@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { authedFetch } from "@/lib/authed-fetch";
+import { ProtectedImage } from "@/components/ProtectedImage";
 import { StatusBadge, PlatformBadge } from "@/components/shared";
 import {
   Card, CardContent, CardHeader, CardTitle, CardDescription,
@@ -281,19 +282,18 @@ export default function IspOrderDetail() {
               <CardContent className="pt-4">
                 <div className="grid grid-cols-3 gap-2">
                   {order.images.map((img) => (
-                    <a
+                    <div
                       key={img.id}
-                      href={`/api/storage${img.objectPath}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="aspect-square rounded overflow-hidden border block hover:opacity-90 transition-opacity"
+                      className="aspect-square rounded overflow-hidden border cursor-zoom-in"
+                      title="Click to open full size"
                     >
-                      <img
-                        src={`/api/storage${img.objectPath}`}
+                      <ProtectedImage
+                        objectPath={img.objectPath}
                         alt="Product"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover hover:opacity-90 transition-opacity"
+                        onClick={(blobUrl) => window.open(blobUrl, "_blank")}
                       />
-                    </a>
+                    </div>
                   ))}
                 </div>
               </CardContent>
