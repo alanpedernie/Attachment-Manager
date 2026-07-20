@@ -166,6 +166,36 @@ ${imagesHtml}
       })();
     }
 
+    // Confirm to customer (fire-and-forget)
+    if (customerEmail) {
+      const appBase = process.env.APP_BASE_URL || "https://dalboiyofaido.com";
+      sendTrackedEmail({
+        to: customerEmail,
+        subject: `Codsigaagu waa la helay — Request received (${ref})`,
+        html: `<div style="font-family:sans-serif;max-width:540px;margin:0 auto;padding:24px">
+<h2 style="margin:0 0 8px;font-size:20px;color:#1e2d5a">✅ Codsigaagu waa la helay!</h2>
+<p style="margin:0 0 4px;color:#444;font-size:14px">Your image request has been received.</p>
+<p style="margin:0 0 20px;color:#888;font-size:13px">Waxaan kula soo xiriirnaa si dhakhso ah — We'll be in touch shortly.</p>
+<table cellpadding="0" cellspacing="0" style="border:1px solid #e5e7eb;border-radius:8px;width:100%;max-width:460px;font-size:14px;border-collapse:collapse">
+  <tr style="background:#f9fafb">
+    <td style="padding:10px 16px;color:#666;width:140px;border-bottom:1px solid #f0f0f0">Reference</td>
+    <td style="padding:10px 16px;font-weight:bold;color:#1e2d5a;border-bottom:1px solid #f0f0f0">${ref}</td>
+  </tr>
+  <tr>
+    <td style="padding:10px 16px;color:#666">Status</td>
+    <td style="padding:10px 16px;color:#444">Request received — Codsi la helay</td>
+  </tr>
+</table>
+<p style="margin:20px 0 8px">
+  <a href="${appBase}/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:11px 20px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px">View My Request →</a>
+</p>
+<p style="margin:16px 0 0;font-size:12px;color:#aaa">Dalbo iyo Faa'iido — dalboiyofaido.com</p>
+</div>`,
+        context: "image_request_submitted",
+        orderId: order.id,
+      }).catch(() => {});
+    }
+
     res.json({ success: true, ref, id: order.id });
   } catch (err) {
     req.log.error({ err }, "image-request submit error");
@@ -321,7 +351,10 @@ router.get("/orders/my", async (req: any, res) => {
     const orders = await db
       .select()
       .from(ordersTable)
-      .where(eq(ordersTable.linkedUserId, req.user.id))
+      .where(or(
+        eq(ordersTable.customerId, req.user.id),
+        eq(ordersTable.linkedUserId, req.user.id)
+      ))
       .orderBy(sql`${ordersTable.createdAt} DESC`);
 
     const withData = await Promise.all(
@@ -594,7 +627,10 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
     ? eq(ordersTable.id, params.data.id)
     : isIsp
     ? and(eq(ordersTable.id, params.data.id), eq(ordersTable.ispId, req.user.id))
-    : and(eq(ordersTable.id, params.data.id), eq(ordersTable.customerId, req.user.id));
+    : and(
+        eq(ordersTable.id, params.data.id),
+        or(eq(ordersTable.customerId, req.user.id), eq(ordersTable.linkedUserId, req.user.id))
+      );
 
   const [order] = await db.select().from(ordersTable).where(whereClause);
   if (!order) {
@@ -634,6 +670,7 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
     ? order
     : {
         id: order.id,
+        ref: order.ref,
         customerId: order.customerId,
         platform: order.platform,
         status: order.status,

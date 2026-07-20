@@ -1,0 +1,81 @@
+PRIORITY FIX — do not re-analyze the whole app. Fix only these two issues.
+
+1. Remove Somaliland from the homepage hero
+
+Replit is not displaying the Somaliland flag correctly.
+
+Remove:
+
+* The large Somaliland flag
+* The Somaliland market badge
+* Any Somaliland flag graphic from the hero section
+
+The homepage hero should show only:
+
+* China
+* Türkiye
+* Dubai
+
+Keep:
+
+* Global Sourcing
+* Dark blue premium background
+* “Adduunka Ka Dalbo — Si Fudud oo Ammaan ah”
+* Browse Products as the primary button
+* Upload Image as the secondary button
+
+Do not redesign anything else.
+
+2. Uploaded image requests must appear in the customer’s orders
+
+When a logged-in customer uploads a product image, the admin receives it correctly, but the customer sees “Order not found” or no order in My Orders.
+
+Fix this completely.
+
+Every image-upload request submitted by a logged-in customer must:
+
+* Create a customer-visible order/request record
+* Be linked to the authenticated customer’s user ID
+* Appear immediately in My Orders
+* Show the same reference number received by email
+* Show uploaded images
+* Show date and time
+* Show status
+* Show customer message
+
+Use clear statuses such as:
+
+* Request received
+* Price being prepared
+* Offer sent
+* Awaiting customer approval
+* Purchased
+* In transit
+* Arrived in Hargeisa
+* Delivered
+
+The customer email link must open the correct order/request page.
+
+Fix the current “Order not found” problem by checking:
+
+* The ID used in the email link
+* Order reference versus internal database ID
+* Customer ownership/user ID
+* Route lookup
+* Guest request versus logged-in request
+
+Do not expose internal database UUIDs.
+
+Test:
+
+1. Log in as a customer.
+2. Upload a product image.
+3. Confirm admin receives it.
+4. Confirm customer sees it in My Orders.
+5. Open it from My Orders.
+6. Open it from the customer email link.
+7. Confirm no “Order not found” error.
+
+Do not change or remove existing products. I will restore any missing product images myself.
+
+Stop after these fixes and show the test results. Do not publish automatically.

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { authedFetch } from "@/lib/authed-fetch";
+import { supabase as supabaseClient } from "@/lib/supabase";
 import {
   Package, Plane, Ship, Zap, TrendingDown, CheckCircle2, ShieldCheck,
   ChevronRight, Shirt, Footprints, BriefcaseBusiness, Tv, Sofa,
@@ -133,7 +134,6 @@ const SOURCING_BADGES = [
   { flag: "🇨🇳", label: "China" },
   { flag: "🇹🇷", label: "Türkiye" },
   { flag: "🇦🇪", label: "Dubai" },
-  { flag: "🇸🇱", label: "Somaliland" },
   { flag: "🌍", label: "Global Sourcing" },
 ];
 
@@ -914,19 +914,40 @@ function ImageRequestSection({
     setIsSubmitting(true);
     try {
       const objectPaths = await Promise.all(previews.map((p) => uploadFile(p.file)));
-      const res = await fetch(`${BASE}api/orders`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          platform: "image",
-          customerPhone: phone.trim() || undefined,
-          customerNotes: message.trim() || undefined,
-          objectPaths,
-        }),
-      });
-      if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error((e as any).error || "Submission failed"); }
-      const { ref } = await res.json();
-      setSubmitted({ ref });
+
+      // Try authenticated endpoint first; fall back to guest route for unauthenticated
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      const token = sessionData.session?.access_token;
+
+      if (token) {
+        // Logged-in: use authenticated image-request endpoint (links order to user account)
+        const res = await fetch(`${BASE}api/orders/image-request`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({
+            customerNotes: [phone.trim() ? `Phone: ${phone.trim()}` : null, message.trim() || null].filter(Boolean).join("\n") || undefined,
+            objectPaths,
+          }),
+        });
+        if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error((body as any).error || "Submission failed"); }
+        const { ref } = await res.json();
+        setSubmitted({ ref });
+      } else {
+        // Guest: use public guest route
+        const res = await fetch(`${BASE}api/orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            platform: "image",
+            customerPhone: phone.trim() || undefined,
+            customerNotes: message.trim() || undefined,
+            objectPaths,
+          }),
+        });
+        if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error((body as any).error || "Submission failed"); }
+        const { ref } = await res.json();
+        setSubmitted({ ref });
+      }
     } catch (err: any) {
       toast.error(err?.message || "Khalad ayaa dhacay / Something went wrong. Please try again.");
     } finally { setIsSubmitting(false); }
@@ -1162,7 +1183,6 @@ export default function Home() {
           <nav className="hidden lg:flex items-center gap-0.5 text-sm font-medium">
             {[
               ["/gallery",             "Alaabta"],
-              ["/orders/new",          "Codso"],
               ["/start-your-business", "Bilow Ganacsiga"],
               ["/customers",           "Macaamiisha"],
               ["/agents-programme",    "Wakiillada"],
@@ -1223,7 +1243,6 @@ export default function Home() {
                   {[
                     ["/",                    "Hoyga",               "Home"],
                     ["/gallery",             "Alaabta",             "Products"],
-                    ["/gallery",             "Alaabta Raadi",       "Browse Products"],
                     ["/start-your-business", "Bilow Ganacsigaaga",  "Start Your Business"],
                     ["/customers",           "Macaamiisha",         "For Customers"],
                     ["/agents-programme",    "Wakiillada",          "Agents Programme"],
@@ -1293,34 +1312,14 @@ export default function Home() {
               {/* Left: copy */}
               <div className="flex-1">
 
-                {/* ── Top row on mobile: badges (left) + flag (right) ─────────── */}
-                <div className="flex items-start gap-3 mb-5">
-                  {/* Sourcing badges */}
-                  <div className="flex flex-wrap gap-2 flex-1">
-                    {SOURCING_BADGES.map((b) => (
-                      <span key={b.label}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${
-                          b.label === "Somaliland"
-                            ? "bg-amber-400/20 border-amber-400/60 text-amber-300 font-bold"
-                            : "bg-white/10 border-white/15 text-white/85"
-                        }`}>
-                        <span className="text-sm">{b.flag}</span>{b.label}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Somaliland flag — mobile only (desktop shows in right column) */}
-                  <div className="lg:hidden shrink-0 w-[160px] rounded-xl overflow-hidden border-2 border-white/25 shadow-2xl shadow-black/50">
-                    <div className="h-[50px] bg-[#4daa4d] flex items-center justify-center px-2">
-                      <span className="text-white text-[9px] font-bold leading-tight select-none text-center" dir="rtl">
-                        لا إله إلا الله محمد رسول الله
-                      </span>
-                    </div>
-                    <div className="h-[58px] bg-white flex items-center justify-center">
-                      <span className="text-black font-black leading-none select-none" style={{ fontSize: 50 }}>★</span>
-                    </div>
-                    <div className="h-[50px] bg-[#ce1126]" />
-                  </div>
+                {/* ── Sourcing badges ────────────────────────────────────────── */}
+                <div className="flex flex-wrap gap-2 mb-5">
+                  {SOURCING_BADGES.map((b) => (
+                    <span key={b.label}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white/85 text-xs font-medium">
+                      <span className="text-sm">{b.flag}</span>{b.label}
+                    </span>
+                  ))}
                 </div>
 
                 {/* ── Headline ──────────────────────────────────────────────── */}
@@ -1332,10 +1331,10 @@ export default function Home() {
                   Order from Around the World — Simply and Safely
                 </p>
                 <p className="text-white/70 text-sm leading-relaxed mb-1 mt-3">
-                  Ka hel alaab Shiinaha, Turkiga, Dubai, <span className="text-amber-400 font-semibold">Somaliland</span> iyo suuqyo kale.
+                  Ka hel alaab Shiinaha, Turkiga, Dubai, Somaliland iyo suuqyo kale.
                 </p>
                 <p className="text-white/45 text-xs leading-relaxed mb-7">
-                  Find products from China, Türkiye, Dubai, <span className="text-amber-400">Somaliland</span>, and other global markets.
+                  Find products from China, Türkiye, Dubai, Somaliland, and other global markets.
                 </p>
 
                 {/* ── Buttons — always stacked, full-width ──────────────────── */}
@@ -1368,21 +1367,8 @@ export default function Home() {
                 </div>
               </div>
 
-              {/* Right: Somaliland flag + stat cards (desktop only) */}
+              {/* Right: stat cards (desktop only) */}
               <div className="hidden lg:flex flex-col gap-3 shrink-0 w-72 items-center">
-                {/* Somaliland flag — large on desktop */}
-                <div className="w-full rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl shadow-black/50">
-                  <div className="h-[72px] bg-[#4daa4d] flex items-center justify-center px-3">
-                    <span className="text-white text-sm font-bold leading-tight select-none text-center" dir="rtl">
-                      لا إله إلا الله محمد رسول الله
-                    </span>
-                  </div>
-                  <div className="h-[88px] bg-white flex items-center justify-center">
-                    <span className="text-black font-black leading-none select-none" style={{ fontSize: 76 }}>★</span>
-                  </div>
-                  <div className="h-[72px] bg-[#ce1126]" />
-                </div>
-
                 {/* Stat cards */}
                 {[
                   { emoji: "📦", label: "Dalabyo la qabtay", sub: "Orders completed", val: "500+" },
@@ -1673,7 +1659,7 @@ export default function Home() {
               <div>
                 <h3 className="text-[10px] font-bold uppercase tracking-widest text-white/30 mb-3">Adeegyada / Services</h3>
                 <ul className="space-y-2">
-                  {[["/gallery","Alaabta"],["/orders/new","Codso Alaab"],["/become-agent","Noqo Wakiil"]].map(([h,l]) => (
+                  {[["/gallery","Alaabta"],["/become-agent","Noqo Wakiil"]].map(([h,l]) => (
                     <li key={h}><Link href={h} className="text-xs text-white/45 hover:text-white transition-colors">{l}</Link></li>
                   ))}
                 </ul>
