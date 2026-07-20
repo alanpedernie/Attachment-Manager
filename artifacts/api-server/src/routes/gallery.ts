@@ -571,6 +571,40 @@ ${phone ? `<strong>Taleefanka / Phone:</strong> ${phone}<br>` : ""}${email ? `<s
       }).catch(() => {});
     }
 
+    // Customer confirmation email (if email address is available)
+    if (email) {
+      sendTrackedEmail({
+        to: email,
+        subject: `Codsigaagu waa la helay — Inquiry received (${ref})`,
+        html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+<div style="background:#1e3a5f;padding:24px 32px;border-radius:12px 12px 0 0">
+  <h1 style="color:#fff;margin:0;font-size:20px">Codsigaagu waa la helay</h1>
+  <p style="color:#fbbf24;margin:4px 0 0;font-size:13px">Price inquiry received — ${ref}</p>
+</div>
+<div style="background:#fff;padding:28px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  <p style="color:#374151">Codsigaaga qiimaha alaabta waa la helay. Waxaan la xiriiri doonaa si aan u sheegsanno qiimaha.<br>
+  <em>Your price inquiry has been received. We will review it and send you a quotation shortly.</em></p>
+  <table cellpadding="6" style="border-collapse:collapse;width:100%;margin:16px 0;background:#f9fafb;border-radius:8px">
+    <tr><td style="color:#6b7280;width:130px;padding:8px 10px">Reference</td><td style="font-weight:bold;padding:8px 10px">${ref}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Product</td><td style="padding:8px 10px">${displayName}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Quantity</td><td style="padding:8px 10px">${qty}</td></tr>
+    ${size ? `<tr><td style="color:#6b7280;padding:8px 10px">Size</td><td style="padding:8px 10px">${size}</td></tr>` : ''}
+    ${color ? `<tr><td style="color:#6b7280;padding:8px 10px">Color</td><td style="padding:8px 10px">${color}</td></tr>` : ''}
+  </table>
+  <p style="color:#374151;font-size:14px">${contactConfirmation}</p>
+  <p style="margin-top:20px">
+    <a href="https://dalboiyofaido.com/track/${ref}" style="background:#1e3a5f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">La soco Codsigaaga — Track Inquiry</a>
+  </p>
+  <p style="color:#6b7280;font-size:13px;margin-top:24px;border-top:1px solid #f3f4f6;padding-top:16px">
+    Mahadsanid — Thank you,<br>Dalbo iyo Faa'iido &middot; <a href="https://dalboiyofaido.com">dalboiyofaido.com</a>
+  </p>
+</div>
+</div>`,
+        context: 'product_inquiry_customer',
+        orderId: order.id,
+      }).catch(() => {});
+    }
+
     res.json({ ok: true, ref, id: order.id, contactConfirmation });
   } catch (err) {
     console.error("Product inquiry error:", err);

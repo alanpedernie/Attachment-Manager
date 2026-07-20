@@ -59,10 +59,16 @@ export async function sendMail(options: {
     ? `"${process.env.SMTP_SENDER_NAME}" <${process.env.SMTP_USER}>`
     : process.env.SMTP_USER;
 
-  await transporter.sendMail({
+  const info = await transporter.sendMail({
     from,
     to: options.to,
     subject: options.subject,
     html: options.html,
   });
+
+  // Log successful delivery with the SMTP message ID as proof
+  logger.info(
+    { to: options.to, subject: options.subject, messageId: (info as any).messageId ?? 'unknown' },
+    '[mailer] ✉️ email delivered',
+  );
 }

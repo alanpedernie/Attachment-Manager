@@ -343,10 +343,11 @@ ${customerName ? `<strong>Customer:</strong> ${customerName}<br>` : ''}${custome
 
   res.status(201).json({ ...order, imageCount: 0 });
 
+  const orderRef = order.ref ?? `#${order.id.toString().padStart(5, '0')}`;
+
   // Fire-and-forget admin notification
   const adminEmail = process.env.SMTP_ADMIN_EMAIL;
   if (adminEmail) {
-    const orderRef = order.ref ?? `#${order.id.toString().padStart(5, '0')}`;
     sendTrackedEmail({
       to: adminEmail,
       subject: `🛒 New order ${orderRef} — ${order.productName ?? order.platform}`,
@@ -366,6 +367,35 @@ ${customerName ? `<strong>Customer:</strong> ${customerName}<br>` : ''}${custome
       orderId: order.id,
     }).catch(() => {});
   }
+
+  // Fire-and-forget customer order confirmation
+  sendTrackedEmail({
+    to: req.user.email,
+    subject: `Dalabkaagu waa la helay — Order received (${orderRef})`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+<div style="background:#1e3a5f;padding:24px 32px;border-radius:12px 12px 0 0">
+  <h1 style="color:#fff;margin:0;font-size:20px">Dalabkaagu waa la helay</h1>
+  <p style="color:#fbbf24;margin:4px 0 0;font-size:13px">Your order has been received — ${orderRef}</p>
+</div>
+<div style="background:#fff;padding:28px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  <p style="color:#374151">Dalabkaaga waa la helay. Waxaan la xiriiri doonaa si aan u diyaarinno qiimaha.<br>
+  <em>We have received your sourcing request and will prepare a quotation shortly.</em></p>
+  <table cellpadding="6" style="border-collapse:collapse;width:100%;margin:16px 0;background:#f9fafb;border-radius:8px">
+    <tr><td style="color:#6b7280;width:130px;padding:8px 10px">Order Ref</td><td style="font-weight:bold;padding:8px 10px">${orderRef}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Product</td><td style="padding:8px 10px">${order.productName ?? order.platform ?? '—'}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Quantity</td><td style="padding:8px 10px">${order.quantity}</td></tr>
+  </table>
+  <p style="margin-top:20px">
+    <a href="https://dalboiyofaido.com/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Fiiri Dalabkaaga — View Order</a>
+  </p>
+  <p style="color:#6b7280;font-size:13px;margin-top:24px;border-top:1px solid #f3f4f6;padding-top:16px">
+    Mahadsanid — Thank you,<br>Dalbo iyo Faa'iido &middot; <a href="https://dalboiyofaido.com">dalboiyofaido.com</a>
+  </p>
+</div>
+</div>`,
+    context: 'order_confirmation_customer',
+    orderId: order.id,
+  }).catch(() => {});
 });
 
 // GET /orders/:id - get order detail
@@ -819,7 +849,11 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
 
   const [payment] = await db
     .insert(paymentsTable)
-    .values({ ...parsed.data, orderId: params.data.id })
+    .values({
+      ...parsed.data,
+      orderId: params.data.id,
+      paymentDate: parsed.data.paymentDate ? new Date(parsed.data.paymentDate) : undefined,
+    })
     .returning();
 
   await db
@@ -829,19 +863,21 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
 
   res.status(201).json(payment);
 
+  // Shared values for both admin + customer emails
+  const payRef = order.ref ?? `#${order.id.toString().padStart(5, '0')}`;
+  const waDigits = parsed.data.senderPhone?.replace(/\D/g, '') ?? '';
+  const methodLabel = parsed.data.paymentMethod === 'business_zaad' ? 'Business ZAAD' : 'Private ZAAD';
+
   // Notify admin of payment submission
   const adminEmailPay = process.env.SMTP_ADMIN_EMAIL;
   if (adminEmailPay) {
-    const orderRef = order.ref ?? `#${order.id.toString().padStart(5, '0')}`;
-    const waDigits = parsed.data.senderPhone?.replace(/\D/g, '') ?? '';
-    const methodLabel = parsed.data.paymentMethod === 'business_zaad' ? 'Business ZAAD' : 'Private ZAAD';
     sendTrackedEmail({
       to: adminEmailPay,
-      subject: `💳 Payment submitted — ${orderRef} (${parsed.data.currency} ${parsed.data.amountSent})`,
+      subject: `💳 Payment submitted — ${payRef} (${parsed.data.currency} ${parsed.data.amountSent})`,
       html: `<h2>Payment Proof Submitted</h2>
-<p>A customer has submitted payment and is waiting for confirmation.</p>
+<p>A customer has submitted payment proof for review.</p>
 <table cellpadding="6" style="border-collapse:collapse;width:100%;max-width:500px">
-  <tr><td style="color:#666;width:160px">Order Ref</td><td><strong>${orderRef}</strong></td></tr>
+  <tr><td style="color:#666;width:160px">Order Ref</td><td><strong>${payRef}</strong></td></tr>
   <tr><td style="color:#666">Product</td><td>${order.productName ?? order.platform ?? '—'}</td></tr>
   <tr><td style="color:#666">Quantity</td><td>${order.quantity}</td></tr>
   <tr><td style="color:#666">Customer Email</td><td><a href="mailto:${req.user.email}">${req.user.email}</a></td></tr>
@@ -856,6 +892,36 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
       orderId: order.id,
     }).catch(() => {});
   }
+
+  // Customer acknowledgment — payment received, pending verification
+  sendTrackedEmail({
+    to: req.user.email,
+    subject: `Lacag-bixintii la helay — Payment received (${payRef})`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+<div style="background:#1e3a5f;padding:24px 32px;border-radius:12px 12px 0 0">
+  <h1 style="color:#fff;margin:0;font-size:20px">Lacag-bixintii la helay</h1>
+  <p style="color:#fbbf24;margin:4px 0 0;font-size:13px">Payment proof received — ${payRef}</p>
+</div>
+<div style="background:#fff;padding:28px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  <p style="color:#374151">Lacag-bixintaada waa la helay. Kooxdayadu waxay xaqiijin doontaa oo kuu ogeysiisan doontaa.<br>
+  <em>Your payment proof has been received. Our team will verify it and confirm shortly.</em></p>
+  <table cellpadding="6" style="border-collapse:collapse;width:100%;margin:16px 0;background:#f9fafb;border-radius:8px">
+    <tr><td style="color:#6b7280;width:130px;padding:8px 10px">Order Ref</td><td style="font-weight:bold;padding:8px 10px">${payRef}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Amount Sent</td><td style="font-weight:bold;padding:8px 10px">${parsed.data.amountSent} ${parsed.data.currency}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Transaction ID</td><td style="font-family:monospace;padding:8px 10px">${parsed.data.transactionId}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Method</td><td style="padding:8px 10px">${methodLabel}</td></tr>
+  </table>
+  <p style="margin-top:20px">
+    <a href="https://dalboiyofaido.com/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Fiiri Dalabkaaga — View Order</a>
+  </p>
+  <p style="color:#6b7280;font-size:13px;margin-top:24px;border-top:1px solid #f3f4f6;padding-top:16px">
+    Mahadsanid — Thank you,<br>Dalbo iyo Faa'iido &middot; <a href="https://dalboiyofaido.com">dalboiyofaido.com</a>
+  </p>
+</div>
+</div>`,
+    context: 'payment_submitted_customer',
+    orderId: order.id,
+  }).catch(() => {});
 });
 
 // POST /orders/:id/cancel

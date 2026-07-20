@@ -8,6 +8,8 @@ export const ordersTable = pgTable("orders", {
   customerId: text("customer_id"),
   // Linked gallery product (for product inquiry orders)
   productId: integer("product_id"),
+  // Slug of the gallery product linked to this order (for display on admin order page)
+  productSlug: text("product_slug"),
   // Human-readable reference: DYF-XXXX (generated after insert)
   ref: text("ref").unique(),
   // Guest customer details (populated when customerId is null)

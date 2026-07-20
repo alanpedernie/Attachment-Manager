@@ -97,10 +97,11 @@ router.post('/auth/register', async (req: Request, res: Response): Promise<void>
 
   res.status(201).json({ success: true });
 
+  const cleanEmail = (email as string).trim().toLowerCase();
+
   // Fire-and-forget: notify admin of new customer registration
   const adminEmail = process.env.SMTP_ADMIN_EMAIL;
   if (adminEmail) {
-    const cleanEmail = (email as string).trim().toLowerCase();
     sendTrackedEmail({
       to: adminEmail,
       subject: `🆕 New customer registered — ${cleanEmail}`,
@@ -114,6 +115,35 @@ router.post('/auth/register', async (req: Request, res: Response): Promise<void>
       context: 'customer_registered',
     }).catch(() => {});
   }
+
+  // Fire-and-forget: send welcome email to the new customer
+  sendTrackedEmail({
+    to: cleanEmail,
+    subject: `Ku soo dhawow Dalbo iyo Faa'iido — Welcome!`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+<div style="background:#1e3a5f;padding:24px 32px;border-radius:12px 12px 0 0">
+  <h1 style="color:#fff;margin:0;font-size:22px">Ku soo dhawow — Welcome!</h1>
+  <p style="color:#fbbf24;margin:4px 0 0;font-size:14px">Dalbo iyo Faa'iido</p>
+</div>
+<div style="background:#fff;padding:28px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  <p style="color:#374151">Akoonkaagu si guul leh ayaa loo furay. Hadda waxaad awoodaa inaad:<br>
+  <em>Your account has been created. You can now:</em></p>
+  <ul style="color:#374151;line-height:2">
+    <li>Sawirka alaabta soo gudbi / Upload a product photo for sourcing</li>
+    <li>Alaabta daawo oo qiimaha weydii / Browse the gallery and request a quote</li>
+    <li>Dalabkaaga la sooco / Track your orders</li>
+  </ul>
+  <p style="margin-top:20px">
+    <a href="https://dalboiyofaido.com/gallery" style="background:#1e3a5f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Daawo Alaabta — Browse Products</a>
+  </p>
+  <p style="color:#6b7280;font-size:13px;margin-top:24px;border-top:1px solid #f3f4f6;padding-top:16px">
+    Mahadsanid — Thank you for choosing Dalbo iyo Faa'iido<br>
+    <a href="https://dalboiyofaido.com">dalboiyofaido.com</a>
+  </p>
+</div>
+</div>`,
+    context: 'welcome_email',
+  }).catch(() => {});
 });
 
 // GET /auth/user — return current user (with role) from our DB

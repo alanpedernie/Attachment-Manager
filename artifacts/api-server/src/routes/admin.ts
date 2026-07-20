@@ -264,13 +264,13 @@ router.patch("/admin/orders/:id", async (req, res): Promise<void> => {
       },
       in_transit: {
         subjectSo: 'Alaabta socota', subjectEn: 'Order in transit',
-        bodySo: 'Alaabta dalabkaaga ayaa socota. Waxay u socotaa Muqdisho.',
-        bodyEn: 'Your order is now in transit and on its way to Mogadishu.',
+        bodySo: 'Alaabta dalabkaaga ayaa socota. Waxay u socotaa Hargeysa.',
+        bodyEn: 'Your order is now in transit and on its way to Hargeisa.',
       },
       arrived: {
-        subjectSo: 'Alaabta la gaadhay', subjectEn: 'Order arrived',
-        bodySo: 'Alaabta dalabkaaga waxay gaadhay Muqdisho. Gaadsiinta ayaa xiga.',
-        bodyEn: 'Your order has arrived. We will arrange delivery shortly.',
+        subjectSo: 'Alaabta waxay gaadhay Hargeysa', subjectEn: 'Order arrived in Hargeisa',
+        bodySo: 'Warka fiican! Alaabta dalabkaaga waxay gaadhay Hargeysa. Gaadsiinta ayaa xiga — waxaan kula soo xiriiri doonaa.',
+        bodyEn: 'Great news! Your order has arrived in Hargeisa. We will arrange delivery and contact you shortly.',
       },
       customs: {
         subjectSo: 'Kastam', subjectEn: 'Order at customs',
@@ -414,6 +414,44 @@ router.patch("/admin/orders/:id/payment/verify", async (req, res): Promise<void>
     .where(eq(ordersTable.id, params.data.id));
 
   res.json(payment);
+
+  // Customer notification: payment confirmed
+  const [verifyCustomer] = await db
+    .select({ email: usersTable.email, firstName: usersTable.firstName })
+    .from(ordersTable)
+    .innerJoin(usersTable, eq(ordersTable.customerId, usersTable.id))
+    .where(eq(ordersTable.id, params.data.id));
+
+  if (verifyCustomer?.email) {
+    const orderRef = `#${params.data.id.toString().padStart(5, '0')}`;
+    sendTrackedEmail({
+      to: verifyCustomer.email,
+      subject: `Lacag-bixintii la xaqiijiyay — Payment confirmed (${orderRef})`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+<div style="background:#059669;padding:24px 32px;border-radius:12px 12px 0 0">
+  <h1 style="color:#fff;margin:0;font-size:20px">✅ Lacag-bixintii la xaqiijiyay!</h1>
+  <p style="color:#d1fae5;margin:4px 0 0;font-size:13px">Payment confirmed — ${orderRef}</p>
+</div>
+<div style="background:#fff;padding:28px 32px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 12px 12px">
+  <p style="color:#374151">Lacag-bixintaada si guul leh ayaa loo xaqiijiyay! Dalabkaaga hadda waxaan bilaabi doonaa.<br>
+  <em>Your payment has been confirmed! We will now begin processing and sourcing your order.</em></p>
+  <table cellpadding="6" style="border-collapse:collapse;width:100%;margin:16px 0;background:#f9fafb;border-radius:8px">
+    <tr><td style="color:#6b7280;width:130px;padding:8px 10px">Order Ref</td><td style="font-weight:bold;padding:8px 10px">${orderRef}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Amount</td><td style="padding:8px 10px">${payment.amountSent} ${payment.currency}</td></tr>
+    <tr><td style="color:#6b7280;padding:8px 10px">Status</td><td style="color:#059669;font-weight:bold;padding:8px 10px">Payment Confirmed ✓</td></tr>
+  </table>
+  <p style="margin-top:20px">
+    <a href="https://dalboiyofaido.com/orders/${params.data.id}" style="background:#1e3a5f;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block">Fiiri Dalabkaaga — View Order</a>
+  </p>
+  <p style="color:#6b7280;font-size:13px;margin-top:24px;border-top:1px solid #f3f4f6;padding-top:16px">
+    Mahadsanid — Thank you,<br>Dalbo iyo Faa'iido &middot; <a href="https://dalboiyofaido.com">dalboiyofaido.com</a>
+  </p>
+</div>
+</div>`,
+      context: 'payment_verified_customer',
+      orderId: params.data.id,
+    }).catch(() => {});
+  }
 });
 
 // PATCH /admin/orders/:id/payment/partial — mark as partial payment with remaining balance
