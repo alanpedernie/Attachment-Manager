@@ -5,6 +5,7 @@ import { paymentSettingsTable, whatsappContactsTable } from "@workspace/db";
 import {
   UpdatePaymentSettingsBody,
 } from "@workspace/api-zod";
+import { sendTrackedEmail } from '../lib/send-tracked-email.js';
 
 const router: IRouter = Router();
 
@@ -175,6 +176,41 @@ router.put("/admin/settings/whatsapp-contacts/:id", async (req, res): Promise<vo
     .returning();
   if (!updated) { res.status(404).json({ error: "Contact not found" }); return; }
   res.json(updated);
+});
+
+// ─── POST /contact — Contact form submission ──────────────────────────────────
+router.post("/contact", async (req, res): Promise<void> => {
+  const { name, email, phone, subject, message } = req.body as {
+    name?: string; email?: string; phone?: string; subject?: string; message?: string;
+  };
+
+  if (!name?.trim() || !email?.trim() || !subject?.trim() || !message?.trim()) {
+    res.status(400).json({ error: "Name, email, subject, and message are required." });
+    return;
+  }
+
+  const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmail) {
+    const waDigits = phone?.replace(/\D/g, '') ?? '';
+    await sendTrackedEmail({
+      to: adminEmail,
+      subject: `📬 Contact Form: ${subject} — ${name.trim()}`,
+      html: `<h2>Contact Form Submission</h2>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;max-width:480px">
+  <tr><td style="color:#666;width:140px">Name</td><td><strong>${name.trim()}</strong></td></tr>
+  <tr><td style="color:#666">Email</td><td><a href="mailto:${email.trim()}">${email.trim()}</a></td></tr>
+  ${phone?.trim() ? `<tr><td style="color:#666">Phone / WhatsApp</td><td>${phone.trim()}${waDigits ? ` &nbsp;<a href="https://wa.me/${waDigits}">WhatsApp ↗</a>` : ''}</td></tr>` : ''}
+  <tr><td style="color:#666">Subject</td><td>${subject.trim()}</td></tr>
+</table>
+<div style="margin-top:12px;padding:12px 14px;background:#f8f8f8;border-left:3px solid #ddd;border-radius:4px;color:#333;line-height:1.6">
+  ${message.trim().replace(/\n/g, '<br>')}
+</div>
+<p style="margin-top:16px"><a href="mailto:${email.trim()}?subject=Re: ${encodeURIComponent(subject.trim())}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Reply to ${name.trim()} →</a></p>`,
+      context: 'contact_form',
+    });
+  }
+
+  res.json({ ok: true });
 });
 
 export default router;

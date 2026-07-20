@@ -28,16 +28,29 @@ function useWaContacts() {
 
 export default function Contact() {
   const [submitted, setSubmitted] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [sending, setSending] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", message: "" });
   const { data: waContacts = [], isLoading: waLoading } = useWaContacts();
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitted(true);
+    setSending(true);
+    try {
+      await fetch(`${BASE}api/contact`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+    } catch {
+      // Non-fatal — show success regardless so the user isn't left stuck
+    } finally {
+      setSending(false);
+      setSubmitted(true);
+    }
   }
 
   return (
@@ -196,6 +209,19 @@ export default function Contact() {
                       className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
                     />
                   </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-foreground mb-1.5">
+                      Taleefanka / WhatsApp <span className="text-muted-foreground font-normal">(optional)</span>
+                    </label>
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={form.phone}
+                      onChange={handleChange}
+                      placeholder="+252 63 xxxxxxx"
+                      className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -234,8 +260,12 @@ export default function Contact() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full bg-[hsl(221,60%,22%)] hover:bg-[hsl(221,60%,18%)] text-white font-bold h-11">
-                  Dir Farrintaada — Send Message
+                <Button
+                  type="submit"
+                  disabled={sending}
+                  className="w-full bg-[hsl(221,60%,22%)] hover:bg-[hsl(221,60%,18%)] text-white font-bold h-11 disabled:opacity-60"
+                >
+                  {sending ? "Diraya… / Sending…" : "Dir Farrintaada — Send Message"}
                 </Button>
               </form>
             )}

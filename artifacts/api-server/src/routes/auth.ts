@@ -2,6 +2,7 @@ import { Router, type IRouter, type Request, type Response } from 'express';
 import { db, usersTable } from '@workspace/db';
 import { eq } from 'drizzle-orm';
 import { GetCurrentAuthUserResponse } from '@workspace/api-zod';
+import { sendTrackedEmail } from '../lib/send-tracked-email.js';
 
 const router: IRouter = Router();
 
@@ -95,6 +96,24 @@ router.post('/auth/register', async (req: Request, res: Response): Promise<void>
   }
 
   res.status(201).json({ success: true });
+
+  // Fire-and-forget: notify admin of new customer registration
+  const adminEmail = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmail) {
+    const cleanEmail = (email as string).trim().toLowerCase();
+    sendTrackedEmail({
+      to: adminEmail,
+      subject: `🆕 New customer registered — ${cleanEmail}`,
+      html: `<h2>New Customer Registration</h2>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;max-width:480px">
+  <tr><td style="color:#666;width:140px">Email</td><td><a href="mailto:${cleanEmail}">${cleanEmail}</a></td></tr>
+  ${agentCode ? `<tr><td style="color:#666">Agent Referral</td><td><strong>${agentCode}</strong></td></tr>` : ''}
+  <tr><td style="color:#666">Registered At</td><td>${new Date().toUTCString()}</td></tr>
+</table>
+<p style="margin-top:16px"><a href="https://dalboiyofaido.com/admin" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open Admin Panel →</a></p>`,
+      context: 'customer_registered',
+    }).catch(() => {});
+  }
 });
 
 // GET /auth/user — return current user (with role) from our DB

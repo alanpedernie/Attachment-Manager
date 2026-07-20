@@ -346,15 +346,22 @@ ${customerName ? `<strong>Customer:</strong> ${customerName}<br>` : ''}${custome
   // Fire-and-forget admin notification
   const adminEmail = process.env.SMTP_ADMIN_EMAIL;
   if (adminEmail) {
+    const orderRef = order.ref ?? `#${order.id.toString().padStart(5, '0')}`;
     sendTrackedEmail({
       to: adminEmail,
-      subject: `New order #${order.id.toString().padStart(5,'0')} — ${order.productName ?? order.platform}`,
-      html: `<p>A new sourcing request has been submitted.</p>
-<p><strong>Order:</strong> #${order.id.toString().padStart(5,'0')}<br>
-<strong>Product:</strong> ${order.productName ?? '—'}<br>
-<strong>Platform:</strong> ${order.platform}<br>
-<strong>Quantity:</strong> ${order.quantity}</p>
-<p>Log in to review it: <a href="https://dalboiyofaido.com/admin/orders/${order.id}">View Order</a></p>`,
+      subject: `🛒 New order ${orderRef} — ${order.productName ?? order.platform}`,
+      html: `<h2>New Sourcing Order</h2>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;max-width:500px">
+  <tr><td style="color:#666;width:140px">Order Ref</td><td><strong>${orderRef}</strong></td></tr>
+  <tr><td style="color:#666">Customer Email</td><td><a href="mailto:${req.user.email}">${req.user.email}</a></td></tr>
+  <tr><td style="color:#666">Product</td><td>${order.productName ?? '—'}</td></tr>
+  <tr><td style="color:#666">Platform</td><td>${order.platform}</td></tr>
+  <tr><td style="color:#666">Quantity</td><td>${order.quantity}</td></tr>
+  ${(order as any).color ? `<tr><td style="color:#666">Color</td><td>${(order as any).color}</td></tr>` : ''}
+  ${(order as any).size ? `<tr><td style="color:#666">Size</td><td>${(order as any).size}</td></tr>` : ''}
+  ${(order as any).customerNotes ? `<tr><td style="color:#666">Notes</td><td>${(order as any).customerNotes}</td></tr>` : ''}
+</table>
+<p style="margin-top:16px"><a href="https://dalboiyofaido.com/admin/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Review Order →</a></p>`,
       context: 'order_submitted',
       orderId: order.id,
     }).catch(() => {});
@@ -821,6 +828,34 @@ router.post("/orders/:id/payment", async (req, res): Promise<void> => {
     .where(eq(ordersTable.id, params.data.id));
 
   res.status(201).json(payment);
+
+  // Notify admin of payment submission
+  const adminEmailPay = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmailPay) {
+    const orderRef = order.ref ?? `#${order.id.toString().padStart(5, '0')}`;
+    const waDigits = parsed.data.senderPhone?.replace(/\D/g, '') ?? '';
+    const methodLabel = parsed.data.paymentMethod === 'business_zaad' ? 'Business ZAAD' : 'Private ZAAD';
+    sendTrackedEmail({
+      to: adminEmailPay,
+      subject: `💳 Payment submitted — ${orderRef} (${parsed.data.currency} ${parsed.data.amountSent})`,
+      html: `<h2>Payment Proof Submitted</h2>
+<p>A customer has submitted payment and is waiting for confirmation.</p>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;max-width:500px">
+  <tr><td style="color:#666;width:160px">Order Ref</td><td><strong>${orderRef}</strong></td></tr>
+  <tr><td style="color:#666">Product</td><td>${order.productName ?? order.platform ?? '—'}</td></tr>
+  <tr><td style="color:#666">Quantity</td><td>${order.quantity}</td></tr>
+  <tr><td style="color:#666">Customer Email</td><td><a href="mailto:${req.user.email}">${req.user.email}</a></td></tr>
+  <tr><td style="color:#666">Sender Name</td><td><strong>${parsed.data.senderName ?? '—'}</strong></td></tr>
+  <tr><td style="color:#666">ZAAD Phone</td><td>${parsed.data.senderPhone ?? '—'}${waDigits ? ` &nbsp;<a href="https://wa.me/${waDigits}">WhatsApp ↗</a>` : ''}</td></tr>
+  <tr><td style="color:#666">Amount Sent</td><td><strong>${parsed.data.amountSent} ${parsed.data.currency}</strong></td></tr>
+  <tr><td style="color:#666">Payment Method</td><td>${methodLabel}</td></tr>
+  <tr><td style="color:#666">Transaction ID</td><td><code style="background:#f4f4f4;padding:2px 6px;border-radius:4px">${parsed.data.transactionId}</code></td></tr>
+</table>
+<p style="margin-top:16px"><a href="https://dalboiyofaido.com/admin/orders/${order.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Verify Payment →</a></p>`,
+      context: 'payment_submitted',
+      orderId: order.id,
+    }).catch(() => {});
+  }
 });
 
 // POST /orders/:id/cancel
@@ -889,6 +924,33 @@ router.post("/orders/:id/cancel", async (req, res): Promise<void> => {
     cancelledAt: cancelledAt,
     requestOnly: !isFinalCancel,
   });
+
+  // Notify admin of cancellation
+  const adminEmailCancel = process.env.SMTP_ADMIN_EMAIL;
+  if (adminEmailCancel && updated) {
+    const orderRef = updated.ref ?? `#${params.data.id.toString().padStart(5, '0')}`;
+    const isRequest = newStatus === 'cancellation_requested';
+    sendTrackedEmail({
+      to: adminEmailCancel,
+      subject: `${isRequest ? '⚠️ Cancellation Requested' : '❌ Order Cancelled'} — ${orderRef}`,
+      html: `<h2>${isRequest ? 'Cancellation Requested' : 'Order Cancelled'}</h2>
+<p>${isRequest
+  ? 'A customer has requested to cancel their order. Please review and confirm or contact them.'
+  : 'An order has been cancelled.'}</p>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;max-width:500px">
+  <tr><td style="color:#666;width:160px">Order Ref</td><td><strong>${orderRef}</strong></td></tr>
+  <tr><td style="color:#666">Product</td><td>${updated.productName ?? updated.platform ?? '—'}</td></tr>
+  <tr><td style="color:#666">Customer Email</td><td><a href="mailto:${req.user.email}">${req.user.email}</a></td></tr>
+  <tr><td style="color:#666">Reason</td><td>${parsed.data.reason ?? '—'}</td></tr>
+  ${parsed.data.note ? `<tr><td style="color:#666">Note</td><td>${parsed.data.note}</td></tr>` : ''}
+  <tr><td style="color:#666">Previous Status</td><td>${order.status}</td></tr>
+  <tr><td style="color:#666;color:${hasPayment ? '#c0392b' : '#666'}">Had Payment</td><td>${hasPayment ? '<strong style="color:#c0392b">⚠️ Yes — check if refund is needed</strong>' : 'No'}</td></tr>
+</table>
+<p style="margin-top:16px"><a href="https://dalboiyofaido.com/admin/orders/${params.data.id}" style="background:#1e3a5f;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">View Order →</a></p>`,
+      context: 'order_cancelled',
+      orderId: params.data.id,
+    }).catch(() => {});
+  }
 });
 
 // GET /orders/my-agent - get agent assigned to current customer
