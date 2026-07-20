@@ -1292,16 +1292,38 @@ export default function Home() {
             <div className="flex flex-col lg:flex-row lg:items-center lg:gap-12">
               {/* Left: copy */}
               <div className="flex-1">
-                {/* Sourcing badges */}
-                <div className="flex flex-wrap gap-2 mb-5">
-                  {SOURCING_BADGES.map((b) => (
-                    <span key={b.label}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-white/85 text-xs font-medium">
-                      <span className="text-sm">{b.flag}</span>{b.label}
-                    </span>
-                  ))}
+
+                {/* ── Top row on mobile: badges (left) + flag (right) ─────────── */}
+                <div className="flex items-start gap-3 mb-5">
+                  {/* Sourcing badges */}
+                  <div className="flex flex-wrap gap-2 flex-1">
+                    {SOURCING_BADGES.map((b) => (
+                      <span key={b.label}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-medium ${
+                          b.label === "Somaliland"
+                            ? "bg-amber-400/20 border-amber-400/60 text-amber-300 font-bold"
+                            : "bg-white/10 border-white/15 text-white/85"
+                        }`}>
+                        <span className="text-sm">{b.flag}</span>{b.label}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Somaliland flag — mobile only (desktop shows in right column) */}
+                  <div className="lg:hidden shrink-0 w-[160px] rounded-xl overflow-hidden border-2 border-white/25 shadow-2xl shadow-black/50">
+                    <div className="h-[50px] bg-[#4daa4d] flex items-center justify-center px-2">
+                      <span className="text-white text-[9px] font-bold leading-tight select-none text-center" dir="rtl">
+                        لا إله إلا الله محمد رسول الله
+                      </span>
+                    </div>
+                    <div className="h-[58px] bg-white flex items-center justify-center">
+                      <span className="text-black font-black leading-none select-none" style={{ fontSize: 50 }}>★</span>
+                    </div>
+                    <div className="h-[50px] bg-[#ce1126]" />
+                  </div>
                 </div>
 
+                {/* ── Headline ──────────────────────────────────────────────── */}
                 <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-[1.1] tracking-tight mb-2">
                   Adduunka Ka Dalbo —<br />
                   <span className="text-amber-400">Si Fudud oo Ammaan ah</span>
@@ -1310,19 +1332,20 @@ export default function Home() {
                   Order from Around the World — Simply and Safely
                 </p>
                 <p className="text-white/70 text-sm leading-relaxed mb-1 mt-3">
-                  Ka hel alaab Shiinaha, Turkiga, Dubai, Somaliland iyo suuqyo kale.
+                  Ka hel alaab Shiinaha, Turkiga, Dubai, <span className="text-amber-400 font-semibold">Somaliland</span> iyo suuqyo kale.
                 </p>
                 <p className="text-white/45 text-xs leading-relaxed mb-7">
-                  Find products from China, Türkiye, Dubai, Somaliland, and other global markets.
+                  Find products from China, Türkiye, Dubai, <span className="text-amber-400">Somaliland</span>, and other global markets.
                 </p>
 
-                <div className="flex flex-col sm:flex-row gap-3">
+                {/* ── Buttons — always stacked, full-width ──────────────────── */}
+                <div className="flex flex-col gap-3">
                   {/* Primary: browse products */}
                   <Button asChild size="lg"
-                    className="bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-full shadow-lg shadow-amber-400/25 hover:scale-[1.02] transition-transform text-sm">
+                    className="w-full bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-2xl shadow-lg shadow-amber-400/25 hover:scale-[1.01] transition-transform text-sm justify-center">
                     <Link href="/gallery">
                       <Package className="mr-2 h-4 w-4" />
-                      Browse Products / Daawo Alaabta
+                      Daawo Alaabta / Browse Products
                     </Link>
                   </Button>
 
@@ -1330,48 +1353,34 @@ export default function Home() {
                   <Button
                     size="lg"
                     type="button"
-                    variant="outline"
                     onClick={() => setImgReqOpen(true)}
-                    className="bg-white/10 border-white/25 text-white hover:bg-white/20 font-semibold h-12 px-6 rounded-full text-sm"
+                    className="w-full bg-transparent border border-white/30 text-white hover:bg-white/10 font-semibold h-12 px-6 rounded-2xl text-sm justify-center"
                   >
                     <Camera className="mr-2 h-4 w-4" />
                     Soo Gudbi Sawir / Upload Image
                   </Button>
                 </div>
 
-                <p className="text-white/45 text-xs mt-2">
-                  Can&apos;t find what you need? Upload a product image and we&apos;ll source it for you.
-                </p>
-
-                <div className="flex items-center gap-4 mt-5 text-white/40 text-[11px]">
-                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" />Qiime cad / Transparent pricing</span>
-                  <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-emerald-400" />Kharash qarsoon ma jiro / No hidden costs</span>
+                <div className="flex items-center gap-3 mt-5 pt-4 border-t border-white/10 text-white/45 text-[11px]">
+                  <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />Qiime cad / Transparent pricing</span>
+                  <span className="text-white/20">|</span>
+                  <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />Kharash qarsoon ma jiro / No hidden costs</span>
                 </div>
               </div>
 
-              {/* Right: Somaliland flag hero + stat cards (desktop only) */}
-              <div className="hidden lg:flex flex-col gap-3 shrink-0 w-64 items-center">
-                {/* Somaliland flag visual — correct colors and symbols */}
-                <div className="w-full rounded-2xl overflow-hidden border border-white/20 shadow-xl shadow-black/30">
-                  <div className="flex flex-col">
-                    {/* Green stripe with Arabic shahada */}
-                    <div className="h-12 bg-[#4daa4d] flex items-center justify-center">
-                      <span className="text-white text-xs font-bold leading-none select-none tracking-wide" dir="rtl">
-                        لا إله إلا الله محمد رسول الله
-                      </span>
-                    </div>
-                    {/* White stripe with black star */}
-                    <div className="h-14 bg-white flex items-center justify-center">
-                      <span className="text-black text-5xl font-black leading-none select-none">★</span>
-                    </div>
-                    {/* Red stripe */}
-                    <div className="h-12 bg-[#e03434]" />
+              {/* Right: Somaliland flag + stat cards (desktop only) */}
+              <div className="hidden lg:flex flex-col gap-3 shrink-0 w-72 items-center">
+                {/* Somaliland flag — large on desktop */}
+                <div className="w-full rounded-2xl overflow-hidden border-2 border-white/25 shadow-2xl shadow-black/50">
+                  <div className="h-[72px] bg-[#4daa4d] flex items-center justify-center px-3">
+                    <span className="text-white text-sm font-bold leading-tight select-none text-center" dir="rtl">
+                      لا إله إلا الله محمد رسول الله
+                    </span>
                   </div>
-                  {/* Bottom label */}
-                  <div className="bg-[#1e2d5a]/80 py-2 text-center">
-                    <span className="text-white font-extrabold text-sm tracking-wide">🇸🇱 Somaliland</span>
-                    <span className="text-white/60 text-xs ml-2">Direct Sourcing</span>
+                  <div className="h-[88px] bg-white flex items-center justify-center">
+                    <span className="text-black font-black leading-none select-none" style={{ fontSize: 76 }}>★</span>
                   </div>
+                  <div className="h-[72px] bg-[#ce1126]" />
                 </div>
 
                 {/* Stat cards */}
