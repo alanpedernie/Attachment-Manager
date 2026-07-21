@@ -4,12 +4,14 @@ import {
   RequestUploadUrlResponse,
 } from '@workspace/api-zod';
 import { Router, type IRouter, type Request, type Response } from 'express';
+import { eq, and, or, sql } from 'drizzle-orm';
 
 import { ObjectPermission } from '../lib/objectAcl';
 import {
   ObjectNotFoundError,
   ObjectStorageService,
 } from '../lib/objectStorage';
+import { db, orderImagesTable, ordersTable, agentProfilesTable } from '@workspace/db';
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -134,11 +136,45 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
     // Admins and staff bypass per-object ACL checks.
     const role = (req as any).user?.role ?? '';
     if (role !== 'admin' && role !== 'staff') {
-      const canAccess = await objectStorageService.canAccessObjectEntity({
-        userId: (req as any).user.id,
+      const userId = (req as any).user.id as string;
+
+      // Primary: ACL policy metadata on the object (set at upload time when available)
+      let canAccess = await objectStorageService.canAccessObjectEntity({
+        userId,
         objectFile,
         requestedPermission: ObjectPermission.READ,
       });
+
+      // Fallback: DB-based check — images uploaded via presigned PUT URLs have no ACL
+      // metadata. Grant access if this object belongs to an order the user is party to.
+      if (!canAccess) {
+        const [linked] = await db
+          .select({ id: ordersTable.id })
+          .from(orderImagesTable)
+          .innerJoin(ordersTable, eq(ordersTable.id, orderImagesTable.orderId))
+          .where(
+            and(
+              eq(orderImagesTable.objectPath, objectPath),
+              or(
+                // Customer who created/owns the order
+                eq(ordersTable.customerId, userId),
+                // Guest order later linked to this account
+                eq(ordersTable.linkedUserId, userId),
+                // International sourcing partner assigned to the order
+                eq(ordersTable.ispId, userId),
+                // Local agent assigned to the order (via agent_profiles join)
+                sql`EXISTS (
+                  SELECT 1 FROM agent_profiles ap
+                  WHERE ap.id = ${ordersTable.assistedByAgentId}
+                    AND ap.user_id = ${userId}
+                )`,
+              ),
+            ),
+          )
+          .limit(1);
+        canAccess = !!linked;
+      }
+
       if (!canAccess) {
         res.status(403).json({ error: 'Forbidden' });
         return;

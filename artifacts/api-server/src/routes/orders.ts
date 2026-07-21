@@ -97,11 +97,19 @@ router.post("/orders/image-request", async (req: any, res) => {
     const ref = makeRef(order.id);
     await db.update(ordersTable).set({ ref }).where(eq(ordersTable.id, order.id));
 
-    // Attach uploaded images
+    // Attach uploaded images + set ACL owner so the customer can access them
     if (objectPaths.length > 0) {
       await db.insert(orderImagesTable).values(
         objectPaths.map((p) => ({ orderId: order.id, objectPath: p, uploadedBy: "customer" }))
       );
+      // Fire-and-forget: tag each object with the owner so the ACL check passes directly.
+      // Even if this fails, the DB-fallback in GET /storage/objects/* covers access.
+      for (const p of objectPaths) {
+        objectStorageService.trySetObjectEntityAclPolicy(p, {
+          owner: req.user.id,
+          visibility: "private",
+        }).catch(() => {});
+      }
     }
 
     // Notify admin (fire-and-forget)
