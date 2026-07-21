@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Redirect, useLocation } from "wouter";
+import { Link, Redirect, useLocation, useSearch } from "wouter";
 import { Loader2, Eye, EyeOff, CheckCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,7 @@ export default function Register() {
   // All hooks must be unconditional and at the top — Rules of Hooks.
   const { register, user, isLoading } = useAuth();
   const [, setLocation] = useLocation();
+  const search = useSearch();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -23,10 +24,13 @@ export default function Register() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registered, setRegistered] = useState(false);
 
-  // Already authenticated — go straight to the right dashboard.
+  const nextPath = new URLSearchParams(search).get("next") || null;
+
+  // Already authenticated — honour ?next= then fall back to role dashboard.
   // (placed after all hooks to avoid hook-order violations)
   if (!isLoading && user) {
-    return <Redirect to={getPostLoginPath(user.role)} />;
+    const dest = nextPath && nextPath.startsWith("/") ? nextPath : getPostLoginPath(user.role);
+    return <Redirect to={dest} />;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -66,8 +70,9 @@ export default function Register() {
         }
       }
 
-      // Customers always land on the dashboard after registration
-      setLocation("/dashboard");
+      // Honour ?next= (e.g. from product save prompt) — otherwise go to dashboard
+      const dest = nextPath && nextPath.startsWith("/") ? nextPath : "/dashboard";
+      setLocation(dest);
     } catch (err) {
       const raw = err instanceof Error ? err.message : "";
       // Map known Supabase / server error strings to bilingual messages

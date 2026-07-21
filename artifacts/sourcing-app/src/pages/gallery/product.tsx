@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { WhatsAppPicker } from "@/components/WhatsAppPicker";
 import { Link, useRoute, useSearch } from "wouter";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -446,13 +446,16 @@ export default function GalleryProductPage() {
   const [addedToCart, setAddedToCart] = useState(false);
 
   const { data: productData, isLoading, error } = useQuery<{ product: Product; isAdminPreview?: boolean }>({
-    queryKey: ["gallery-product", slug, isPreviewMode && isAdmin],
+    // Include user?.id so query refetches (and isFavorited updates) when the user logs in
+    queryKey: ["gallery-product", slug, isPreviewMode && isAdmin, user?.id ?? null],
     queryFn: async () => {
       const url = isPreviewMode && isAdmin
         ? `${import.meta.env.BASE_URL}api/gallery/${slug}/preview`
         : `${import.meta.env.BASE_URL}api/gallery/${slug}`;
-      const fetchFn = isPreviewMode && isAdmin ? authedFetch : fetch;
-      const res = await fetchFn(url);
+      // Always use authedFetch — it attaches the Bearer token when available so the server
+      // can return the correct isFavorited state for logged-in users. When the user is not
+      // logged in, authedFetch simply omits the Authorization header (graceful degradation).
+      const res = await authedFetch(url);
       if (!res.ok) throw new Error("Product not found");
       const json = await res.json();
       const product = json.product ?? json;
@@ -503,6 +506,10 @@ export default function GalleryProductPage() {
     enabled: !!product?.category,
   });
 
+  const PENDING_SAVE_KEY = "pendingSaveProductId";
+  // Track if we've already attempted to auto-apply the pending save this session
+  const pendingSaveApplied = useRef(false);
+
   const favoriteMutation = useMutation({
     mutationFn: async ({ id, isFavorited }: { id: string; isFavorited: boolean }) => {
       const method = isFavorited ? "DELETE" : "POST";
@@ -512,18 +519,39 @@ export default function GalleryProductPage() {
     },
     onSuccess: (nowFavorited) => {
       queryClient.setQueryData(
-        ["gallery-product", slug, isPreviewMode && isAdmin],
+        ["gallery-product", slug, isPreviewMode && isAdmin, user?.id ?? null],
         (old: { product: Product; isAdminPreview?: boolean } | undefined) =>
           old ? { ...old, product: { ...old.product, isFavorited: nowFavorited } } : old
       );
+      // Clear pending save after successful auto-apply
+      localStorage.removeItem(PENDING_SAVE_KEY);
     },
     onError: () => toast.error("Khalad ayaa dhacay / Something went wrong"),
   });
+
+  // After login, auto-apply a pending save if this product matches the stored ID
+  useEffect(() => {
+    if (!user || !product || pendingSaveApplied.current || favoriteMutation.isPending) return;
+    const pendingId = localStorage.getItem(PENDING_SAVE_KEY);
+    if (!pendingId || pendingId !== String(product.id)) return;
+    // Already saved — just clear the pending flag
+    if (product.isFavorited) {
+      localStorage.removeItem(PENDING_SAVE_KEY);
+      pendingSaveApplied.current = true;
+      return;
+    }
+    // Apply the save
+    pendingSaveApplied.current = true;
+    favoriteMutation.mutate({ id: product.id, isFavorited: false });
+    toast.success("Alaabta la kaydiyay! / Product saved ✓");
+  }, [user, product]);
 
   const [loginModal, setLoginModal] = useState(false);
 
   const handleFavorite = () => {
     if (!user) {
+      // Store the product ID so it can be auto-saved after the user logs in / registers
+      if (product) localStorage.setItem(PENDING_SAVE_KEY, String(product.id));
       setLoginModal(true);
       return;
     }
@@ -898,32 +926,39 @@ export default function GalleryProductPage() {
         message={waMessage}
       />
 
-      {/* Task #53: Login prompt for guest trying to save */}
+      {/* Save prompt for logged-out users */}
       <Dialog open={loginModal} onOpenChange={setLoginModal}>
         <DialogContent className="max-w-sm rounded-3xl">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold">Kaydi Alaabta / Save Product</DialogTitle>
+            <DialogTitle className="text-base font-bold flex items-center gap-2">
+              <Heart className="w-4 h-4 text-red-500 fill-red-500" />
+              Kaydi Alaabta / Save Product
+            </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Gal ama akoon samee si aad u kaydsato alaabahan oo marka xigta aad si fudud u hesho.
-          </p>
-          <p className="text-xs text-muted-foreground">Log in or create a free account to save this product.</p>
+          <div className="space-y-1">
+            <p className="text-sm font-medium">
+              Create an account or log in to save products and view them later.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Akoon samee ama gal si aad u kaydsato alaabtan oo mustaqbalka aad si fudud u hesho.
+            </p>
+          </div>
           <div className="flex flex-col gap-2 pt-1">
-            <a href={`/login?next=${encodeURIComponent(window.location.pathname)}`}>
-              <button className="w-full bg-primary text-primary-foreground rounded-full py-2.5 text-sm font-semibold hover:bg-primary/90 transition-colors">
+            <a href={`/login?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "")}`} className="block">
+              <button className="w-full bg-[#1e2d5a] text-white rounded-full py-2.5 text-sm font-semibold hover:bg-[#16234a] transition-colors">
                 Gal / Log In
               </button>
             </a>
-            <a href={`/register?next=${encodeURIComponent(window.location.pathname)}`}>
-              <button className="w-full border-2 border-primary/30 text-primary rounded-full py-2.5 text-sm font-semibold hover:bg-primary/5 transition-colors">
-                Samee Akoon / Create Account
+            <a href={`/register?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "")}`} className="block">
+              <button className="w-full border-2 border-[#1e2d5a]/30 text-[#1e2d5a] rounded-full py-2.5 text-sm font-semibold hover:bg-[#1e2d5a]/5 transition-colors">
+                Samee Akoon Bilaash Ah / Create Free Account
               </button>
             </a>
             <button
               className="text-xs text-muted-foreground mt-1 hover:text-foreground transition-colors"
               onClick={() => setLoginModal(false)}
             >
-              Ka bax / Cancel
+              Ka bax / Dismiss
             </button>
           </div>
         </DialogContent>
