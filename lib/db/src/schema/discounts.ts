@@ -112,3 +112,23 @@ export const insertPromoBannerSchema = createInsertSchema(promoBannersTable).omi
 });
 export type InsertPromoBanner = z.infer<typeof insertPromoBannerSchema>;
 export type PromoBanner = typeof promoBannersTable.$inferSelect;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// REWARD CONFIG
+// Single-row table. Admin sets all thresholds and special offers here.
+// Use upsert on id=1 to keep exactly one row.
+// ─────────────────────────────────────────────────────────────────────────────
+export const rewardConfigTable = pgTable("reward_config", {
+  id: serial("id").primaryKey(),
+  pointsPerOrderDollar: integer("points_per_order_dollar").notNull().default(10),
+  discountThresholdPoints: integer("discount_threshold_points").notNull().default(1000),
+  discountPercent: integer("discount_percent").notNull().default(10),
+  reducedShippingThresholdPoints: integer("reduced_shipping_threshold_points").notNull().default(500),
+  freeShippingThresholdPoints: integer("free_shipping_threshold_points").notNull().default(2000),
+  // JSON: { title: string; titleSo: string; emoji: string; description: string }[]
+  specialOffers: text("special_offers"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: text("updated_by"),
+});
+
+export type RewardConfig = typeof rewardConfigTable.$inferSelect;
