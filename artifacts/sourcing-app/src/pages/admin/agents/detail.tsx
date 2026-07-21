@@ -72,9 +72,6 @@ export default function AdminAgentDetail() {
   const [suspendOpen, setSuspendOpen] = useState(false);
   const [suspendReason, setSuspendReason] = useState("");
 
-  // Link customer dialog
-  const [linkOpen, setLinkOpen] = useState(false);
-  const [customerIdToLink, setCustomerIdToLink] = useState("");
 
   const { data, isLoading, error } = useQuery<AgentDetailData>({
     queryKey: ["admin-agent-detail", agentId],
@@ -142,18 +139,6 @@ export default function AdminAgentDetail() {
       return body;
     },
     onSuccess: () => { toast.success("Heshiis waa la sameeyay!"); setAgreeOpen(false); qc.invalidateQueries({ queryKey: ["admin-agent-detail", agentId] }); },
-    onError: (err) => toast.error((err as Error).message),
-  });
-  const linkCustomerMut = useMutation({
-    mutationFn: async () => {
-      const r = await authedFetch(`/api/admin/agents/${agentId}/customers/link`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ customerId: customerIdToLink }),
-      });
-      const body = await r.json();
-      if (!r.ok) throw new Error(body.error || "Failed");
-      return body;
-    },
-    onSuccess: () => { toast.success("Macmiilka waa la xidhiidhiyay!"); setLinkOpen(false); setCustomerIdToLink(""); qc.invalidateQueries({ queryKey: ["admin-agent-detail", agentId] }); },
     onError: (err) => toast.error((err as Error).message),
   });
   const approvePayoutMut = useMutation({
@@ -282,9 +267,6 @@ export default function AdminAgentDetail() {
 
         {/* Customers */}
         <TabsContent value="customers" className="mt-4 space-y-3">
-          <div className="flex justify-end">
-            <Button size="sm" onClick={() => setLinkOpen(true)}><Users className="h-3 w-3 mr-1" />Xadhig macmiil — Link Customer</Button>
-          </div>
           {data.customers.length === 0 ? <p className="text-sm text-muted-foreground text-center py-8">Wali macmiil la xidhiidhiyo. No customers linked.</p> : (
             <div className="divide-y border rounded-lg overflow-hidden">
               {data.customers.map(c => (
@@ -613,22 +595,6 @@ export default function AdminAgentDetail() {
         </DialogContent>
       </Dialog>
 
-      {/* Link customer dialog */}
-      <Dialog open={linkOpen} onOpenChange={setLinkOpen}>
-        <DialogContent>
-          <DialogHeader><DialogTitle><Bil so="Xadhig Macmiil" en="Link Customer" size="lg" /></DialogTitle></DialogHeader>
-          <div className="space-y-3 py-2">
-            <Label><Bil so="User ID macmiilka" en="Customer User ID (Supabase UUID)" size="sm" /></Label>
-            <Input value={customerIdToLink} onChange={e => setCustomerIdToLink(e.target.value)} placeholder="xxxxxxxx-xxxx-..." />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setLinkOpen(false)}>Ka noqo</Button>
-            <Button disabled={linkCustomerMut.isPending || !customerIdToLink.trim()} onClick={() => linkCustomerMut.mutate()}>
-              {linkCustomerMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Xadhig — Link"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

@@ -66,7 +66,7 @@ export default function CheckoutPage() {
       // Upload screenshot if provided
       let screenshotPath: string | undefined;
       if (paymentFile) {
-        const uploadRes = await authedFetch(`${BASE}api/orders/upload-url`, { method: "POST" });
+        const uploadRes = await authedFetch(`/api/orders/upload-url`, { method: "POST" });
         if (!uploadRes.ok) throw new Error("Failed to get upload URL");
         const { uploadURL, objectPath } = await uploadRes.json() as { uploadURL: string; objectPath: string };
         const putRes = await fetch(uploadURL, {
@@ -255,29 +255,18 @@ export default function CheckoutPage() {
           </p>
         </div>
 
-        {/* Payment options — card methods not available */}
-        <div className="rounded-xl border border-dashed border-muted-foreground/30 bg-muted/20 p-4 space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Other Payment Methods</p>
-          <div className="flex gap-3">
-            {[
-              { name: "Mastercard", icon: "💳", color: "text-red-600" },
-              { name: "Visa", icon: "💳", color: "text-blue-700" },
-            ].map((m) => (
-              <div
-                key={m.name}
-                className="flex-1 flex items-center gap-2 rounded-md border bg-background/60 px-3 py-2 opacity-40 cursor-not-allowed select-none"
-              >
-                <span className={`text-base ${m.color}`}>{m.icon}</span>
-                <div>
-                  <span className="text-xs font-semibold">{m.name}</span>
-                  <p className="text-[10px] text-muted-foreground leading-tight">Coming soon</p>
-                </div>
-              </div>
-            ))}
+        {/* eDahab — coming soon */}
+        <div className="rounded-xl border border-dashed border-muted-foreground/30 bg-muted/20 p-4 flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center shrink-0">
+            <Smartphone className="w-5 h-5 text-orange-500" />
           </div>
-          <p className="text-xs text-muted-foreground">
-            Card payments are coming soon. ZAAD is the only accepted method at launch.
-          </p>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-foreground">eDahab</p>
+            <p className="text-xs text-muted-foreground">Coming soon / Dhawaan la heli doonaa</p>
+          </div>
+          <span className="text-[10px] font-semibold uppercase tracking-wide bg-muted border border-border rounded px-2 py-0.5 text-muted-foreground">
+            Soon
+          </span>
         </div>
 
         {/* Customer info */}

@@ -3,7 +3,7 @@
  * Accessible by users with role: agent | senior_agent | agent_pending
  */
 import { Router, type IRouter, type Request, type Response } from 'express';
-import { eq, and, desc, sql, inArray } from 'drizzle-orm';
+import { eq, and, desc, sql, inArray, or, isNotNull } from 'drizzle-orm';
 import { db } from '@workspace/db';
 import {
   usersTable,
@@ -103,6 +103,7 @@ router.get('/agent/dashboard', async (req, res): Promise<void> => {
     .where(eq(agentProfilesTable.id, profile.id))
     .groupBy(agentProfilesTable.id);
 
+  // Include recent orders via customer-link OR directly assigned by admin
   const recentOrders = await db
     .select({
       id: ordersTable.id,
@@ -114,11 +115,15 @@ router.get('/agent/dashboard', async (req, res): Promise<void> => {
       customerEmail: usersTable.email,
     })
     .from(ordersTable)
-    .innerJoin(agentCustomerLinksTable, and(
+    .leftJoin(agentCustomerLinksTable, and(
       sql`orders.customer_id = agent_customer_links.customer_id`,
       eq(agentCustomerLinksTable.agentProfileId, profile.id),
     ))
     .leftJoin(usersTable, eq(usersTable.id, ordersTable.customerId))
+    .where(or(
+      isNotNull(agentCustomerLinksTable.agentProfileId),
+      eq(ordersTable.assistedByAgentId, profile.id),
+    ))
     .orderBy(desc(ordersTable.createdAt))
     .limit(5);
 
@@ -284,6 +289,7 @@ router.get('/agent/orders', async (req, res): Promise<void> => {
   const [profile] = await db.select().from(agentProfilesTable).where(eq(agentProfilesTable.userId, req.user!.id));
   if (!profile) { res.status(404).json({ error: 'Agent profile not found' }); return; }
 
+  // Include orders either via customer-link OR directly assigned by admin
   const orders = await db
     .select({
       id: ordersTable.id,
@@ -298,7 +304,7 @@ router.get('/agent/orders', async (req, res): Promise<void> => {
       commissionAmount: agentCommissionRecordsTable.amount,
     })
     .from(ordersTable)
-    .innerJoin(agentCustomerLinksTable, and(
+    .leftJoin(agentCustomerLinksTable, and(
       sql`orders.customer_id = agent_customer_links.customer_id`,
       eq(agentCustomerLinksTable.agentProfileId, profile.id),
     ))
@@ -306,6 +312,10 @@ router.get('/agent/orders', async (req, res): Promise<void> => {
     .leftJoin(agentCommissionRecordsTable, and(
       eq(agentCommissionRecordsTable.orderId, ordersTable.id),
       eq(agentCommissionRecordsTable.agentProfileId, profile.id),
+    ))
+    .where(or(
+      isNotNull(agentCustomerLinksTable.agentProfileId),
+      eq(ordersTable.assistedByAgentId, profile.id),
     ))
     .orderBy(desc(ordersTable.createdAt));
 

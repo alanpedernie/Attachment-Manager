@@ -1,0 +1,428 @@
+PRIORITY UPDATE (single implementation)
+
+Do not redesign or re-analyze the app. Only implement the features below. Preserve all users, agents, products, images, orders and existing working functionality. Do everything in one implementation before reporting back.
+
+1. Fix Agent Assignment
+
+Fix the Save button in Agent Assignment.
+
+When admin selects an agent and presses Save:
+
+* save to database
+* remain selected after refresh
+* show confirmation:
+    * Agent assigned successfully / Wakiilka si guul leh ayaa loo xilsaaray
+* assigned order appears in the agent dashboard
+* agent can see order details and uploaded images
+* allow reassignment and removal
+* show an error if saving fails
+
+Remove the entire Link Customer / Xadhig Macmiil feature.
+
+Delete:
+
+* Link Customer button
+* popup
+* Supabase UUID input
+* customer UUID workflow
+
+Admin must only assign agents through Agent Assignment.
+
+⸻
+
+2. Product selling modes
+
+Admin chooses one mode per product:
+
+Ask for Price
+
+Customer requests price.
+
+Admin or agent sends quote.
+
+Customer can then continue directly to payment.
+
+Fixed Price / Buy Now
+
+Admin enters selling price.
+
+Product shows:
+
+* Buy Now
+* Add to Cart
+
+⸻
+
+3. Shopping Cart
+
+For fixed-price products show:
+
+* image
+* product name
+* selected options
+* quantity
+* shipping
+* total
+
+Do not show Mastercard or Visa.
+
+⸻
+
+4. Quotes must always end with payment
+
+After any quote is sent (image upload, Ask for Price or manual quote), customer must see:
+
+* quoted price
+* shipping
+* total
+* Accept Quote
+* Add to Cart
+* Pay Now
+
+Accepting a quote must continue directly to checkout while keeping the original order reference.
+
+⸻
+
+5. ZAAD Checkout
+
+Show only:
+
+* ZAAD
+* eDahab
+
+Do not show card payments.
+
+For now use manual verification.
+
+ZAAD:
+
+Number:
+
+479974
+
+Receiver:
+
+Cabdiraxman Cafe
+
+Show:
+
+Before sending payment, confirm the receiver name is Cabdiraxman Cafe.
+
+Customer submits:
+
+* phone number
+* transaction/reference number
+* optional screenshot
+
+Status:
+
+Awaiting payment verification
+
+Admin can approve or reject.
+
+After approval:
+
+Payment confirmed
+
+If no eDahab merchant is configured, show Coming Soon.
+
+⸻
+
+6. New page
+
+Create a new page:
+
+Our Local Hargeisa Business Partners
+
+Purpose:
+
+Display trusted local partners.
+
+Top text:
+
+We work with trusted local businesses in Hargeisa. Businesses, influencers, schools and mosques are welcome to contact us for partnership opportunities.
+
+Sections:
+
+* Local Businesses
+* TikTok Influencers
+* Instagram Influencers
+* Schools
+* Mosques
+
+Admin must be able to:
+
+* add
+* edit
+* delete
+* upload image/logo
+* business name
+* description
+* phone
+* WhatsApp
+* address
+* website/social links
+
+No coding required.
+
+Initial partners:
+
+* Taajka Qalbiga
+* Cabdiraxman Cafe
+
+I will upload their images and information myself.
+
+⸻
+
+7. Testing
+
+Only test these features:
+
+* Agent Assignment Save
+* Remove Link Customer
+* Buy Now
+* Add to Cart
+* ZAAD checkout
+* Quote → Payment
+* Local Business Partners page
+
+Do not perform another full project audit.
+
+Do not redesign unrelated pages.
+
+Do not publish automatically.
+
+Provide concise test results only after everything above has been completed.
+
+⸻
+
+Den version er kortere end den oprindelige, men bevarer alle de funktioner, du ønsker. Det hjælper normalt med at reducere, hvor meget Replit bruger på at analysere projektet igen.
+
+
+
+
+
+Send denne ene fokuserede besked til Replit. Den holder sig kun til agenttildeling og betaling, så den ikke bruger penge på at gennemgå hele appen igen:
+
+PRIORITY FIX — do not re-analyze or redesign the whole app. Fix only agent assignment and the customer payment path described below. Preserve all existing users, agents, products, orders, images and working features.
+
+1. Fix agent assignment Save button
+
+On the admin order detail page, I can select a local agent such as Cadnaan Muuse Cilmi, but pressing Save does nothing.
+
+Fix this so:
+
+* Admin selects an agent from the existing Agent Assignment dropdown.
+* Admin presses Save.
+* The assignment is written to the database.
+* The selected agent remains visible after refresh.
+* A clear confirmation appears:
+    Agent assigned successfully / Wakiilka si guul leh ayaa loo xilsaaray
+* The assigned order appears in that agent’s dashboard/order list.
+* The agent can view the order details and uploaded images.
+* Reassigning or removing an agent also works.
+
+Show a useful error message if saving fails. Do not fail silently.
+
+2. Remove “Link Customer” completely
+
+Delete the old Link Customer / Xadhig Macmiil function from the agent section.
+
+Remove:
+
+* The Link Customer button
+* The popup
+* Supabase UUID input
+* Any request for a long customer ID
+* Any customer-linking workflow based on technical IDs
+
+Admin must assign customers/orders to agents only from the Agent Assignment dropdown on the order page.
+
+Never expose Supabase UUIDs in the normal interface.
+
+3. Give admin two product selling modes
+
+When creating or editing a product, admin must choose one of these modes:
+
+A. Ask for Price
+
+* Customer sends a price inquiry.
+* Admin or agent sends a quote.
+* After the quote is sent, the customer can accept it and continue directly to payment.
+
+B. Fixed Price / Buy Now
+
+* Admin enters a fixed selling price.
+* Product page shows Buy Now / Iibso Hadda and Add to Cart / Ku dar dambiisha.
+
+Save the selected selling mode and price correctly.
+
+4. Products with a fixed price must be purchasable
+
+For products marked Fixed Price / Buy Now:
+
+1. Customer selects available options such as size, color and quantity.
+2. Customer presses Buy Now or Add to Cart.
+3. Cart clearly shows:
+    * Product image
+    * Product name
+    * Selected size/color/options
+    * Quantity
+    * Product price
+    * Shipping price, if entered
+    * Total amount
+4. Customer continues to payment.
+
+Do not show Mastercard or Visa yet.
+
+5. Quotes must always lead to payment
+
+The current flow stops after a customer receives a quote. Fix this.
+
+This applies to:
+
+* Image-upload requests
+* Ask-for-price product inquiries
+* Any manually quoted order
+
+After admin or agent sends a quote, the customer must see:
+
+* Quoted product price
+* Shipping cost
+* Total amount
+* Quote expiry date if configured
+* Accept Quote / Aqbal Qiimaha
+* Add to Cart / Ku dar dambiisha
+* Pay Now / Bixi Hadda
+
+When the customer accepts the quote:
+
+* Store the acceptance.
+* Add the quoted order to the cart or open checkout.
+* Keep the order/reference connected to the original inquiry.
+* Do not create a disconnected duplicate order.
+
+Every valid quote must end with a clear payment opportunity.
+
+6. ZAAD and eDahab checkout
+
+Checkout must clearly offer:
+
+* ZAAD
+* eDahab
+
+Do not show Mastercard or Visa.
+
+For now, use manual mobile-money verification until official API credentials are available.
+
+ZAAD details:
+
+* Number: 479974
+* Receiver name: Cabdiraxman Cafe
+
+Display this warning clearly:
+
+Before sending payment, confirm that the receiver name shown in ZAAD is “Cabdiraxman Cafe”.
+
+For ZAAD and eDahab payment, the customer must be able to submit:
+
+* Sender phone number
+* Transaction/reference number
+* Optional payment screenshot
+
+If the eDahab merchant number has not been configured, show eDahab as Coming soon or hide it. Do not invent a number.
+
+After submission:
+
+* Status becomes Awaiting payment verification.
+* Admin receives an email notification.
+* Admin can approve or reject the payment.
+* After approval, the customer sees Payment confirmed.
+
+7. Test only these flows
+
+Do not perform another full-project audit. Test these exact cases:
+
+1. Assign Cadnaan Muuse Cilmi to an order and save.
+2. Refresh and confirm the agent is still assigned.
+3. Confirm the assigned order appears for Cadnaan.
+4. Confirm Link Customer and UUID fields are completely removed.
+5. Create a fixed-price product with size options.
+6. Select a size, add it to cart and open ZAAD checkout.
+7. Submit a product image request, send a quote as admin, accept it as customer and reach payment.
+8. Submit an Ask-for-Price inquiry, send a quote and reach payment.
+9. Confirm no customer flow becomes stuck after receiving a quote.
+
+Stop after these fixes and provide concise test results. Do not publish automatically and do not add unrelated features.
+
+Vigtigt: Du har kun givet mig ZAAD-nummeret. Derfor skal Replit ikke opfinde et eDahab-nummer. Den kan bygge betalingsvalget nu, men eDahab skal skjules eller stå som “kommer snart”, indtil du indsætter det rigtige merchant-nummer eller får API-adgang.
+
+
+
+
+
+
+
+
+
+
+Ja, præcis — det er den sidste kritiske fejl. Ordren findes nu, men billedet vises ikke. Det skal virke for kunde, admin og agent.
+
+Send denne korte, fokuserede besked til Replit:
+
+FINAL PRIORITY FIX — do not re-analyze the whole app. Fix only uploaded image visibility.
+
+Uploaded product images are saved, but the image itself is not visible on the order page. The customer only sees an empty placeholder.
+
+Fix image display for all uploaded product requests.
+
+The uploaded image must be visible to:
+
+* The customer on My Orders
+* The customer on the order detail page
+* The admin on the admin order/request page
+* The assigned local agent
+* The assigned international sourcing partner
+
+Required behavior
+
+* Show every uploaded image, not only the first one.
+* Show image thumbnails on the order page.
+* Tapping an image must open a full-size preview/lightbox.
+* Images must remain visible after refresh, logout and later login.
+* Images must work on mobile and desktop.
+* Only authorized users may access protected order images.
+
+Fix the underlying issue
+
+Check:
+
+* Stored object path versus public URL
+* Protected/private storage access
+* Signed URL generation or authenticated image endpoint
+* Expired signed URLs
+* Incorrect bucket name
+* Wrong database column
+* JSON array parsing
+* Image request records linked to the correct order
+* Customer, admin and agent authorization
+
+Do not store temporary blob URLs in the database.
+
+If the storage bucket is private, generate secure server-side signed URLs or serve the image through an authenticated endpoint.
+
+Test sequence
+
+1. Log in as a customer.
+2. Upload 2 different product images.
+3. Open the order in My Orders.
+4. Confirm both images are visible.
+5. Open each image in full size.
+6. Log in as admin and confirm both images are visible.
+7. Assign the order to a local agent and confirm the agent can see both images.
+8. Confirm an unrelated customer cannot access the images.
+9. Refresh all pages and confirm the images still load.
+
+Do not mark complete until all nine tests pass.
+
+Do not change any other functionality and do not publish automatically.

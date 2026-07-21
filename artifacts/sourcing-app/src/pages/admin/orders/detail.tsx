@@ -216,13 +216,15 @@ export default function AdminOrderDetail() {
     setIsSavingAgent(true);
     try {
       const agentProfileId = agentSelectValue === "none" ? null : parseInt(agentSelectValue, 10);
-      const res = await authedFetch(`${BASE}api/admin/orders/${orderId}/assign-agent`, {
+      const res = await authedFetch(`/api/admin/orders/${orderId}/assign-agent`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ agentProfileId }),
       });
       if (!res.ok) throw new Error((await res.json()).error);
-      toast.success(agentSelectValue === "none" ? "Agent unassigned" : "Agent assigned successfully");
+      toast.success(agentSelectValue === "none"
+        ? "Agent unassigned / Wakiilkii waa la saaray"
+        : "Agent assigned successfully / Wakiilka si guul leh ayaa loo xilsaaray");
       invalidateOrder();
     } catch (e: any) {
       toast.error(e?.message || "Failed to assign agent");

@@ -631,10 +631,25 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
 
   const isAdmin = req.user.role === "admin";
   const isIsp = req.user.role === "international_sourcing_partner";
+  const isAgent = req.user.role === "agent" || req.user.role === "senior_agent";
+
+  // Agents: find their profile ID so we can match assisted_by_agent_id
+  let agentProfileId: number | null = null;
+  if (isAgent) {
+    const [ap] = await db
+      .select({ id: agentProfilesTable.id })
+      .from(agentProfilesTable)
+      .where(eq(agentProfilesTable.userId, req.user.id))
+      .limit(1);
+    agentProfileId = ap?.id ?? null;
+  }
+
   const whereClause = isAdmin
     ? eq(ordersTable.id, params.data.id)
     : isIsp
     ? and(eq(ordersTable.id, params.data.id), eq(ordersTable.ispId, req.user.id))
+    : isAgent && agentProfileId != null
+    ? and(eq(ordersTable.id, params.data.id), eq(ordersTable.assistedByAgentId, agentProfileId))
     : and(
         eq(ordersTable.id, params.data.id),
         or(eq(ordersTable.customerId, req.user.id), eq(ordersTable.linkedUserId, req.user.id))
@@ -673,8 +688,8 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
     .from(paymentsTable)
     .where(eq(paymentsTable.orderId, order.id));
 
-  // Strip admin-only fields for non-admin, non-ISP users
-  const responseOrder = (isAdmin || isIsp)
+  // Strip admin-only fields for non-admin, non-ISP, non-agent users
+  const responseOrder = (isAdmin || isIsp || (isAgent && agentProfileId != null))
     ? order
     : {
         id: order.id,
