@@ -283,6 +283,41 @@ router.get('/agent/customers', async (req, res): Promise<void> => {
   res.json({ customers });
 });
 
+// ── GET /agent/customers/:id/orders ──────────────────────────────────────
+router.get('/agent/customers/:id/orders', async (req, res): Promise<void> => {
+  if (!requireAgent(req, res)) return;
+  const [profile] = await db.select().from(agentProfilesTable).where(eq(agentProfilesTable.userId, req.user!.id));
+  if (!profile) { res.status(404).json({ error: 'Agent profile not found' }); return; }
+
+  const customerId = req.params.id;
+
+  // Verify this customer is actually linked to the agent
+  const [link] = await db
+    .select()
+    .from(agentCustomerLinksTable)
+    .where(and(
+      eq(agentCustomerLinksTable.agentProfileId, profile.id),
+      eq(agentCustomerLinksTable.customerId, customerId),
+    ));
+
+  if (!link) { res.status(403).json({ error: 'Customer not linked to this agent' }); return; }
+
+  const orders = await db
+    .select({
+      id: ordersTable.id,
+      platform: ordersTable.platform,
+      status: ordersTable.status,
+      productName: ordersTable.productName,
+      quantity: ordersTable.quantity,
+      createdAt: ordersTable.createdAt,
+    })
+    .from(ordersTable)
+    .where(eq(ordersTable.customerId, customerId))
+    .orderBy(desc(ordersTable.createdAt));
+
+  res.json({ orders });
+});
+
 // ── GET /agent/orders ─────────────────────────────────────────────────────
 router.get('/agent/orders', async (req, res): Promise<void> => {
   if (!requireAgent(req, res)) return;
