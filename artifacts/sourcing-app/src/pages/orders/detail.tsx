@@ -56,7 +56,7 @@ import {
   Loader2, Send, CheckCircle2, XCircle, DollarSign,
   UploadCloud, Image as ImageIcon, Lock, ZoomIn,
   ArrowLeft, Clock, AlertTriangle, Smartphone, BadgeDollarSign,
-  Ban,
+  Ban, UserCheck, Phone,
 } from "lucide-react";
 import { ProtectedImage } from "@/components/ProtectedImage";
 import { Link } from "wouter";
@@ -1119,9 +1119,38 @@ export default function OrderDetail() {
           )}
         </div>
 
-        {/* ── Right column: message thread ── */}
-        <div className="lg:col-span-1">
-          <Card className="flex flex-col sticky top-20" style={{ height: 580 }}>
+        {/* ── Right column: agent info & message thread ── */}
+        <div className="lg:col-span-1 space-y-4">
+          {/* Agent card */}
+          {order.agent && (
+            <Card className="border-violet-200 bg-violet-50/40">
+              <CardContent className="p-4 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-violet-100 flex items-center justify-center shrink-0">
+                    <UserCheck className="h-5 w-5 text-violet-600" />
+                  </div>
+                  <div>
+                    <p className="text-xs text-violet-600 font-medium">Your Assigned Agent</p>
+                    <p className="font-semibold text-sm">{order.agent.name || "Dalbo Agent"}</p>
+                    {order.agent.phone && (
+                      <p className="text-xs text-muted-foreground">{order.agent.phone}</p>
+                    )}
+                  </div>
+                </div>
+                {order.agent.phone && (
+                  <a href={`tel:${order.agent.phone}`}>
+                    <Button size="sm" variant="outline" className="gap-1.5 border-violet-300 text-violet-700 shrink-0">
+                      <Phone className="h-3.5 w-3.5" />
+                      Call
+                    </Button>
+                  </a>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Messages card */}
+          <Card className="flex flex-col sticky top-20" style={{ height: order.agent ? 480 : 580 }}>
             <CardHeader className="py-4 border-b shrink-0">
               <CardTitle className="text-base">Messages</CardTitle>
               <p className="text-xs text-muted-foreground">

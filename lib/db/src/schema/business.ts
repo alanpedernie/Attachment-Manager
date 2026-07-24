@@ -88,6 +88,7 @@ export const localPartnersTable = pgTable("local_partners", {
   logoPath:     text("logo_path"),                       // object-storage path
   imagePaths:   text("image_paths"),                     // JSON string[]
   category:     text("category"),                        // e.g. "cafe", "bridal"
+  isFeatured:   boolean("is_featured").notNull().default(false),
   isActive:     boolean("is_active").notNull().default(true),
   displayOrder: serial("display_order"),
   createdAt:    timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

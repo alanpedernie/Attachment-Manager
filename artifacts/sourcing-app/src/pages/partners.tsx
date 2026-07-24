@@ -23,6 +23,7 @@ interface LocalPartner {
   logoPath?: string | null;
   imagePaths?: string | null;  // JSON string[]
   category?: string | null;
+  isFeatured?: boolean;
   isActive: boolean;
 }
 
@@ -33,6 +34,69 @@ const CATEGORY_EMOJI: Record<string, string> = {
   shop: "🛍️",
   grocery: "🥦",
 };
+
+function PartnerCard({ p }: { p: LocalPartner }) {
+  const emoji = CATEGORY_EMOJI[p.category ?? ""] ?? "🏪";
+  const images: string[] = p.imagePaths ? JSON.parse(p.imagePaths) : [];
+  const firstImage = images[0];
+  
+  return (
+    <Link href={`/partners/${p.slug}`}>
+      <div className="group rounded-2xl border overflow-hidden hover:shadow-lg transition-shadow cursor-pointer bg-card">
+        {/* Cover image or placeholder */}
+        <div className="relative h-48 bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950/20 dark:to-amber-900/20 overflow-hidden">
+          {firstImage ? (
+            <img
+              src={`${import.meta.env.BASE_URL}api/gallery/image${firstImage}`}
+              alt={p.name}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-6xl">
+              {emoji}
+            </div>
+          )}
+          <div className="absolute top-3 left-3 flex gap-2">
+            {p.isFeatured && (
+              <span className="bg-amber-400 text-amber-900 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm">⭐ Featured</span>
+            )}
+            <span className="bg-white/90 text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">
+              {emoji} {p.category?.charAt(0).toUpperCase()}{p.category?.slice(1) ?? "Partner"}
+            </span>
+          </div>
+        </div>
+
+        {/* Info */}
+        <div className="p-5">
+          <h2 className="font-extrabold text-lg leading-tight">{p.name}</h2>
+          {p.tagline && (
+            <p className="text-muted-foreground text-sm mt-0.5">{p.tagline}</p>
+          )}
+          {p.descriptionSo && (
+            <p className="text-sm mt-2 line-clamp-2 text-foreground/80 leading-relaxed">{p.descriptionSo}</p>
+          )}
+          <div className="mt-3 flex flex-col gap-1.5">
+            {p.address && (
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                {p.address}
+              </div>
+            )}
+            {p.openingHours && (
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Clock className="h-3.5 w-3.5 shrink-0" />
+                {p.openingHours}
+              </div>
+            )}
+          </div>
+          <div className="mt-4 flex items-center gap-1 text-primary text-sm font-semibold">
+            View Partner Page <ChevronRight className="h-4 w-4" />
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 export default function Partners() {
   usePageMeta({
@@ -52,6 +116,8 @@ export default function Partners() {
   });
 
   const partners = data?.partners ?? [];
+  const featuredPartners = partners.filter(p => p.isFeatured);
+  const regularPartners = partners.filter(p => !p.isFeatured);
 
   return (
     <div className="min-h-screen bg-background">
@@ -101,65 +167,35 @@ export default function Partners() {
             <p className="text-muted-foreground">Saaxiibada waa la shidayaa… Partners coming soon.</p>
           </div>
         ) : (
-          <div className="grid md:grid-cols-2 gap-6">
-            {partners.map((p) => {
-              const emoji = CATEGORY_EMOJI[p.category ?? ""] ?? "🏪";
-              const images: string[] = p.imagePaths ? JSON.parse(p.imagePaths) : [];
-              const firstImage = images[0];
-              return (
-                <Link key={p.slug} href={`/partners/${p.slug}`}>
-                  <div className="group rounded-2xl border overflow-hidden hover:shadow-lg transition-shadow cursor-pointer bg-card">
-                    {/* Cover image or placeholder */}
-                    <div className="relative h-48 bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950/20 dark:to-amber-900/20 overflow-hidden">
-                      {firstImage ? (
-                        <img
-                          src={`${import.meta.env.BASE_URL}api/gallery/image${firstImage}`}
-                          alt={p.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-6xl">
-                          {emoji}
-                        </div>
-                      )}
-                      <div className="absolute top-3 left-3">
-                        <span className="bg-white/90 text-xs font-semibold px-2.5 py-1 rounded-full shadow-sm">
-                          {emoji} {p.category?.charAt(0).toUpperCase()}{p.category?.slice(1) ?? "Partner"}
-                        </span>
-                      </div>
-                    </div>
+          <div className="space-y-12">
+            {/* Featured Partners Section */}
+            {featuredPartners.length > 0 && (
+              <div>
+                <div className="flex items-center gap-2 mb-6">
+                  <span className="text-3xl">⭐</span>
+                  <h2 className="text-2xl font-extrabold">Featured Partners</h2>
+                </div>
+                <div className="grid md:grid-cols-2 gap-6">
+                  {featuredPartners.map((p) => (
+                    <PartnerCard key={p.slug} p={p} />
+                  ))}
+                </div>
+              </div>
+            )}
 
-                    {/* Info */}
-                    <div className="p-5">
-                      <h2 className="font-extrabold text-lg leading-tight">{p.name}</h2>
-                      {p.tagline && (
-                        <p className="text-muted-foreground text-sm mt-0.5">{p.tagline}</p>
-                      )}
-                      {p.descriptionSo && (
-                        <p className="text-sm mt-2 line-clamp-2 text-foreground/80 leading-relaxed">{p.descriptionSo}</p>
-                      )}
-                      <div className="mt-3 flex flex-col gap-1.5">
-                        {p.address && (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <MapPin className="h-3.5 w-3.5 shrink-0" />
-                            {p.address}
-                          </div>
-                        )}
-                        {p.openingHours && (
-                          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Clock className="h-3.5 w-3.5 shrink-0" />
-                            {p.openingHours}
-                          </div>
-                        )}
-                      </div>
-                      <div className="mt-4 flex items-center gap-1 text-primary text-sm font-semibold">
-                        View Partner Page <ChevronRight className="h-4 w-4" />
-                      </div>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
+            {/* All Partners Section */}
+            {regularPartners.length > 0 && (
+              <div>
+                {featuredPartners.length > 0 && (
+                  <h2 className="text-2xl font-extrabold mb-6">All Partners</h2>
+                )}
+                <div className="grid md:grid-cols-2 gap-6">
+                  {regularPartners.map((p) => (
+                    <PartnerCard key={p.slug} p={p} />
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

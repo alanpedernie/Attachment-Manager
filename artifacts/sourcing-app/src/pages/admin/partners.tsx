@@ -34,13 +34,14 @@ interface LocalPartner {
   logoPath?: string | null;
   imagePaths?: string | null;
   category?: string | null;
+  isFeatured?: boolean;
   isActive: boolean;
 }
 
 const EMPTY_FORM = {
   slug: "", name: "", nameSo: "", tagline: "", taglineSo: "",
   description: "", descriptionSo: "", address: "", phone: "", whatsapp: "",
-  openingHours: "", category: "",
+  openingHours: "", category: "", isFeatured: false,
 };
 
 function partnerToForm(p: LocalPartner) {
@@ -57,6 +58,7 @@ function partnerToForm(p: LocalPartner) {
     whatsapp: p.whatsapp ?? "",
     openingHours: p.openingHours ?? "",
     category: p.category ?? "",
+    isFeatured: p.isFeatured ?? false,
   };
 }
 
@@ -185,6 +187,7 @@ export default function AdminPartners() {
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <CardTitle className="text-base">{p.name}</CardTitle>
+                    {p.isFeatured && <Badge variant="default" className="bg-amber-500">⭐ Featured</Badge>}
                     <Badge variant={p.isActive ? "default" : "secondary"}>
                       {p.isActive ? "Active" : "Hidden"}
                     </Badge>
@@ -291,6 +294,17 @@ export default function AdminPartners() {
             <div className="space-y-1">
               <Label>Opening Hours</Label>
               <Input value={form.openingHours} onChange={e => f({ openingHours: e.target.value })} placeholder="Mon–Sat: 8am–8pm" />
+            </div>
+            <div className="flex items-center gap-2 p-3 rounded-lg border border-amber-200 bg-amber-50/50">
+              <input
+                type="checkbox"
+                id="featured"
+                checked={form.isFeatured}
+                onChange={(e) => f({ isFeatured: e.target.checked })}
+                className="h-4 w-4 rounded"
+              />
+              <Label htmlFor="featured" className="cursor-pointer flex-1 font-medium text-sm">Featured Partner</Label>
+              <span className="text-xs text-muted-foreground">Show on homepage</span>
             </div>
             <Button
               className="w-full"

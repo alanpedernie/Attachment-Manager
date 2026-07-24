@@ -1337,26 +1337,25 @@ export default function Home() {
                   Find products from China, Türkiye, Dubai, Somaliland, and other global markets.
                 </p>
 
-                {/* ── Buttons — always stacked, full-width ──────────────────── */}
+                                {/* ── Buttons — always stacked, full-width ──────────────────── */}
                 <div className="flex flex-col gap-3">
-                  {/* Primary: browse products */}
-                  <Button asChild size="lg"
-                    className="w-full bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-2xl shadow-lg shadow-amber-400/25 hover:scale-[1.01] transition-transform text-sm justify-center">
-                    <Link href="/gallery">
-                      <Package className="mr-2 h-4 w-4" />
-                      Daawo Alaabta / Browse Products
-                    </Link>
-                  </Button>
-
-                  {/* Secondary: upload image */}
+                  {/* Primary: upload image */}
                   <Button
                     size="lg"
                     type="button"
                     onClick={() => setImgReqOpen(true)}
-                    className="w-full bg-transparent border border-white/30 text-white hover:bg-white/10 font-semibold h-12 px-6 rounded-2xl text-sm justify-center"
+                    className="w-full bg-amber-400 hover:bg-amber-300 text-[#1e2d5a] font-extrabold h-12 px-6 rounded-2xl shadow-lg shadow-amber-400/25 hover:scale-[1.01] transition-transform text-sm justify-center"
                   >
                     <Camera className="mr-2 h-4 w-4" />
-                    Soo Gudbi Sawir / Upload Image
+                    📸 Soo Gudbi Sawir / Upload Product Image
+                  </Button>
+                  {/* Secondary: browse products */}
+                  <Button asChild size="lg"
+                    className="w-full bg-transparent border border-white/30 text-white hover:bg-white/10 font-semibold h-12 px-6 rounded-2xl text-sm justify-center">
+                    <Link href="/gallery">
+                      <Package className="mr-2 h-4 w-4" />
+                      Daawo Alaabta / Browse Products
+                    </Link>
                   </Button>
                 </div>
 

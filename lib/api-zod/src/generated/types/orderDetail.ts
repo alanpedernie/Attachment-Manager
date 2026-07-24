@@ -32,4 +32,6 @@ export interface OrderDetail {
   messages: OrderMessage[];
   quotation?: Quotation | null;
   payment?: Payment | null;
+  /** @nullable */
+  agent?: { name: string | null; phone: string | null } | null;
 }

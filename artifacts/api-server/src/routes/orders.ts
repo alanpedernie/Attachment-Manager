@@ -707,6 +707,18 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
         updatedAt: order.updatedAt,
       };
 
+  // Fetch assigned agent info for customer display
+  let agent: { name: string | null; phone: string | null } | null = null;
+  if (order.assistedByAgentId) {
+    const [agentRow] = await db
+      .select({ fullName: agentProfilesTable.fullName, phoneE164: agentProfilesTable.phoneE164 })
+      .from(agentProfilesTable)
+      .where(eq(agentProfilesTable.id, order.assistedByAgentId));
+    if (agentRow) {
+      agent = { name: agentRow.fullName, phone: agentRow.phoneE164 };
+    }
+  }
+
   res.json({
     ...responseOrder,
     imageCount: images.length,
@@ -714,6 +726,7 @@ router.get("/orders/:id", async (req, res): Promise<void> => {
     messages,
     quotation: quotation ?? null,
     payment: payment ?? null,
+    agent,
   });
 });
 

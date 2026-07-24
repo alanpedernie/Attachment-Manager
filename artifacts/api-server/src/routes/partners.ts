@@ -79,7 +79,7 @@ router.patch("/admin/partners/:id", async (req, res): Promise<void> => {
 
   const allowed = [
     "name","nameSo","tagline","taglineSo","description","descriptionSo",
-    "address","phone","whatsapp","openingHours","logoPath","imagePaths","category","isActive","slug",
+    "address","phone","whatsapp","openingHours","logoPath","imagePaths","category","isActive","isFeatured","slug",
   ] as const;
   const patch: Record<string, unknown> = {};
   for (const k of allowed) {
